@@ -387,6 +387,20 @@
    "contents": "size(${1:path})$0"
   },
   {
+   "trigger": "walk",
+   "annotation": "fs",
+   "kind": "function",
+   "details": "every file below dir, as sorted relative paths with / (hidden files and folders are skipped)",
+   "contents": "walk(${1:dir})$0"
+  },
+  {
+   "trigger": "glob",
+   "annotation": "fs",
+   "kind": "function",
+   "details": "files matching a pattern: * and ? within a name, ** for any folders, e.g. fs.glob(\"src/**/*.krr\")",
+   "contents": "glob(${1:pattern})$0"
+  },
+  {
    "trigger": "os",
    "annotation": "module",
    "kind": "namespace",
@@ -945,6 +959,160 @@
    "kind": "function",
    "details": "text from arrays or maps (maps write a header row)",
    "contents": "encode(${1:rows})$0"
+  },
+  {
+   "trigger": "cli",
+   "annotation": "module",
+   "kind": "namespace",
+   "details": "Built-in cli module",
+   "contents": "cli"
+  },
+  {
+   "trigger": "parse",
+   "annotation": "cli",
+   "kind": "function",
+   "details": "parses os.args() (or argv) and returns { option: value, ..., argument: value }. On --help it prints the usage and exits; on a mistake it prints the error and the usage and exits with code 2 (with exit: false in the spec it returns { help } or throws a UsageError instead)",
+   "contents": "parse(${1:spec})$0"
+  },
+  {
+   "trigger": "usage",
+   "annotation": "cli",
+   "kind": "function",
+   "details": "the help text for a spec",
+   "contents": "usage(${1:spec})$0"
+  },
+  {
+   "trigger": "term",
+   "annotation": "module",
+   "kind": "namespace",
+   "details": "Built-in term module",
+   "contents": "term"
+  },
+  {
+   "trigger": "red",
+   "annotation": "term",
+   "kind": "function",
+   "details": "colored text",
+   "contents": "red(${1:text})$0"
+  },
+  {
+   "trigger": "green",
+   "annotation": "term",
+   "kind": "function",
+   "details": "colored text",
+   "contents": "green(${1:text})$0"
+  },
+  {
+   "trigger": "yellow",
+   "annotation": "term",
+   "kind": "function",
+   "details": "colored text",
+   "contents": "yellow(${1:text})$0"
+  },
+  {
+   "trigger": "blue",
+   "annotation": "term",
+   "kind": "function",
+   "details": "colored text",
+   "contents": "blue(${1:text})$0"
+  },
+  {
+   "trigger": "magenta",
+   "annotation": "term",
+   "kind": "function",
+   "details": "colored text",
+   "contents": "magenta(${1:text})$0"
+  },
+  {
+   "trigger": "cyan",
+   "annotation": "term",
+   "kind": "function",
+   "details": "colored text",
+   "contents": "cyan(${1:text})$0"
+  },
+  {
+   "trigger": "white",
+   "annotation": "term",
+   "kind": "function",
+   "details": "colored text",
+   "contents": "white(${1:text})$0"
+  },
+  {
+   "trigger": "gray",
+   "annotation": "term",
+   "kind": "function",
+   "details": "colored text",
+   "contents": "gray(${1:text})$0"
+  },
+  {
+   "trigger": "black",
+   "annotation": "term",
+   "kind": "function",
+   "details": "colored text",
+   "contents": "black(${1:text})$0"
+  },
+  {
+   "trigger": "color",
+   "annotation": "term",
+   "kind": "function",
+   "details": "colored text by color name",
+   "contents": "color(${1:text}, ${2:name})$0"
+  },
+  {
+   "trigger": "bold",
+   "annotation": "term",
+   "kind": "function",
+   "details": "styled text",
+   "contents": "bold(${1:text})$0"
+  },
+  {
+   "trigger": "dim",
+   "annotation": "term",
+   "kind": "function",
+   "details": "styled text",
+   "contents": "dim(${1:text})$0"
+  },
+  {
+   "trigger": "italic",
+   "annotation": "term",
+   "kind": "function",
+   "details": "styled text",
+   "contents": "italic(${1:text})$0"
+  },
+  {
+   "trigger": "underline",
+   "annotation": "term",
+   "kind": "function",
+   "details": "styled text",
+   "contents": "underline(${1:text})$0"
+  },
+  {
+   "trigger": "strip",
+   "annotation": "term",
+   "kind": "function",
+   "details": "text without color and style codes",
+   "contents": "strip(${1:text})$0"
+  },
+  {
+   "trigger": "is_tty",
+   "annotation": "term",
+   "kind": "function",
+   "details": "true when standard output is a terminal",
+   "contents": "is_tty()$0"
+  },
+  {
+   "trigger": "colors",
+   "annotation": "term",
+   "kind": "function",
+   "details": "true when styles are being applied",
+   "contents": "colors()$0"
+  },
+  {
+   "trigger": "width",
+   "annotation": "term",
+   "kind": "function",
+   "details": "terminal width in columns (COLUMNS, default 80)",
+   "contents": "width()$0"
   },
   {
    "trigger": "len",

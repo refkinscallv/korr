@@ -10,7 +10,7 @@ Everything here is built in; no imports needed.
 [range methods](#range-methods) | [math](#math) | [json](#json) | [fs](#fs) |
 [os](#os) | [time](#time) | [encoding](#encoding) | [crypto](#crypto) |
 [html](#html) | [http](#http) | [http client](#http-client) | [db](#db) |
-[log](#log) | [re](#re) | [path](#path) | [csv](#csv)
+[log](#log) | [re](#re) | [path](#path) | [cli](#cli) | [term](#term) | [csv](#csv)
 
 ## Global functions
 
@@ -158,6 +158,8 @@ relative to the source file).
 | `fs.remove(path: str) -> null` | removes a file or an empty directory |
 | `fs.copy(from: str, to: str) -> null` / `fs.rename(from: str, to: str) -> null` | copy / move |
 | `fs.size(path: str) -> int` | size in bytes |
+| `fs.walk(dir: str) -> array` | every file below `dir`, as sorted relative paths with `/` (hidden files and folders are skipped) |
+| `fs.glob(pattern: str) -> array` | files matching a pattern: `*` and `?` within a name, `**` for any folders, e.g. `fs.glob("src/**/*.krr")` |
 
 Failures raise `IOError` with the path and the OS reason.
 
@@ -369,6 +371,40 @@ print(re.replace('\s+', "  too   many   spaces ", " ").trim())   // too many spa
 | `path.basename(p: str) -> str` / `path.dirname(p: str) -> str` | `"file.txt"` / `"a/b"` |
 | `path.ext(p: str) -> str` / `path.stem(p: str) -> str` | `".txt"` / `"file"` |
 | `path.sep: str` | `"/"` (or `"\\"` on Windows) |
+
+## cli
+
+Arguments and options for command-line programs, with a generated `--help`.
+See [CLI apps](08-cli.md#arguments-and-options) for a full example.
+
+| Function | Description |
+|---|---|
+| `cli.parse(spec: map, argv?: array) -> map` | parses `os.args()` (or `argv`) and returns `{ option: value, ..., argument: value }`. On `--help` it prints the usage and exits; on a mistake it prints the error and the usage and exits with code 2 (with `exit: false` in the spec it returns `{ help }` or throws a `UsageError` instead) |
+| `cli.usage(spec: map) -> str` | the help text for a spec |
+
+The spec is a map: `name` (default: the script name), `about`, `options` and
+`args`. Each option is `{ short, type, default, required, help }` (`type` is
+`"bool"` (default), `"str"`, `"int"` or `"float"`; bool options are flags), or just
+a help string. `args` lists positional arguments in order: `"name"` (required),
+`"name?"` (optional), `"name..."` (the rest, as an array). Options accept
+`--name value`, `--name=value`, `-n value`, `-n5` and combined flags `-vq`;
+`--` ends the options.
+
+## term
+
+Text styling and facts about the terminal. Styles are added only when standard
+output is a terminal and the `NO_COLOR` environment variable is not set (or when
+`FORCE_COLOR` is set), so output piped to a file stays plain.
+
+| Function | Description |
+|---|---|
+| `term.red(text: any) -> str`, `term.green(text: any) -> str`, `term.yellow(text: any) -> str`, `term.blue(text: any) -> str`, `term.magenta(text: any) -> str`, `term.cyan(text: any) -> str`, `term.white(text: any) -> str`, `term.gray(text: any) -> str`, `term.black(text: any) -> str` | colored text |
+| `term.color(text: any, name: str) -> str` | colored text by color name |
+| `term.bold(text: any) -> str`, `term.dim(text: any) -> str`, `term.italic(text: any) -> str`, `term.underline(text: any) -> str` | styled text |
+| `term.strip(text: str) -> str` | text without color and style codes |
+| `term.is_tty() -> bool` | `true` when standard output is a terminal |
+| `term.colors() -> bool` | `true` when styles are being applied |
+| `term.width() -> int` | terminal width in columns (`COLUMNS`, default 80) |
 
 ## csv
 

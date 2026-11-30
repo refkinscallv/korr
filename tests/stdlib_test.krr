@@ -174,3 +174,36 @@ fn test_map_clear()
     let m = { a: 1, b: 2 }
     m.clear()
     assert_eq(m, {})
+
+fn test_cli_parse()
+    let spec = {
+        name: "todo",
+        exit: false,
+        options: {
+            verbose: { short: "v", help: "more output" },
+            limit: { short: "n", type: "int", default: 10 },
+        },
+        args: ["command", "items..."],
+    }
+    let opts = cli.parse(spec, ["add", "-v", "--limit=3", "milk", "eggs"])
+    assert_eq(opts, { verbose: true, limit: 3, command: "add", items: ["milk", "eggs"] })
+    assert_eq(cli.parse(spec, ["ls"]).limit, 10)
+    assert(cli.parse(spec, ["--help"]).help.contains("-n, --limit <int>"))
+    try
+        cli.parse(spec, ["ls", "-n", "many"])
+        assert(false, "expected a UsageError")
+    catch e
+        assert_eq(e.kind, "UsageError")
+        assert_eq(e.message, "--limit expects a whole number, got 'many'")
+
+fn test_term()
+    assert_eq(term.strip(term.red("x")), "x")
+    assert_eq(term.strip("\u{1b}[1mbold\u{1b}[0m"), "bold")
+    assert(term.width() > 0)
+
+fn test_fs_walk_and_glob()
+    let found = fs.walk("{__dir__}/fixtures/migrations")
+    assert_eq(found, ["001_users.sql", "002_posts.sql"])
+    let sql = fs.glob("{__dir__}/fixtures/**/*.sql")
+    assert_eq(len(sql), 2)
+    assert(sql[0].ends_with("fixtures/migrations/001_users.sql"))

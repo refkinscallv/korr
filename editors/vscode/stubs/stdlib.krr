@@ -170,6 +170,12 @@ fn fs.rename(from: str, to: str) -> null
 // size in bytes
 fn fs.size(path: str) -> int
 
+// every file below dir, as sorted relative paths with / (hidden files and folders are skipped)
+fn fs.walk(dir: str) -> array
+
+// files matching a pattern: * and ? within a name, ** for any folders, e.g. fs.glob("src/**/*.krr")
+fn fs.glob(pattern: str) -> array
+
 // ---------- module os ----------
 
 // command-line arguments after the script name
@@ -398,6 +404,70 @@ fn csv.parse(text: str, options?: map) -> array
 
 // text from arrays or maps (maps write a header row)
 fn csv.encode(rows: array, options?: map) -> str
+
+// ---------- module cli ----------
+
+// parses os.args() (or argv) and returns { option: value, ..., argument: value }. On --help it prints the usage and exits; on a mistake it prints the error and the usage and exits with code 2 (with exit: false in the spec it returns { help } or throws a UsageError instead)
+fn cli.parse(spec: map, argv?: array) -> map
+
+// the help text for a spec
+fn cli.usage(spec: map) -> str
+
+// ---------- module term ----------
+
+// colored text
+fn term.red(text: any) -> str
+
+// colored text
+fn term.green(text: any) -> str
+
+// colored text
+fn term.yellow(text: any) -> str
+
+// colored text
+fn term.blue(text: any) -> str
+
+// colored text
+fn term.magenta(text: any) -> str
+
+// colored text
+fn term.cyan(text: any) -> str
+
+// colored text
+fn term.white(text: any) -> str
+
+// colored text
+fn term.gray(text: any) -> str
+
+// colored text
+fn term.black(text: any) -> str
+
+// colored text by color name
+fn term.color(text: any, name: str) -> str
+
+// styled text
+fn term.bold(text: any) -> str
+
+// styled text
+fn term.dim(text: any) -> str
+
+// styled text
+fn term.italic(text: any) -> str
+
+// styled text
+fn term.underline(text: any) -> str
+
+// text without color and style codes
+fn term.strip(text: str) -> str
+
+// true when standard output is a terminal
+fn term.is_tty() -> bool
+
+// true when styles are being applied
+fn term.colors() -> bool
+
+// terminal width in columns (COLUMNS, default 80)
+fn term.width() -> int
 
 // ---------- str ----------
 

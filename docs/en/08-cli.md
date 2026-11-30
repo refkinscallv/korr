@@ -76,6 +76,63 @@ Useful building blocks:
 * **Environment:** `os.env("HOME")`, `os.env("PORT", "8080")`.
 * **Timing:** `clock()` and `time.now()`.
 
+## Arguments and options
+
+`cli.parse` turns a short description of your program into a real command-line
+interface: options with short and long names, typed values, defaults, positional
+arguments, a generated `--help`, and clear errors with exit code 2.
+
+```korr
+// no-check
+// count.krr: counts lines in source files
+let opts = cli.parse({
+    about: "Count lines of code in a folder",
+    options: {
+        ext: { short: "e", type: "str", default: "krr", help: "file extension to count" },
+        top: { short: "n", type: "int", default: 3, help: "how many files to show" },
+        quiet: { short: "q", help: "only print the total" },
+    },
+    args: ["folder?"],
+})
+
+let files = fs.glob("{opts.folder ?? "."}/**/*.{opts.ext}")
+let counts = files.map(fn(f) => { file: f, lines: len(fs.read(f).lines()) }).sort(fn(c) => -c.lines)
+if not opts.quiet
+    for c in counts.take(opts.top)
+        print(term.cyan(str(c.lines).pad_start(6)), c.file)
+print(term.bold("total"), counts.map(fn(c) => c.lines).sum(), "lines in", len(files), "files")
+```
+
+```text
+$ korr count.krr --help
+Count lines of code in a folder
+
+Usage: count [options] [folder]
+
+Options:
+  -e, --ext <text>  file extension to count (default: krr)
+  -n, --top <int>   how many files to show (default: 3)
+  -q, --quiet       only print the total
+  -h, --help        show this help
+
+$ korr count.krr tests -n 2
+   358 tests/language_test.krr
+   176 tests/stdlib_test.krr
+total 849 lines in 5 files
+$ korr count.krr -n many
+error: --top expects a whole number, got 'many'
+```
+
+Test argument handling by passing the arguments yourself and `exit: false`, so
+mistakes become catchable `UsageError`s: `cli.parse({ ..., exit: false }, ["-n", "2"])`.
+
+## Colors and terminal output
+
+`term.red(text)`, `term.green(text)`, `term.bold(text)` and friends style text when
+the output is a terminal, and leave it plain when it is piped to a file or another
+program, or when `NO_COLOR` is set. `term.strip` removes styles, `term.width()`
+gives the terminal width. See [term](05-standard-library.md#term).
+
 ## `korr test`
 
 Any file named `*_test.krr` is a test file. Every top-level function whose name

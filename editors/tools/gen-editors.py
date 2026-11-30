@@ -21,7 +21,7 @@ import re
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EN = os.path.join(ROOT, "docs/en/05-standard-library.md")
 
-MODULES = ["math", "json", "fs", "os", "time", "encoding", "crypto", "html", "http", "db", "log", "re", "path", "csv"]
+MODULES = ["math", "json", "fs", "os", "time", "encoding", "crypto", "html", "http", "db", "log", "re", "path", "csv", "cli", "term"]
 # Variable names used in the docs for values of a type.
 RECEIVERS = {"s": "str", "a": "array", "m": "map", "n": "number", "r": "range", "app": "app", "conn": "connection", "f": "file"}
 # Sections written as prose instead of tables.

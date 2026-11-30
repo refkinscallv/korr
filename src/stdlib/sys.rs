@@ -174,6 +174,22 @@ fn io_err(op: &str, path: &str, e: std::io::Error) -> crate::runtime::interp::Fl
 pub fn fs_module() -> Value {
     make_module(vec![
         (
+            "walk",
+            Value::native("fs.walk", |_, args| {
+                arity("fs.walk", &args, 1, 1)?;
+                let root = str_arg("fs.walk", &args, 0)?;
+                Ok(Value::array(super::cli::walk(&root)?.into_iter().map(Value::string).collect()))
+            }),
+        ),
+        (
+            "glob",
+            Value::native("fs.glob", |_, args| {
+                arity("fs.glob", &args, 1, 1)?;
+                let pattern = str_arg("fs.glob", &args, 0)?;
+                Ok(Value::array(super::cli::glob(&pattern)?.into_iter().map(Value::string).collect()))
+            }),
+        ),
+        (
             "read",
             Value::native("fs.read", |_, args| {
                 arity("fs.read", &args, 1, 1)?;

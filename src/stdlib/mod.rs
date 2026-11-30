@@ -3,6 +3,7 @@
 //! Every built-in is an ordinary `Value::Native`, so adding a new one in Rust
 //! is a single closure (see docs/en/13-extending-with-rust.md).
 
+pub mod cli;
 pub mod crypto;
 pub mod db;
 #[cfg(feature = "http-client")]
@@ -361,6 +362,8 @@ pub fn builtins() -> Vec<(&'static str, Value)> {
         ("log", log::module()),
         ("path", misc::path_module()),
         ("csv", misc::csv_module()),
+        ("cli", cli::cli_module()),
+        ("term", cli::term_module()),
         #[cfg(feature = "regex")]
         ("re", re::module()),
     ]
