@@ -14,6 +14,8 @@
 | `korr test [path]` | Run `test_*` functions in every `*_test.krr` file under `path` (default `.`). |
 | `korr build <file.krr> [-o out] [--runtime bin]` | Bundle a program and all its imports into one executable. |
 | `korr new <name>` | Create a full-stack starter project. |
+| `korr setup [--prefix dir] [--editors-only] [--uninstall]` | Install this `korr` on the PATH and add editor support. |
+| `korr init` / `korr add <source>` / `korr install` / `korr remove <name>` / `korr list` | Manage [packages](11-packages.md). |
 | `korr version` / `korr help` | Version / usage. |
 
 Exit codes: `0` success, `1` runtime or compile error (or failing tests),

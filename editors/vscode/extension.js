@@ -148,11 +148,28 @@ function scan(text, file) {
             continue;
         }
         if ((m = t.match(/^import\s+"([^"]+)"(?:\s+as\s+([A-Za-z_]\w*))?/))) {
-            const alias = m[2] || path.basename(m[1]).replace(/\.krr$/, "");
-            syms.imports.set(alias, file ? path.resolve(path.dirname(file), m[1]) : null);
+            const alias = m[2] || path.basename(m[1]).replace(/\.krr$/, "").replace(/-/g, "_");
+            const target = !file ? null : /^[a-z0-9][a-z0-9_-]*$/.test(m[1]) ? packageEntry(path.dirname(file), m[1]) : path.resolve(path.dirname(file), m[1]);
+            syms.imports.set(alias, target);
         }
     }
     return syms;
+}
+
+/** Entry file of an installed package: korr_modules/<name> in this or a parent folder. */
+function packageEntry(dir, name) {
+    for (let d = dir; ; d = path.dirname(d)) {
+        const pkg = path.join(d, "korr_modules", name);
+        if (fs.existsSync(pkg)) {
+            let main = "main.krr";
+            try {
+                const m = JSON.parse(fs.readFileSync(path.join(pkg, "korr.json"), "utf8")).main;
+                if (typeof m === "string" && m.endsWith(".krr") && !m.includes("..")) main = m;
+            } catch {}
+            return path.join(pkg, main);
+        }
+        if (path.dirname(d) === d) return null;
+    }
 }
 
 function symbolsOf(document) {

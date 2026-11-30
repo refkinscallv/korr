@@ -517,6 +517,8 @@ print(money.format(1500))
 * A module runs once; later imports reuse it. Circular imports are an
   `ImportError`.
 * Paths are relative to the importing file, not the working directory.
+* A bare name imports an installed package: `import "slug"` (see
+  [Packages](11-packages.md)).
 * `__dir__` and `__file__` are the absolute directory and path of the current file.
 * `os.is_main()` is `true` only in the file passed to `korr` — use it to run code
   (like starting a server) only when the file is executed directly, not imported:

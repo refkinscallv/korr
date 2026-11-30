@@ -25,6 +25,12 @@ pub fn module() -> Value {
     ])
 }
 
+pub fn encode_pretty(v: &Value) -> R<String> {
+    let mut out = String::new();
+    encode(v, true, 0, &mut out)?;
+    Ok(out)
+}
+
 pub fn encode_value(v: &Value) -> R<String> {
     let mut out = String::new();
     encode(v, false, 0, &mut out)?;

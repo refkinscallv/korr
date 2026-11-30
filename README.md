@@ -129,6 +129,7 @@ catch err
 | [Extending Korr with Rust](docs/en/08-extending-with-rust.md) |
 | [Security model](docs/en/09-security.md) |
 | [Databases](docs/en/10-database.md) |
+| [Packages](docs/en/11-packages.md) |
 
 ## Status
 

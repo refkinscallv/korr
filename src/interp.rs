@@ -150,6 +150,7 @@ impl Interp {
             // executable, wherever it is started from (e.g. by systemd).
             let exe_dir = std::env::current_exe()
                 .and_then(|e| e.canonicalize())
+                .map(plain_path)
                 .ok()
                 .and_then(|e| e.parent().map(Path::to_path_buf));
             Some(match exe_dir {
@@ -157,7 +158,7 @@ impl Interp {
                 None => path.to_path_buf(),
             })
         } else {
-            path.canonicalize().ok()
+            path.canonicalize().ok().map(plain_path)
         };
         match abs {
             Some(p) => {
@@ -631,21 +632,45 @@ impl Interp {
     // ---------- modules ----------
 
     pub fn import(&mut self, path: &str) -> R<Value> {
-        if !path.ends_with(".krr") {
-            return Err(rt_hint("ImportError", format!("Cannot import '{}': modules must be .krr files", path), "import \"./utils.krr\" as utils"));
+        let package = crate::pkg::is_package_import(path);
+        if !package && !path.ends_with(".krr") {
+            return Err(rt_hint(
+                "ImportError",
+                format!("Cannot import '{}': modules must be .krr files, packages are plain lowercase names", path),
+                "import \"./utils.krr\" as utils   or   import \"slug\" (after: korr add github:user/korr-slug)",
+            ));
         }
         let base = self.dirs.last().cloned().unwrap_or_default();
         let (key, src) = if let Some(bundle) = self.bundle.clone() {
-            let key = normalize_path(&base.join(path))
-                .ok_or_else(|| rt("ImportError", format!("Import path '{}' escapes the bundle root", path)))?;
+            let key = if package {
+                bundle
+                    .get(&format!("{}{}", crate::PKG_KEY, path))
+                    .cloned()
+                    .ok_or_else(|| rt("ImportError", format!("Package '{}' was not included in this bundle", path)))?
+            } else {
+                normalize_path(&base.join(path)).ok_or_else(|| rt("ImportError", format!("Import path '{}' escapes the bundle root", path)))?
+            };
             match bundle.get(&key) {
                 Some(s) => (key, s.clone()),
                 None => return Err(rt("ImportError", format!("Module '{}' was not included in this bundle", path))),
             }
         } else {
-            let full = base.join(path);
+            let full = if package {
+                let start = if base.as_os_str().is_empty() { std::env::current_dir().unwrap_or_default() } else { base.canonicalize().map(plain_path).unwrap_or_else(|_| base.clone()) };
+                let dir = crate::pkg::find_package(&start, path).ok_or_else(|| {
+                    rt_hint(
+                        "ImportError",
+                        format!("Package '{}' is not installed", path),
+                        format!("run 'korr install' (or add it: korr add github:user/repo --name {})", path),
+                    )
+                })?;
+                dir.join(crate::pkg::entry_of(&dir))
+            } else {
+                base.join(path)
+            };
             let canon = full
                 .canonicalize()
+                .map(plain_path)
                 .map_err(|_| rt("ImportError", format!("Cannot find module '{}' (looked in {})", path, full.display())))?;
             let src = std::fs::read_to_string(&canon).map_err(|e| rt("ImportError", format!("Cannot read module '{}': {}", path, e)))?;
             (canon.to_string_lossy().to_string(), src)
@@ -686,6 +711,24 @@ impl Interp {
 }
 
 // ---------- helpers ----------
+
+/// `canonicalize()` on Windows returns `\\?\C:\...` paths, in which `/` is not
+/// a separator, so `"{__dir__}/public"` would break. Use the plain form.
+pub fn plain_path(p: PathBuf) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let s = p.to_string_lossy();
+        if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+            return PathBuf::from(format!(r"\\{}", rest));
+        }
+        if let Some(rest) = s.strip_prefix(r"\\?\") {
+            if rest.len() >= 2 && rest.as_bytes()[1] == b':' {
+                return PathBuf::from(rest.to_string());
+            }
+        }
+    }
+    p
+}
 
 /// Integer fast path for the most common operators. Returns None on overflow
 /// (or for other operators) so the caller falls back to `binary`, which

@@ -6,6 +6,7 @@ mod interp;
 mod compiler;
 mod lexer;
 mod parser;
+mod pkg;
 mod resolver;
 mod setup;
 mod stdlib;
@@ -23,6 +24,8 @@ use value::{Env, Value};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const BUNDLE_MAGIC: &[u8; 8] = b"KORRBNDL";
+/// Bundle entries mapping a package name to its module key.
+pub const PKG_KEY: &str = "\0pkg/";
 
 fn main() {
     // Run on a thread with a large stack so deep (but bounded) recursion in
@@ -65,6 +68,7 @@ fn real_main() -> i32 {
         },
         Some("repl") => repl(),
         Some("setup") => setup::main(&args[2..], false),
+        Some(cmd @ ("init" | "add" | "install" | "remove" | "list")) => pkg::main(cmd, &args[2..]),
         Some("check") => match args.get(2) {
             Some(f) => check(f),
             None => usage_error("korr check <file.krr>"),
@@ -105,6 +109,13 @@ USAGE
   korr setup [--help]            Install korr on your PATH + editor support
   korr version                   Show the version
   korr help                      Show this help
+
+PACKAGES (Git repositories, imported with: import \"name\")
+  korr init                      Create korr.json in this folder
+  korr add <source> [--name n]   Add + install: github:user/repo[@version] or https://...git
+  korr install                   Install everything in korr.json (exact commits from korr.lock)
+  korr remove <name>             Remove a dependency
+  korr list                      Show installed packages
 
 Docs: docs/en/README.md"
     );
@@ -385,6 +396,7 @@ fn build(args: &[String]) -> i32 {
     // Compile every reachable module first so a bundle never contains broken code.
     let it = Interp::new(Vec::new());
     let mut files: Vec<(String, String)> = Vec::new();
+    let mut packages: Vec<(String, String)> = Vec::new();
     let mut queue = vec![main_key.clone()];
     while let Some(key) = queue.pop() {
         if files.iter().any(|(k, _)| *k == key) {
@@ -408,6 +420,29 @@ fn build(args: &[String]) -> i32 {
         collect_imports(&ast, &mut imports);
         let parent = Path::new(&key).parent().map(|p| p.to_path_buf()).unwrap_or_default();
         for imp in imports {
+            if pkg::is_package_import(&imp) {
+                // korr_modules/<name>/<entry>, relative to the project folder
+                let abs_root = std::fs::canonicalize(if root.as_os_str().is_empty() { Path::new(".") } else { root.as_path() }).unwrap_or_else(|_| root.clone());
+                let Some(dir) = pkg::find_package(&abs_root.join(&parent), &imp) else {
+                    eprintln!("error: package '{}' (imported in {}) is not installed — run 'korr install'", imp, key);
+                    return 1;
+                };
+                let entry = dir.join(pkg::entry_of(&dir));
+                let rel = entry.strip_prefix(&abs_root).ok().map(|p| p.to_string_lossy().replace('\\', "/"));
+                match rel {
+                    Some(k) => {
+                        if !packages.iter().any(|(n, _)| *n == imp) {
+                            packages.push((imp.clone(), k.clone()));
+                        }
+                        queue.push(k);
+                    }
+                    None => {
+                        eprintln!("error: package '{}' is installed outside the project folder; run 'korr install' in the project", imp);
+                        return 1;
+                    }
+                }
+                continue;
+            }
             match normalize_path(&parent.join(&imp)) {
                 Some(k) => queue.push(k),
                 None => {
@@ -420,6 +455,10 @@ fn build(args: &[String]) -> i32 {
     }
     // main module first
     files.sort_by_key(|(k, _)| *k != main_key);
+    // package name -> module key (looked up by `import "name"` at run time)
+    for (name, key) in packages {
+        files.push((format!("{}{}", PKG_KEY, name), key));
+    }
 
     let mut archive = Vec::new();
     archive.extend_from_slice(&(files.len() as u32).to_le_bytes());

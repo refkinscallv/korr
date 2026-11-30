@@ -241,7 +241,7 @@ impl Parser {
                 } else {
                     std::path::Path::new(&path)
                         .file_stem()
-                        .map(|s| s.to_string_lossy().to_string())
+                        .map(|s| s.to_string_lossy().replace('-', "_"))
                         .filter(|s| s.chars().all(|c| c.is_alphanumeric() || c == '_'))
                         .ok_or_else(|| self.err("Cannot derive a module name from this path").hint("write: import \"./file.krr\" as name"))?
                 };

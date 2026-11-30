@@ -61,7 +61,7 @@ not have yet.
 | 39 | Generators / `yield` | ✅ | ✅ | ✅ | ❌ planned |
 | 40 | Regular expressions | ✅ | ✅ | ✅ | ✅ `re` (linear time) |
 | 41 | Database access | ⚠️ `node:sqlite` | ✅ PDO | ✅ `sqlite3` | ✅ `db`: SQLite, PostgreSQL, MySQL |
-| 42 | Package manager | ✅ npm | ✅ Composer | ✅ pip | ❌ planned |
+| 42 | Package manager | ✅ npm | ✅ Composer | ✅ pip | ✅ `korr add` (Git-based, lock file; no central registry) |
 | 43 | HTTP client | ✅ `fetch` | ✅ curl | ✅ urllib | ✅ `http.get/post/fetch` |
 | 44 | Threads / parallelism | ✅ workers | ⚠️ | ✅ | ❌ |
 | 45 | Structured logging | ⚠️ `console` (pino/winston) | ⚠️ `error_log` (Monolog) | ✅ `logging` | ✅ `log` (text/JSON) |
@@ -618,7 +618,7 @@ consideration:
 | `async`/`await`, concurrent HTTP serving | run several instances behind a reverse proxy |
 | Generators / `yield` | return arrays, or use callbacks |
 | Connection pools, TLS to the database, SQL Server / Oracle | one connection per app; PostgreSQL/MySQL over a trusted network or Unix socket |
-| Package manager / registry | relative imports of `.krr` files |
+| Central package registry | Git-based packages: `korr add github:user/repo@v1` |
 | HTTPS in the built-in *server* | terminate TLS in a reverse proxy (the HTTP *client* supports HTTPS) |
 | Inheritance, interfaces / traits | composition (a struct field holding another struct) |
 | Enums | constants + `match` |

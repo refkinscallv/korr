@@ -74,7 +74,7 @@ fn test_regex()
     assert(raises(fn() => re.test("(", "x"), "ValueError"))
 
 fn test_path()
-    assert_eq(path.join("a", "b/../c", "d.txt"), "a/c/d.txt")
+    assert_eq(path.join("a", "b/../c", "d.txt"), ["a", "c", "d.txt"].join(path.sep))
     assert_eq(path.basename("/x/y/file.tar.gz"), "file.tar.gz")
     assert_eq(path.ext("archive.tar.gz"), ".gz")
     assert_eq(path.stem("/x/report.pdf"), "report")

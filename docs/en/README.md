@@ -15,6 +15,7 @@
 | [8. Extending Korr with Rust](08-extending-with-rust.md) | Writing native functions and modules |
 | [9. Security model](09-security.md) | What Korr protects against and what is still your job |
 | [10. Databases](10-database.md) | SQLite, PostgreSQL and MySQL/MariaDB: queries, parameters, transactions, type mapping |
+| [11. Packages](11-packages.md) | `korr add`, `korr.json`, `korr.lock`, importing and publishing Git-based packages |
 
 Editor support: the VS Code extension in [`editors/vscode`](../../editors/vscode/README.md)
 adds syntax highlighting, the `.krr` file icon and snippets.
