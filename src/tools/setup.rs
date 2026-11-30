@@ -28,6 +28,7 @@ const FILES: &[(&str, &[u8])] = embed![
     "vscode/package.json",
     "vscode/extension.js",
     "vscode/api.json",
+    "vscode/stubs/stdlib.krr",
     "vscode/language-configuration.json",
     "vscode/snippets/korr.json",
     "vscode/syntaxes/korr.tmLanguage.json",
@@ -62,6 +63,7 @@ fn ext_version() -> String {
 
 struct Options {
     prefix: Option<PathBuf>,
+    vsix: Option<PathBuf>,
     binary: bool,
     editors: bool,
     uninstall: bool,
@@ -78,7 +80,7 @@ pub fn is_setup_download() -> bool {
 }
 
 pub fn main(args: &[String], pause: bool) -> i32 {
-    let mut o = Options { prefix: None, binary: true, editors: true, uninstall: false };
+    let mut o = Options { prefix: None, vsix: None, binary: true, editors: true, uninstall: false };
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -88,6 +90,14 @@ pub fn main(args: &[String], pause: bool) -> i32 {
                     return 2;
                 };
                 o.prefix = Some(expand_home(p));
+                i += 1;
+            }
+            "--vsix" => {
+                let Some(p) = args.get(i + 1) else {
+                    eprintln!("error: --vsix needs a file name");
+                    return 2;
+                };
+                o.vsix = Some(expand_home(p));
                 i += 1;
             }
             "--no-editors" => o.editors = false,
@@ -100,7 +110,9 @@ pub fn main(args: &[String], pause: bool) -> i32 {
                      korr setup --prefix <dir>     put the binary in <dir>/bin\n  \
                      korr setup --no-editors       binary only\n  \
                      korr setup --editors-only     editor support only\n  \
-                     korr setup --uninstall        remove what setup installed"
+                     korr setup --uninstall        remove what setup installed\n  \
+                     korr setup --vsix <file>      write the VS Code extension package (install it with\n                                   \
+                     code --install-extension <file>, or Extensions > ... > Install from VSIX)"
                 );
                 return 0;
             }
@@ -110,6 +122,21 @@ pub fn main(args: &[String], pause: bool) -> i32 {
             }
         }
         i += 1;
+    }
+    if let Some(path) = &o.vsix {
+        return match crate::tools::vsix::build(&vscode_files())
+            .and_then(|v| std::fs::write(path, v).map_err(|e| format!("cannot write {}: {}", path.display(), e)))
+        {
+            Ok(()) => {
+                println!("wrote {}", path.display());
+                println!("install it with: code --install-extension {}", path.display());
+                0
+            }
+            Err(e) => {
+                eprintln!("error: {e}");
+                1
+            }
+        };
     }
     let code = match if o.uninstall { uninstall(&o) } else { install(&o) } {
         Ok(()) => 0,
@@ -189,20 +216,148 @@ fn on_path(cmd: &str) -> bool {
     std::env::split_paths(&paths).any(|d| names.iter().any(|n| d.join(n).is_file()))
 }
 
-/// Extension folders of VS Code and the editors built on it.
-fn vscode_dirs() -> Vec<PathBuf> {
+fn find_on_path(cmd: &str) -> Option<PathBuf> {
+    let paths = std::env::var_os("PATH")?;
+    let names: Vec<String> = if cfg!(windows) {
+        vec![format!("{cmd}.cmd"), format!("{cmd}.exe"), format!("{cmd}.bat")]
+    } else {
+        vec![cmd.to_string()]
+    };
+    std::env::split_paths(&paths).flat_map(|d| names.iter().map(move |n| d.join(n))).find(|p| p.is_file())
+}
+
+/// VS Code or an editor built on it.
+struct CodeEditor {
+    name: &'static str,
+    /// its command-line program, used to install the extension properly
+    cli: Option<PathBuf>,
+    /// where it keeps extensions (used when there is no command-line program)
+    ext_dir: PathBuf,
+}
+
+/// Where an editor of the VS Code family is installed.
+struct EditorFamily {
+    name: &'static str,
+    /// settings folder in the home folder (holds `extensions/`)
+    settings: &'static str,
+    /// command-line program
+    command: &'static str,
+    /// the program below `%LOCALAPPDATA%\Programs`, `%ProgramFiles%` or `%ProgramFiles(x86)%`
+    windows: &'static str,
+    /// the program inside `/Applications` or `~/Applications`
+    macos: &'static str,
+    /// usual program paths on Linux
+    linux: &'static [&'static str],
+}
+
+/// The VS Code family editors on this machine. An editor counts when its
+/// command-line program is on the PATH or in its usual install folder, or when
+/// its settings folder exists.
+fn code_editors() -> Vec<CodeEditor> {
     let h = home();
-    [
-        (".vscode", "code"),
-        (".vscode-insiders", "code-insiders"),
-        (".vscode-oss", "codium"),
-        (".cursor", "cursor"),
-        (".windsurf", "windsurf"),
-    ]
-    .iter()
-    .filter(|(dir, cmd)| h.join(dir).is_dir() || on_path(cmd))
-    .map(|(dir, _)| h.join(dir).join("extensions"))
-    .collect()
+    let families = [
+        EditorFamily {
+            name: "VS Code",
+            settings: ".vscode",
+            command: "code",
+            windows: r"Microsoft VS Code\bin\code.cmd",
+            macos: "Visual Studio Code.app/Contents/Resources/app/bin/code",
+            linux: &["/usr/bin/code", "/snap/bin/code", "/usr/share/code/bin/code"],
+        },
+        EditorFamily {
+            name: "VS Code Insiders",
+            settings: ".vscode-insiders",
+            command: "code-insiders",
+            windows: r"Microsoft VS Code Insiders\bin\code-insiders.cmd",
+            macos: "Visual Studio Code - Insiders.app/Contents/Resources/app/bin/code",
+            linux: &["/usr/bin/code-insiders", "/snap/bin/code-insiders"],
+        },
+        EditorFamily {
+            name: "VSCodium",
+            settings: ".vscode-oss",
+            command: "codium",
+            windows: r"VSCodium\bin\codium.cmd",
+            macos: "VSCodium.app/Contents/Resources/app/bin/codium",
+            linux: &["/usr/bin/codium", "/snap/bin/codium"],
+        },
+        EditorFamily {
+            name: "Cursor",
+            settings: ".cursor",
+            command: "cursor",
+            windows: r"cursor\resources\app\bin\cursor.cmd",
+            macos: "Cursor.app/Contents/Resources/app/bin/cursor",
+            linux: &["/usr/bin/cursor"],
+        },
+        EditorFamily {
+            name: "Windsurf",
+            settings: ".windsurf",
+            command: "windsurf",
+            windows: r"Windsurf\bin\windsurf.cmd",
+            macos: "Windsurf.app/Contents/Resources/app/bin/windsurf",
+            linux: &["/usr/bin/windsurf"],
+        },
+    ];
+    let mut out = Vec::new();
+    for EditorFamily { name, settings: dir, command: cmd, windows: win, macos: mac, linux } in families {
+        let mut candidates: Vec<PathBuf> = Vec::new();
+        if cfg!(windows) {
+            if let Some(local) = env_dir("LOCALAPPDATA") {
+                candidates.push(local.join("Programs").join(win));
+            }
+            for var in ["ProgramFiles", "ProgramFiles(x86)"] {
+                if let Some(pf) = env_dir(var) {
+                    candidates.push(pf.join(win));
+                }
+            }
+        } else if cfg!(target_os = "macos") {
+            candidates.push(PathBuf::from("/Applications").join(mac));
+            candidates.push(h.join("Applications").join(mac));
+        } else {
+            candidates.extend(linux.iter().map(PathBuf::from));
+        }
+        let cli = find_on_path(cmd).or_else(|| candidates.into_iter().find(|p| p.is_file()));
+        let settings = h.join(dir);
+        if cli.is_some() || settings.is_dir() {
+            out.push(CodeEditor { name, cli, ext_dir: settings.join("extensions") });
+        }
+    }
+    out
+}
+
+/// Runs an editor's command-line program, giving up after two minutes.
+fn run_editor_cli(cli: &Path, args: &[&std::ffi::OsStr]) -> Result<(), String> {
+    use std::process::Stdio;
+    let mut child = Command::new(cli)
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("cannot run {}: {}", cli.display(), e))?;
+    let start = std::time::Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) if status.success() => return Ok(()),
+            Ok(Some(status)) => {
+                let mut err = String::new();
+                if let Some(mut e) = child.stderr.take() {
+                    let _ = std::io::Read::read_to_string(&mut e, &mut err);
+                }
+                return Err(format!("{} exited with {}: {}", cli.display(), status, err.trim()));
+            }
+            Ok(None) if start.elapsed() > std::time::Duration::from_secs(120) => {
+                let _ = child.kill();
+                return Err(format!("{} did not finish within 2 minutes", cli.display()));
+            }
+            Ok(None) => std::thread::sleep(std::time::Duration::from_millis(100)),
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+}
+
+/// The VS Code extension files, with paths relative to `editors/vscode/`.
+fn vscode_files() -> Vec<(&'static str, &'static [u8])> {
+    FILES.iter().filter_map(|(p, b)| p.strip_prefix("vscode/").map(|rel| (rel, *b))).collect()
 }
 
 fn sublime_dirs() -> Vec<PathBuf> {
@@ -370,14 +525,39 @@ fn install_editors() -> Result<(), String> {
     println!("Editor support");
     let mut found = false;
     let version = ext_version();
-    for dir in vscode_dirs() {
+    let editors = code_editors();
+    let vsix = if editors.iter().any(|e| e.cli.is_some()) {
+        let path = std::env::temp_dir().join(format!("korr-lang-{}-{}.vsix", version, std::process::id()));
+        crate::tools::vsix::build(&vscode_files())
+            .and_then(|v| std::fs::write(&path, v).map_err(|e| e.to_string()))
+            .map(|_| path)
+            .map_err(|e| println!("  ! cannot build the VS Code extension package: {e}"))
+            .ok()
+    } else {
+        None
+    };
+    for ed in editors {
         found = true;
-        for old in old_extensions(&dir) {
+        // copies made by older versions of korr setup are replaced
+        for old in old_extensions(&ed.ext_dir) {
             let _ = std::fs::remove_dir_all(&old);
         }
-        let dest = dir.join(format!("{EXT_ID}-{version}"));
+        if let (Some(cli), Some(vsix)) = (&ed.cli, &vsix) {
+            let args = [std::ffi::OsStr::new("--install-extension"), vsix.as_os_str(), std::ffi::OsStr::new("--force")];
+            match run_editor_cli(cli, &args) {
+                Ok(()) => {
+                    ok(format!("{}: extension {EXT_ID} {version} installed", ed.name));
+                    continue;
+                }
+                Err(e) => println!("  ! {}: {} (copying the files instead)", ed.name, e),
+            }
+        }
+        let dest = ed.ext_dir.join(format!("{EXT_ID}-{version}"));
         write_tree("vscode/", &dest)?;
-        ok(format!("VS Code-compatible editor: {}", dest.display()));
+        ok(format!("{}: extension copied to {}", ed.name, dest.display()));
+    }
+    if let Some(v) = vsix {
+        let _ = std::fs::remove_file(v);
     }
     for dir in sublime_dirs() {
         found = true;
@@ -395,6 +575,8 @@ fn install_editors() -> Result<(), String> {
         println!("    restart your editor to load it (VS Code: quit completely and reopen)");
     } else {
         println!("  - no supported editor found (VS Code, VSCodium, Cursor, Windsurf, Sublime Text, Vim, Neovim)");
+        println!("    VS Code installed somewhere else? Run: korr setup --vsix korr.vsix");
+        println!("    then in VS Code: Extensions view, ... menu, Install from VSIX");
     }
     Ok(())
 }
@@ -414,8 +596,14 @@ fn uninstall(o: &Options) -> Result<(), String> {
         }
     }
     if o.editors {
-        for dir in vscode_dirs() {
-            for old in old_extensions(&dir) {
+        for ed in code_editors() {
+            if let Some(cli) = &ed.cli {
+                let args = [std::ffi::OsStr::new("--uninstall-extension"), std::ffi::OsStr::new(EXT_ID)];
+                if run_editor_cli(cli, &args).is_ok() {
+                    ok(format!("{}: extension removed", ed.name));
+                }
+            }
+            for old in old_extensions(&ed.ext_dir) {
                 if std::fs::remove_dir_all(&old).is_ok() {
                     ok(format!("removed {}", old.display()));
                 }

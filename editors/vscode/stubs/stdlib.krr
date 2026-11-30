@@ -1,0 +1,752 @@
+// Korr standard library
+//
+// Declarations of every built-in function, module, method and field, used by
+// editors for go to definition and hover. Generated from
+// docs/en/05-standard-library.md by editors/tools/gen-editors.py.
+// Korr does not load this file; it only documents the built-ins.
+
+// ---------- global functions ----------
+
+// Prints values separated by spaces, then a newline.
+fn print(...values: any) -> null
+
+// Reads one line from stdin (without the newline). Returns null at end of input.
+fn input(prompt?: str) -> ?str
+
+// Length of a str (characters), array, map, range or struct instance.
+fn len(x: str | array | map | range) -> int
+
+// Type name: "int", "str", "User", ...
+fn type(x: any) -> str
+
+// Text form of any value.
+fn str(x: any) -> str
+
+// Converts str/float/bool to int. Raises ValueError, or returns default if given.
+fn int(x: any, default?: int) -> int
+
+// Converts to float, same rules as int.
+fn float(x: any, default?: float) -> float
+
+// Truthiness of x.
+fn bool(x: any) -> bool
+
+// Array of ints (Python-style, step may be negative).
+fn range(end: int) -> array
+fn range(start: int, end: int, step?: int) -> array
+
+// Creates an error value to throw.
+fn error(message: str, kind?: str) -> error
+
+// Raises AssertionError if cond is falsy.
+fn assert(cond: any, message?: str) -> null
+
+// Raises AssertionError showing both values if a != b.
+fn assert_eq(a: any, b: any, message?: str) -> null
+
+// Checks and converts input (req.form, req.json, ...) against rules such as "int min:0 max:150"; returns { ok, errors, data }. See [Validation](06-web.md#validation).
+fn validate(data: ?map, rules: map) -> map
+
+// Milliseconds since the program started (float).
+fn clock() -> float
+
+// Directory of the current source file.
+const __dir__: str
+
+// Path of the current source file.
+const __file__: str
+
+// ---------- module math ----------
+
+// constants
+const math.pi: float
+
+// constants
+const math.e: float
+
+// constants
+const math.inf: float
+
+// rounding
+fn math.abs(x: num) -> num
+
+// rounding
+fn math.floor(x: num) -> int
+
+// rounding
+fn math.ceil(x: num) -> int
+
+// rounding
+fn math.round(x: num, digits?: int) -> num
+
+// floor division of ints (math.div(-7, 2) == -4)
+fn math.div(a: int, b: int) -> int
+
+// powers and logs
+fn math.sqrt(x: num) -> float
+
+// powers and logs
+fn math.pow(x: num, y: num) -> float
+
+// powers and logs
+fn math.exp(x: num) -> float
+
+// powers and logs
+fn math.log(x: num, base?: num) -> float
+
+// powers and logs
+fn math.log10(x: num) -> float
+
+// powers and logs
+fn math.log2(x: num) -> float
+
+// trigonometry (radians)
+fn math.sin(x: num) -> float
+
+// trigonometry (radians)
+fn math.cos(x: num) -> float
+
+// trigonometry (radians)
+fn math.tan(x: num) -> float
+
+// trigonometry (radians)
+fn math.atan2(y: num, x: num) -> float
+
+// of arguments or of one array
+fn math.min(...values: num) -> num
+
+// of arguments or of one array
+fn math.max(...values: num) -> num
+
+// float in [0, 1) (not for secrets; use crypto)
+fn math.random() -> float
+
+// int in [lo, hi]
+fn math.random_int(lo: int, hi: int) -> int
+
+// ---------- module json ----------
+
+// JSON text. Maps, arrays, struct instances, strings, numbers, bools and null are supported. <, > and & are escaped so the output is safe inside <script>.
+fn json.encode(value: any, pretty: bool = false) -> str
+
+// Korr values. Raises JSONError with the position on invalid input. Nesting is limited to 256 levels.
+fn json.decode(text: str) -> any
+
+// ---------- module fs ----------
+
+// whole file as a string
+fn fs.read(path: str) -> str
+
+// write / append (creates the file)
+fn fs.write(path: str, text: str) -> null
+
+// write / append (creates the file)
+fn fs.append(path: str, text: str) -> null
+
+// checks
+fn fs.exists(path: str) -> bool
+
+// checks
+fn fs.is_file(path: str) -> bool
+
+// checks
+fn fs.is_dir(path: str) -> bool
+
+// sorted array of entry names
+fn fs.list(dir: str) -> array
+
+// creates the directory and its parents
+fn fs.mkdir(path: str) -> null
+
+// removes a file or an empty directory
+fn fs.remove(path: str) -> null
+
+// copy / move
+fn fs.copy(from: str, to: str) -> null
+
+// copy / move
+fn fs.rename(from: str, to: str) -> null
+
+// size in bytes
+fn fs.size(path: str) -> int
+
+// ---------- module os ----------
+
+// command-line arguments after the script name
+fn os.args() -> array
+
+// environment variable or default/null
+fn os.env(name: str, default?: str) -> ?str
+
+// current directory
+fn os.cwd() -> str
+
+// "linux", "macos", "windows", ...
+const os.platform: str
+
+// true when the current file is the program entry point
+fn os.is_main() -> bool
+
+// stop the program with an exit code
+fn os.exit(code: int = 0) -> null
+
+// reads KEY=VALUE lines (comments, export, "..." and '...' quoting) and returns them as a map; os.env() then sees them. Real environment variables always win.
+fn os.load_env(path: str = ".env") -> map
+
+// runs a program **without a shell** and returns { code, ok, stdout, stderr }
+fn os.exec(program: str, args: array = []) -> map
+
+// ---------- module time ----------
+
+// Unix time in milliseconds (int)
+fn time.now() -> int
+
+// Unix time in seconds (int)
+fn time.unix() -> int
+
+// pause
+fn time.sleep(ms: int) -> null
+
+// { year, month, day, hour, minute, second, weekday } in UTC (weekday 0 = Sunday)
+fn time.date(ms?: int) -> map
+
+// ISO-8601 UTC string, e.g. "2026-11-28T12:00:00Z"
+fn time.iso(ms?: int) -> str
+
+// strftime-style text: time.format("%d %B %Y %H:%M", t, 420) gives "28 November 2026 14:30"
+fn time.format(fmt: str, ms?: int, utc_offset_minutes: int = 0) -> str
+
+// milliseconds from ISO-8601: "2026-11-28", "2026-11-28 14:30:00", "2026-11-28T14:30:00.250+07:00" (no offset = UTC); ValueError if invalid
+fn time.parse(text: str) -> int
+
+// ---------- module encoding ----------
+
+// Base64-encodes a string.
+fn encoding.base64_encode(s: str) -> str
+
+// Decodes Base64 text.
+fn encoding.base64_decode(s: str) -> str
+
+// Percent-encodes text for URLs.
+fn encoding.url_encode(s: str) -> str
+
+// Decodes URL-encoded text (+ becomes a space).
+fn encoding.url_decode(s: str) -> str
+
+// Hex form of the string's bytes.
+fn encoding.hex_encode(s: str) -> str
+
+// ---------- module crypto ----------
+
+// hex digest
+fn crypto.sha256(text: str) -> str
+
+// hex HMAC (for signing tokens/cookies)
+fn crypto.hmac_sha256(key: str, message: str) -> str
+
+// random hex string (session IDs, CSRF tokens, API keys)
+fn crypto.token(bytes: int = 32) -> str
+
+// random UUID v4
+fn crypto.uuid() -> str
+
+// constant-time string comparison (use it for secrets)
+fn crypto.equal(a: str, b: str) -> bool
+
+// PBKDF2-HMAC-SHA256 with a random salt, returns "pbkdf2_sha256$iterations$salt$hash"
+fn crypto.hash_password(password: str, iterations: int = 600000) -> str
+
+// true if the password matches the stored hash
+fn crypto.verify_password(password: str, stored: str) -> bool
+
+// ---------- module html ----------
+
+// escapes & < > " '
+fn html.escape(text: str) -> str
+
+// marks text as trusted HTML so html"..." templates do not escape it
+fn html.raw(text: str) -> html
+
+// ---------- module http ----------
+
+// JSON response
+fn http.json(data: any, status: int = 200, headers?: map) -> response
+
+// HTML response
+fn http.html(body: str, status: int = 200, headers?: map) -> response
+
+// plain-text response
+fn http.text(body: str, status: int = 200, headers?: map) -> response
+
+// redirect
+fn http.redirect(url: str, status: int = 302) -> response
+
+// custom response
+fn http.response(body: any, status: int = 200, headers?: map) -> response
+
+// Set-Cookie value; options path, max_age, http_only (default true), secure, same_site (default "Lax")
+fn http.cookie(name: str, value: str, options?: map) -> str
+
+// GET request
+fn http.get(url: str, options?: map) -> map
+
+// other methods
+fn http.post(url: str, options?: map) -> map
+
+// other methods
+fn http.put(url: str, options?: map) -> map
+
+// other methods
+fn http.patch(url: str, options?: map) -> map
+
+// other methods
+fn http.delete(url: str, options?: map) -> map
+
+// any method
+fn http.fetch(method: str, url: str, options?: map) -> map
+
+// ---------- module db ----------
+
+// a connection: sqlite:app.db, sqlite::memory:, postgres://..., mysql://...
+fn db.open(url: str) -> connection
+
+// drivers compiled into this Korr
+const db.drivers: array
+
+// ---------- module log ----------
+
+// write a line if the level is enabled
+fn log.debug(msg: str, fields?: map) -> null
+
+// write a line if the level is enabled
+fn log.info(msg: str, fields?: map) -> null
+
+// write a line if the level is enabled
+fn log.warn(msg: str, fields?: map) -> null
+
+// write a line if the level is enabled
+fn log.error(msg: str, fields?: map) -> null
+
+// get or set the minimum level: debug, info (default), warn, error, off
+fn log.level(name?: str) -> str
+
+// output format: "text" (default) or "json"
+fn log.format(name: str) -> null
+
+// "stderr", "stdout" or a file path (appended, folders created)
+fn log.output(target: str) -> null
+
+// ---------- module re ----------
+
+// bool
+fn re.test(pattern: str, text: str) -> bool
+
+// first match text or null
+fn re.find(pattern: str, text: str) -> ?str
+
+// array of match texts
+fn re.find_all(pattern: str, text: str) -> array
+
+// { text, start, end, groups, named } or null
+fn re.match(pattern: str, text: str) -> ?map
+
+// array of matches
+fn re.match_all(pattern: str, text: str) -> array
+
+// replacement is a string ($1, ${name}) or fn(match) => str
+fn re.replace(pattern: str, text: str, replacement: str | fn) -> str
+
+// array of parts
+fn re.split(pattern: str, text: str) -> array
+
+// pattern that matches text literally
+fn re.escape(text: str) -> str
+
+// ---------- module path ----------
+
+// path.join("a", "b/../c", "d.txt") gives "a/c/d.txt"
+fn path.join(...parts: str) -> str
+
+// removes . and ..
+fn path.normalize(p: str) -> str
+
+// absolute, normalised path
+fn path.abs(p: str) -> str
+
+// bool
+fn path.is_abs(p: str) -> bool
+
+// "file.txt" / "a/b"
+fn path.basename(p: str) -> str
+
+// "file.txt" / "a/b"
+fn path.dirname(p: str) -> str
+
+// ".txt" / "file"
+fn path.ext(p: str) -> str
+
+// ".txt" / "file"
+fn path.stem(p: str) -> str
+
+// "/" (or "\\" on Windows)
+const path.sep: str
+
+// ---------- module csv ----------
+
+// array of arrays; with { header: true } an array of maps. Handles quoted fields, "" escapes and newlines inside quotes.
+fn csv.parse(text: str, options?: map) -> array
+
+// text from arrays or maps (maps write a header row)
+fn csv.encode(rows: array, options?: map) -> str
+
+// ---------- str ----------
+
+// number of characters
+fn str.len() -> int
+
+// case changes
+fn str.upper() -> str
+
+// case changes
+fn str.lower() -> str
+
+// case changes
+fn str.capitalize() -> str
+
+// remove whitespace
+fn str.trim() -> str
+
+// remove whitespace
+fn str.trim_start() -> str
+
+// remove whitespace
+fn str.trim_end() -> str
+
+// array of parts; no sep splits on whitespace; "" splits into characters
+fn str.split(sep?: str, limit?: int) -> array
+
+// array of lines
+fn str.lines() -> array
+
+// array of characters
+fn str.chars() -> array
+
+// bool
+fn str.contains(sub: str) -> bool
+
+// bool
+fn str.starts_with(p: str) -> bool
+
+// bool
+fn str.ends_with(p: str) -> bool
+
+// character index or -1
+fn str.index_of(sub: str) -> int
+
+// non-overlapping occurrences
+fn str.count(sub: str) -> int
+
+// replaces every occurrence
+fn str.replace(from: str, to: str) -> str
+
+// new string
+fn str.repeat(n: int) -> str
+
+// new string
+fn str.reverse() -> str
+
+// padded string
+fn str.pad_start(width: int, fill?: str) -> str
+
+// padded string
+fn str.pad_end(width: int, fill?: str) -> str
+
+// substring by character index (same as s[start..end])
+fn str.slice(start: int, end?: int) -> str
+
+// bool
+fn str.is_empty() -> bool
+
+// ---------- array ----------
+
+// size checks
+fn array.len() -> int
+
+// size checks
+fn array.is_empty() -> bool
+
+// item at i or default/null (no error)
+fn array.get(i: int, default?: any) -> any
+
+// first / last item or null
+fn array.first() -> any
+
+// first / last item or null
+fn array.last() -> any
+
+// membership / index or -1
+fn array.contains(v: any) -> bool
+
+// membership / index or -1
+fn array.index_of(v: any) -> int
+
+// callbacks receive (item) or (item, index)
+fn array.map(f: fn) -> array
+
+// callbacks receive (item) or (item, index)
+fn array.filter(f: fn) -> array
+
+// callbacks receive (item) or (item, index)
+fn array.each(f: fn) -> null
+
+// folded value
+fn array.reduce(f: fn, initial?: any) -> any
+
+// first match / its index (null / -1)
+fn array.find(f: fn) -> any
+
+// first match / its index (null / -1)
+fn array.find_index(f: fn) -> int
+
+// bool / bool / int
+fn array.any(f: fn) -> bool
+
+// bool / bool / int
+fn array.all(f: fn) -> bool
+
+// bool / bool / int
+fn array.count(f?: fn) -> int
+
+// numbers (min/max also compare strings)
+fn array.sum() -> num
+
+// numbers (min/max also compare strings)
+fn array.min() -> any
+
+// numbers (min/max also compare strings)
+fn array.max() -> any
+
+// sorted copy; key_fn picks the sort key: users.sort(fn(u) => u.age)
+fn array.sort(key?: fn) -> array
+
+// new arrays
+fn array.reverse() -> array
+
+// new arrays
+fn array.unique() -> array
+
+// new arrays
+fn array.flatten() -> array
+
+// sub-arrays
+fn array.slice(start: int, end?: int) -> array
+
+// sub-arrays
+fn array.take(n: int) -> array
+
+// sub-arrays
+fn array.skip(n: int) -> array
+
+// [[...], ...]
+fn array.chunk(n: int) -> array
+
+// [[...], ...]
+fn array.zip(other: array) -> array
+
+// map from key to array of items
+fn array.group_by(f: fn) -> map
+
+// combined array / string / shallow copy
+fn array.concat(...others: array) -> array
+
+// combined array / string / shallow copy
+fn array.join(sep?: str) -> str
+
+// combined array / string / shallow copy
+fn array.copy() -> array
+
+// append
+fn array.push(...items: any) -> null
+
+// remove and return the last / first item (null if empty)
+fn array.pop() -> any
+
+// remove and return the last / first item (null if empty)
+fn array.shift() -> any
+
+// insert at the front
+fn array.unshift(...items: any) -> null
+
+// insert at a position
+fn array.insert(index: int, item: any) -> null
+
+// remove and return the item at index
+fn array.remove_at(index: int) -> any
+
+// remove the first equal item; returns true if found
+fn array.remove(value: any) -> bool
+
+// remove everything
+fn array.clear() -> null
+
+// ---------- map ----------
+
+// size checks
+fn map.len() -> int
+
+// size checks
+fn map.is_empty() -> bool
+
+// arrays (insertion order); entries are [key, value]
+fn map.keys() -> array
+
+// arrays (insertion order); entries are [key, value]
+fn map.values() -> array
+
+// arrays (insertion order); entries are [key, value]
+fn map.entries() -> array
+
+// bool (same as key in m)
+fn map.has(key: str) -> bool
+
+// value or default/null
+fn map.get(key: str, default?: any) -> any
+
+// same as m[key] = value
+fn map.set(key: str, value: any) -> null
+
+// removes and returns the value (or null)
+fn map.remove(key: str) -> any
+
+// new map with later maps winning
+fn map.merge(...others: map) -> map
+
+// new map / iteration
+fn map.filter(f: fn) -> map
+
+// new map / iteration
+fn map.each(f: fn) -> null
+
+// shallow copy
+fn map.copy() -> map
+
+// remove every key
+fn map.clear() -> null
+
+// ---------- number ----------
+
+// (-3).abs() == 3
+fn number.abs() -> num
+
+// 3.14159.round(2) == 3.14; without digits returns an int
+fn number.round(digits?: int) -> num
+
+// ints
+fn number.floor() -> int
+
+// ints
+fn number.ceil() -> int
+
+// string with exactly digits decimals: 2.5.fixed(2) == "2.50"
+fn number.fixed(digits: int = 2) -> str
+
+// value limited to the range
+fn number.clamp(lo: num, hi: num) -> num
+
+// ---------- app ----------
+
+// add a route; :name captures a segment, * captures the rest
+fn app.get(path: str, handler: fn) -> null
+
+// add a route; :name captures a segment, * captures the rest
+fn app.post(path: str, handler: fn) -> null
+
+// add a route; :name captures a segment, * captures the rest
+fn app.put(path: str, handler: fn) -> null
+
+// add a route; :name captures a segment, * captures the rest
+fn app.patch(path: str, handler: fn) -> null
+
+// add a route; :name captures a segment, * captures the rest
+fn app.delete(path: str, handler: fn) -> null
+
+// add a route; :name captures a segment, * captures the rest
+fn app.any(path: str, handler: fn) -> null
+
+// serve files from dir under prefix
+fn app.static(prefix: str, dir: str) -> null
+
+// runs before routing; return a response to stop, or null to continue
+fn app.before(hook: fn) -> null
+
+// custom 404
+fn app.not_found(handler: fn) -> null
+
+// maximum request body (default 10 MB)
+fn app.limit(bytes: int) -> null
+
+// access log on/off (errors are always logged)
+fn app.logging(on: bool) -> null
+
+// cookie sessions (req.session) and CSRF protection; options cookie, max_age (seconds, default 7 days), secure, csrf (default true). See [Sessions](06-web.md#sessions-and-csrf-protection).
+fn app.sessions(secret: str, options?: map) -> null
+
+// simulate a request (for tests); options: headers, json, form, body, files
+fn app.request(method: str, path: str, options?: map) -> map
+
+// start serving (blocks)
+fn app.listen(port: int, host: str = "127.0.0.1") -> null
+
+// ---------- file ----------
+
+// safe file name: last path part, only letters, digits, ., -, _
+const file.filename: str
+
+// the name the browser sent (do not use it in paths)
+const file.original_filename: str
+
+// type the browser sent, e.g. "image/png" (not verified)
+const file.content_type: str
+
+// size in bytes
+const file.size: int
+
+// write the file (creates missing folders); returns the size
+fn file.save(path: str) -> int
+
+// the content as text (UTF-8)
+fn file.text() -> str
+
+// ---------- connection ----------
+
+// { affected, last_id }
+fn connection.exec(sql: str, params?: array | map) -> map
+
+// rows / first row / first value
+fn connection.query(sql: str, params?: array | map) -> array
+
+// rows / first row / first value
+fn connection.one(sql: str, params?: array | map) -> ?map
+
+// rows / first row / first value
+fn connection.value(sql: str, params?: array | map) -> any
+
+// commit on success, rollback on error
+fn connection.transaction(f: fn) -> any
+
+// apply the *.sql files in dir that have not run yet, in name order; returns the names applied. See [Migrations](07-databases.md#migrations).
+fn connection.migrate(dir: str) -> array
+
+// close
+fn connection.close() -> null
+
+// ---------- range ----------
+
+// Number of integers in the range.
+fn range.len() -> int
+
+// true if n is in the range.
+fn range.contains(n: int) -> bool
+
+// The range as an array of ints.
+fn range.to_array() -> array

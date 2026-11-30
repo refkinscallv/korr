@@ -73,3 +73,47 @@ jobs:
             "$b" bench/loop.krr 10000000
             "$b" bench/suite.krr
           done
+
+  # korr setup must install the VS Code extension through VS Code's own CLI,
+  # including when VS Code is not on the PATH (as after a fresh install).
+  editor-install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install VS Code
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Windows) choco install vscode -y --no-progress ;;
+            Linux) curl -fsSL -o code.deb "https://update.code.visualstudio.com/latest/linux-deb-x64/stable"
+                   sudo apt-get install -y ./code.deb ;;
+            macOS) brew install --cask visual-studio-code ;;
+          esac
+      - name: Build
+        run: cargo build --release
+      - name: korr setup installs the extension
+        shell: bash
+        run: |
+          ./target/release/korr setup --editors-only
+          case "$RUNNER_OS" in
+            Windows) CODE="/c/Program Files/Microsoft VS Code/bin/code.cmd" ;;
+            Linux) CODE=code ;;
+            macOS) CODE="/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" ;;
+          esac
+          "$CODE" --list-extensions --show-versions | tee extensions.txt
+          grep -i "korr.korr-lang" extensions.txt
+          ./target/release/korr setup --vsix korr.vsix
+      - name: Upload the Windows build for manual testing
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: korr-windows-test-build
+          path: |
+            target/release/korr.exe
+            korr.vsix

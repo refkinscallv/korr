@@ -9,6 +9,7 @@ editors/vscode/syntaxes/korr.tmLanguage.json, and writes:
   editors/vscode/api.json                   completion/hover data (VS Code)
   editors/sublime/Korr.sublime-completions  completions (Sublime Text)
   editors/sublime/Korr.tmLanguage           syntax highlighting (Sublime Text)
+  editors/vscode/stubs/stdlib.krr           declarations for go to definition
 
 Run it again after changing the standard-library docs or the grammar.
 """
@@ -153,6 +154,42 @@ def main():
         add(owner, name, sig, doc)
     for name, typ, doc in SPECIAL:
         api["globals"].append({"name": name, "kind": "constant", "sigs": [], "type": typ, "doc": doc})
+
+    # Declaration file for "go to definition" on built-ins; each entry records its line.
+    stub = [
+        "// Korr standard library",
+        "//",
+        "// Declarations of every built-in function, module, method and field, used by",
+        "// editors for go to definition and hover. Generated from",
+        "// docs/en/05-standard-library.md by editors/tools/gen-editors.py.",
+        "// Korr does not load this file; it only documents the built-ins.",
+    ]
+
+    def declare(title, entry):
+        stub.append("")
+        for line in entry["doc"].replace("`", "").split("\n"):
+            stub.append("// " + line)
+        entry["stub_line"] = len(stub)  # 0-based line of the declaration below
+        if entry["sigs"]:
+            for sig in entry["sigs"]:
+                stub.append(f"fn {title}{sig}")
+        else:
+            stub.append(f"const {title}: {entry.get('type', 'any')}")
+
+    stub += ["", "// ---------- global functions ----------"]
+    for e in api["globals"]:
+        declare(e["name"], e)
+    for mod, items in api["modules"].items():
+        stub += ["", f"// ---------- module {mod} ----------"]
+        for e in items:
+            declare(f"{mod}.{e['name']}", e)
+    for ty, items in api["types"].items():
+        stub += ["", f"// ---------- {ty} ----------"]
+        for e in items:
+            declare(f"{ty}.{e['name']}", e)
+    os.makedirs(os.path.join(ROOT, "editors/vscode/stubs"), exist_ok=True)
+    with open(os.path.join(ROOT, "editors/vscode/stubs/stdlib.krr"), "w", encoding="utf-8") as f:
+        f.write("\n".join(stub) + "\n")
 
     out = os.path.join(ROOT, "editors/vscode/api.json")
     with open(out, "w", encoding="utf-8") as f:

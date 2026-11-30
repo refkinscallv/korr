@@ -18,7 +18,7 @@ Everything here is built in; no imports needed.
 |---|---|
 | `print(...values: any) -> null` | Prints values separated by spaces, then a newline. |
 | `input(prompt?: str) -> ?str` | Reads one line from stdin (without the newline). Returns `null` at end of input. |
-| `len(x: str | array | map | range) -> int` | Length of a str (characters), array, map, range or struct instance. |
+| `len(x: str \| array \| map \| range) -> int` | Length of a str (characters), array, map, range or struct instance. |
 | `type(x: any) -> str` | Type name: `"int"`, `"str"`, `"User"`, ... |
 | `str(x: any) -> str` | Text form of any value. |
 | `int(x: any, default?: int) -> int` | Converts str/float/bool to int. Raises `ValueError`, or returns `default` if given. |
@@ -304,8 +304,8 @@ SQLite, PostgreSQL and MySQL/MariaDB with one API; see the
 |---|---|
 | `db.open(url: str) -> connection` | a connection: `sqlite:app.db`, `sqlite::memory:`, `postgres://...`, `mysql://...` |
 | `db.drivers: array` | drivers compiled into this Korr |
-| `conn.exec(sql: str, params?: array | map) -> map` | `{ affected, last_id }` |
-| `conn.query(sql: str, params?: array | map) -> array` / `conn.one(sql: str, params?: array | map) -> ?map` / `conn.value(sql: str, params?: array | map) -> any` | rows / first row / first value |
+| `conn.exec(sql: str, params?: array \| map) -> map` | `{ affected, last_id }` |
+| `conn.query(sql: str, params?: array \| map) -> array` / `conn.one(sql: str, params?: array \| map) -> ?map` / `conn.value(sql: str, params?: array \| map) -> any` | rows / first row / first value |
 | `conn.transaction(f: fn) -> any` | commit on success, rollback on error |
 | `conn.migrate(dir: str) -> array` | apply the `*.sql` files in `dir` that have not run yet, in name order; returns the names applied. See [Migrations](07-databases.md#migrations). |
 | `conn.close() -> null` | close |
@@ -347,7 +347,7 @@ case-insensitive).
 | `re.find_all(pattern: str, text: str) -> array` | array of match texts |
 | `re.match(pattern: str, text: str) -> ?map` | `{ text, start, end, groups, named }` or `null` |
 | `re.match_all(pattern: str, text: str) -> array` | array of matches |
-| `re.replace(pattern: str, text: str, replacement: str | fn) -> str` | replacement is a string (`$1`, `${name}`) or `fn(match) => str` |
+| `re.replace(pattern: str, text: str, replacement: str \| fn) -> str` | replacement is a string (`$1`, `${name}`) or `fn(match) => str` |
 | `re.split(pattern: str, text: str) -> array` | array of parts |
 | `re.escape(text: str) -> str` | pattern that matches `text` literally |
 

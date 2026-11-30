@@ -16,6 +16,13 @@
    "contents": "input()$0"
   },
   {
+   "trigger": "len",
+   "annotation": "global",
+   "kind": "function",
+   "details": "Length of a str (characters), array, map, range or struct instance.",
+   "contents": "len(${1:x})$0"
+  },
+  {
    "trigger": "type",
    "annotation": "global",
    "kind": "function",
@@ -826,6 +833,13 @@
    "kind": "function",
    "details": "array of matches",
    "contents": "match_all(${1:pattern}, ${2:text})$0"
+  },
+  {
+   "trigger": "replace",
+   "annotation": "re",
+   "kind": "function",
+   "details": "replacement is a string ($1, ${name}) or fn(match) => str",
+   "contents": "replace(${1:pattern}, ${2:text}, ${3:replacement})$0"
   },
   {
    "trigger": "split",
@@ -1645,6 +1659,34 @@
    "kind": "function",
    "details": "text() -> str  the content as text (UTF-8)",
    "contents": "text()$0"
+  },
+  {
+   "trigger": "exec",
+   "annotation": "connection method",
+   "kind": "function",
+   "details": "exec(sql: str, params?: array | map) -> map  { affected, last_id }",
+   "contents": "exec(${1:sql})$0"
+  },
+  {
+   "trigger": "query",
+   "annotation": "connection method",
+   "kind": "function",
+   "details": "query(sql: str, params?: array | map) -> array  rows / first row / first value",
+   "contents": "query(${1:sql})$0"
+  },
+  {
+   "trigger": "one",
+   "annotation": "connection method",
+   "kind": "function",
+   "details": "one(sql: str, params?: array | map) -> ?map  rows / first row / first value",
+   "contents": "one(${1:sql})$0"
+  },
+  {
+   "trigger": "value",
+   "annotation": "connection method",
+   "kind": "function",
+   "details": "value(sql: str, params?: array | map) -> any  rows / first row / first value",
+   "contents": "value(${1:sql})$0"
   },
   {
    "trigger": "transaction",

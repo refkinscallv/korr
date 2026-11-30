@@ -50,7 +50,8 @@
      ],
      "returns": "null"
     }
-   ]
+   ],
+   "stub_line": 10
   },
   {
    "name": "input",
@@ -71,7 +72,30 @@
      ],
      "returns": "?str"
     }
-   ]
+   ],
+   "stub_line": 13
+  },
+  {
+   "name": "len",
+   "kind": "function",
+   "sigs": [
+    "(x: str | array | map | range) -> int"
+   ],
+   "doc": "Length of a str (characters), array, map, range or struct instance.",
+   "overloads": [
+    {
+     "sig": "(x: str | array | map | range) -> int",
+     "params": [
+      {
+       "name": "x",
+       "type": "str | array | map | range",
+       "optional": false
+      }
+     ],
+     "returns": "int"
+    }
+   ],
+   "stub_line": 16
   },
   {
    "name": "type",
@@ -92,7 +116,8 @@
      ],
      "returns": "str"
     }
-   ]
+   ],
+   "stub_line": 19
   },
   {
    "name": "str",
@@ -113,7 +138,8 @@
      ],
      "returns": "str"
     }
-   ]
+   ],
+   "stub_line": 22
   },
   {
    "name": "int",
@@ -139,7 +165,8 @@
      ],
      "returns": "int"
     }
-   ]
+   ],
+   "stub_line": 25
   },
   {
    "name": "float",
@@ -165,7 +192,8 @@
      ],
      "returns": "float"
     }
-   ]
+   ],
+   "stub_line": 28
   },
   {
    "name": "bool",
@@ -186,7 +214,8 @@
      ],
      "returns": "bool"
     }
-   ]
+   ],
+   "stub_line": 31
   },
   {
    "name": "range",
@@ -229,7 +258,8 @@
      ],
      "returns": "array"
     }
-   ]
+   ],
+   "stub_line": 34
   },
   {
    "name": "error",
@@ -255,7 +285,8 @@
      ],
      "returns": "error"
     }
-   ]
+   ],
+   "stub_line": 38
   },
   {
    "name": "assert",
@@ -281,7 +312,8 @@
      ],
      "returns": "null"
     }
-   ]
+   ],
+   "stub_line": 41
   },
   {
    "name": "assert_eq",
@@ -312,7 +344,8 @@
      ],
      "returns": "null"
     }
-   ]
+   ],
+   "stub_line": 44
   },
   {
    "name": "validate",
@@ -338,7 +371,8 @@
      ],
      "returns": "map"
     }
-   ]
+   ],
+   "stub_line": 47
   },
   {
    "name": "clock",
@@ -353,21 +387,24 @@
      "params": [],
      "returns": "float"
     }
-   ]
+   ],
+   "stub_line": 50
   },
   {
    "name": "__dir__",
    "kind": "constant",
    "sigs": [],
    "type": "str",
-   "doc": "Directory of the current source file."
+   "doc": "Directory of the current source file.",
+   "stub_line": 53
   },
   {
    "name": "__file__",
    "kind": "constant",
    "sigs": [],
    "type": "str",
-   "doc": "Path of the current source file."
+   "doc": "Path of the current source file.",
+   "stub_line": 56
   }
  ],
  "modules": {
@@ -377,21 +414,24 @@
     "kind": "constant",
     "sigs": [],
     "doc": "constants",
-    "type": "float"
+    "type": "float",
+    "stub_line": 61
    },
    {
     "name": "e",
     "kind": "constant",
     "sigs": [],
     "doc": "constants",
-    "type": "float"
+    "type": "float",
+    "stub_line": 64
    },
    {
     "name": "inf",
     "kind": "constant",
     "sigs": [],
     "doc": "constants",
-    "type": "float"
+    "type": "float",
+    "stub_line": 67
    },
    {
     "name": "abs",
@@ -412,7 +452,8 @@
       ],
       "returns": "num"
      }
-    ]
+    ],
+    "stub_line": 70
    },
    {
     "name": "floor",
@@ -433,7 +474,8 @@
       ],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 73
    },
    {
     "name": "ceil",
@@ -454,7 +496,8 @@
       ],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 76
    },
    {
     "name": "round",
@@ -480,7 +523,8 @@
       ],
       "returns": "num"
      }
-    ]
+    ],
+    "stub_line": 79
    },
    {
     "name": "div",
@@ -506,7 +550,8 @@
       ],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 82
    },
    {
     "name": "sqrt",
@@ -527,7 +572,8 @@
       ],
       "returns": "float"
      }
-    ]
+    ],
+    "stub_line": 85
    },
    {
     "name": "pow",
@@ -553,7 +599,8 @@
       ],
       "returns": "float"
      }
-    ]
+    ],
+    "stub_line": 88
    },
    {
     "name": "exp",
@@ -574,7 +621,8 @@
       ],
       "returns": "float"
      }
-    ]
+    ],
+    "stub_line": 91
    },
    {
     "name": "log",
@@ -600,7 +648,8 @@
       ],
       "returns": "float"
      }
-    ]
+    ],
+    "stub_line": 94
    },
    {
     "name": "log10",
@@ -621,7 +670,8 @@
       ],
       "returns": "float"
      }
-    ]
+    ],
+    "stub_line": 97
    },
    {
     "name": "log2",
@@ -642,7 +692,8 @@
       ],
       "returns": "float"
      }
-    ]
+    ],
+    "stub_line": 100
    },
    {
     "name": "sin",
@@ -663,7 +714,8 @@
       ],
       "returns": "float"
      }
-    ]
+    ],
+    "stub_line": 103
    },
    {
     "name": "cos",
@@ -684,7 +736,8 @@
       ],
       "returns": "float"
      }
-    ]
+    ],
+    "stub_line": 106
    },
    {
     "name": "tan",
@@ -705,7 +758,8 @@
       ],
       "returns": "float"
      }
-    ]
+    ],
+    "stub_line": 109
    },
    {
     "name": "atan2",
@@ -731,7 +785,8 @@
       ],
       "returns": "float"
      }
-    ]
+    ],
+    "stub_line": 112
    },
    {
     "name": "min",
@@ -753,7 +808,8 @@
       ],
       "returns": "num"
      }
-    ]
+    ],
+    "stub_line": 115
    },
    {
     "name": "max",
@@ -775,7 +831,8 @@
       ],
       "returns": "num"
      }
-    ]
+    ],
+    "stub_line": 118
    },
    {
     "name": "random",
@@ -790,7 +847,8 @@
       "params": [],
       "returns": "float"
      }
-    ]
+    ],
+    "stub_line": 121
    },
    {
     "name": "random_int",
@@ -816,7 +874,8 @@
       ],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 124
    }
   ],
   "json": [
@@ -845,7 +904,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 129
    },
    {
     "name": "decode",
@@ -866,7 +926,8 @@
       ],
       "returns": "any"
      }
-    ]
+    ],
+    "stub_line": 132
    }
   ],
   "fs": [
@@ -889,7 +950,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 137
    },
    {
     "name": "write",
@@ -915,7 +977,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 140
    },
    {
     "name": "append",
@@ -941,7 +1004,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 143
    },
    {
     "name": "exists",
@@ -962,7 +1026,8 @@
       ],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 146
    },
    {
     "name": "is_file",
@@ -983,7 +1048,8 @@
       ],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 149
    },
    {
     "name": "is_dir",
@@ -1004,7 +1070,8 @@
       ],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 152
    },
    {
     "name": "list",
@@ -1025,7 +1092,8 @@
       ],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 155
    },
    {
     "name": "mkdir",
@@ -1046,7 +1114,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 158
    },
    {
     "name": "remove",
@@ -1067,7 +1136,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 161
    },
    {
     "name": "copy",
@@ -1093,7 +1163,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 164
    },
    {
     "name": "rename",
@@ -1119,7 +1190,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 167
    },
    {
     "name": "size",
@@ -1140,7 +1212,8 @@
       ],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 170
    }
   ],
   "os": [
@@ -1157,7 +1230,8 @@
       "params": [],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 175
    },
    {
     "name": "env",
@@ -1183,7 +1257,8 @@
       ],
       "returns": "?str"
      }
-    ]
+    ],
+    "stub_line": 178
    },
    {
     "name": "cwd",
@@ -1198,14 +1273,16 @@
       "params": [],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 181
    },
    {
     "name": "platform",
     "kind": "constant",
     "sigs": [],
     "doc": "`\"linux\"`, `\"macos\"`, `\"windows\"`, ...",
-    "type": "str"
+    "type": "str",
+    "stub_line": 184
    },
    {
     "name": "is_main",
@@ -1220,7 +1297,8 @@
       "params": [],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 187
    },
    {
     "name": "exit",
@@ -1242,7 +1320,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 190
    },
    {
     "name": "load_env",
@@ -1264,7 +1343,8 @@
       ],
       "returns": "map"
      }
-    ]
+    ],
+    "stub_line": 193
    },
    {
     "name": "exec",
@@ -1291,7 +1371,8 @@
       ],
       "returns": "map"
      }
-    ]
+    ],
+    "stub_line": 196
    }
   ],
   "time": [
@@ -1308,7 +1389,8 @@
       "params": [],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 201
    },
    {
     "name": "unix",
@@ -1323,7 +1405,8 @@
       "params": [],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 204
    },
    {
     "name": "sleep",
@@ -1344,7 +1427,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 207
    },
    {
     "name": "date",
@@ -1365,7 +1449,8 @@
       ],
       "returns": "map"
      }
-    ]
+    ],
+    "stub_line": 210
    },
    {
     "name": "iso",
@@ -1386,7 +1471,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 213
    },
    {
     "name": "format",
@@ -1418,7 +1504,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 216
    },
    {
     "name": "parse",
@@ -1439,7 +1526,8 @@
       ],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 219
    }
   ],
   "encoding": [
@@ -1462,7 +1550,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 224
    },
    {
     "name": "base64_decode",
@@ -1483,7 +1572,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 227
    },
    {
     "name": "url_encode",
@@ -1504,7 +1594,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 230
    },
    {
     "name": "url_decode",
@@ -1525,7 +1616,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 233
    },
    {
     "name": "hex_encode",
@@ -1546,7 +1638,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 236
    }
   ],
   "crypto": [
@@ -1569,7 +1662,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 241
    },
    {
     "name": "hmac_sha256",
@@ -1595,7 +1689,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 244
    },
    {
     "name": "token",
@@ -1617,7 +1712,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 247
    },
    {
     "name": "uuid",
@@ -1632,7 +1728,8 @@
       "params": [],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 250
    },
    {
     "name": "equal",
@@ -1658,7 +1755,8 @@
       ],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 253
    },
    {
     "name": "hash_password",
@@ -1685,7 +1783,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 256
    },
    {
     "name": "verify_password",
@@ -1711,7 +1810,8 @@
       ],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 259
    }
   ],
   "html": [
@@ -1734,7 +1834,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 264
    },
    {
     "name": "raw",
@@ -1755,7 +1856,8 @@
       ],
       "returns": "html"
      }
-    ]
+    ],
+    "stub_line": 267
    }
   ],
   "http": [
@@ -1789,7 +1891,8 @@
       ],
       "returns": "response"
      }
-    ]
+    ],
+    "stub_line": 272
    },
    {
     "name": "html",
@@ -1821,7 +1924,8 @@
       ],
       "returns": "response"
      }
-    ]
+    ],
+    "stub_line": 275
    },
    {
     "name": "text",
@@ -1853,7 +1957,8 @@
       ],
       "returns": "response"
      }
-    ]
+    ],
+    "stub_line": 278
    },
    {
     "name": "redirect",
@@ -1880,7 +1985,8 @@
       ],
       "returns": "response"
      }
-    ]
+    ],
+    "stub_line": 281
    },
    {
     "name": "response",
@@ -1912,7 +2018,8 @@
       ],
       "returns": "response"
      }
-    ]
+    ],
+    "stub_line": 284
    },
    {
     "name": "cookie",
@@ -1943,7 +2050,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 287
    },
    {
     "name": "get",
@@ -1969,7 +2077,8 @@
       ],
       "returns": "map"
      }
-    ]
+    ],
+    "stub_line": 290
    },
    {
     "name": "post",
@@ -1995,7 +2104,8 @@
       ],
       "returns": "map"
      }
-    ]
+    ],
+    "stub_line": 293
    },
    {
     "name": "put",
@@ -2021,7 +2131,8 @@
       ],
       "returns": "map"
      }
-    ]
+    ],
+    "stub_line": 296
    },
    {
     "name": "patch",
@@ -2047,7 +2158,8 @@
       ],
       "returns": "map"
      }
-    ]
+    ],
+    "stub_line": 299
    },
    {
     "name": "delete",
@@ -2073,7 +2185,8 @@
       ],
       "returns": "map"
      }
-    ]
+    ],
+    "stub_line": 302
    },
    {
     "name": "fetch",
@@ -2104,7 +2217,8 @@
       ],
       "returns": "map"
      }
-    ]
+    ],
+    "stub_line": 305
    }
   ],
   "db": [
@@ -2127,14 +2241,16 @@
       ],
       "returns": "connection"
      }
-    ]
+    ],
+    "stub_line": 310
    },
    {
     "name": "drivers",
     "kind": "constant",
     "sigs": [],
     "doc": "drivers compiled into this Korr",
-    "type": "array"
+    "type": "array",
+    "stub_line": 313
    }
   ],
   "log": [
@@ -2162,7 +2278,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 318
    },
    {
     "name": "info",
@@ -2188,7 +2305,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 321
    },
    {
     "name": "warn",
@@ -2214,7 +2332,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 324
    },
    {
     "name": "error",
@@ -2240,7 +2359,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 327
    },
    {
     "name": "level",
@@ -2261,7 +2381,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 330
    },
    {
     "name": "format",
@@ -2282,7 +2403,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 333
    },
    {
     "name": "output",
@@ -2303,7 +2425,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 336
    }
   ],
   "re": [
@@ -2331,7 +2454,8 @@
       ],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 341
    },
    {
     "name": "find",
@@ -2357,7 +2481,8 @@
       ],
       "returns": "?str"
      }
-    ]
+    ],
+    "stub_line": 344
    },
    {
     "name": "find_all",
@@ -2383,7 +2508,8 @@
       ],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 347
    },
    {
     "name": "match",
@@ -2409,7 +2535,8 @@
       ],
       "returns": "?map"
      }
-    ]
+    ],
+    "stub_line": 350
    },
    {
     "name": "match_all",
@@ -2435,7 +2562,40 @@
       ],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 353
+   },
+   {
+    "name": "replace",
+    "kind": "function",
+    "sigs": [
+     "(pattern: str, text: str, replacement: str | fn) -> str"
+    ],
+    "doc": "replacement is a string (`$1`, `${name}`) or `fn(match) => str`",
+    "overloads": [
+     {
+      "sig": "(pattern: str, text: str, replacement: str | fn) -> str",
+      "params": [
+       {
+        "name": "pattern",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "text",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "replacement",
+        "type": "str | fn",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ],
+    "stub_line": 356
    },
    {
     "name": "split",
@@ -2461,7 +2621,8 @@
       ],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 359
    },
    {
     "name": "escape",
@@ -2482,7 +2643,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 362
    }
   ],
   "path": [
@@ -2506,7 +2668,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 367
    },
    {
     "name": "normalize",
@@ -2527,7 +2690,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 370
    },
    {
     "name": "abs",
@@ -2548,7 +2712,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 373
    },
    {
     "name": "is_abs",
@@ -2569,7 +2734,8 @@
       ],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 376
    },
    {
     "name": "basename",
@@ -2590,7 +2756,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 379
    },
    {
     "name": "dirname",
@@ -2611,7 +2778,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 382
    },
    {
     "name": "ext",
@@ -2632,7 +2800,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 385
    },
    {
     "name": "stem",
@@ -2653,14 +2822,16 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 388
    },
    {
     "name": "sep",
     "kind": "constant",
     "sigs": [],
     "doc": "`\"/\"` (or `\"\\\\\"` on Windows)",
-    "type": "str"
+    "type": "str",
+    "stub_line": 391
    }
   ],
   "csv": [
@@ -2688,7 +2859,8 @@
       ],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 396
    },
    {
     "name": "encode",
@@ -2714,7 +2886,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 399
    }
   ]
  },
@@ -2733,7 +2906,8 @@
       "params": [],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 404
    },
    {
     "name": "upper",
@@ -2748,7 +2922,8 @@
       "params": [],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 407
    },
    {
     "name": "lower",
@@ -2763,7 +2938,8 @@
       "params": [],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 410
    },
    {
     "name": "capitalize",
@@ -2778,7 +2954,8 @@
       "params": [],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 413
    },
    {
     "name": "trim",
@@ -2793,7 +2970,8 @@
       "params": [],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 416
    },
    {
     "name": "trim_start",
@@ -2808,7 +2986,8 @@
       "params": [],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 419
    },
    {
     "name": "trim_end",
@@ -2823,7 +3002,8 @@
       "params": [],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 422
    },
    {
     "name": "split",
@@ -2849,7 +3029,8 @@
       ],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 425
    },
    {
     "name": "lines",
@@ -2864,7 +3045,8 @@
       "params": [],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 428
    },
    {
     "name": "chars",
@@ -2879,7 +3061,8 @@
       "params": [],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 431
    },
    {
     "name": "contains",
@@ -2900,7 +3083,8 @@
       ],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 434
    },
    {
     "name": "starts_with",
@@ -2921,7 +3105,8 @@
       ],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 437
    },
    {
     "name": "ends_with",
@@ -2942,7 +3127,8 @@
       ],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 440
    },
    {
     "name": "index_of",
@@ -2963,7 +3149,8 @@
       ],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 443
    },
    {
     "name": "count",
@@ -2984,7 +3171,8 @@
       ],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 446
    },
    {
     "name": "replace",
@@ -3010,7 +3198,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 449
    },
    {
     "name": "repeat",
@@ -3031,7 +3220,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 452
    },
    {
     "name": "reverse",
@@ -3046,7 +3236,8 @@
       "params": [],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 455
    },
    {
     "name": "pad_start",
@@ -3072,7 +3263,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 458
    },
    {
     "name": "pad_end",
@@ -3098,7 +3290,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 461
    },
    {
     "name": "slice",
@@ -3124,7 +3317,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 464
    },
    {
     "name": "is_empty",
@@ -3139,7 +3333,8 @@
       "params": [],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 467
    }
   ],
   "array": [
@@ -3156,7 +3351,8 @@
       "params": [],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 472
    },
    {
     "name": "is_empty",
@@ -3171,7 +3367,8 @@
       "params": [],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 475
    },
    {
     "name": "get",
@@ -3197,7 +3394,8 @@
       ],
       "returns": "any"
      }
-    ]
+    ],
+    "stub_line": 478
    },
    {
     "name": "first",
@@ -3212,7 +3410,8 @@
       "params": [],
       "returns": "any"
      }
-    ]
+    ],
+    "stub_line": 481
    },
    {
     "name": "last",
@@ -3227,7 +3426,8 @@
       "params": [],
       "returns": "any"
      }
-    ]
+    ],
+    "stub_line": 484
    },
    {
     "name": "contains",
@@ -3248,7 +3448,8 @@
       ],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 487
    },
    {
     "name": "index_of",
@@ -3269,7 +3470,8 @@
       ],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 490
    },
    {
     "name": "map",
@@ -3290,7 +3492,8 @@
       ],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 493
    },
    {
     "name": "filter",
@@ -3311,7 +3514,8 @@
       ],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 496
    },
    {
     "name": "each",
@@ -3332,7 +3536,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 499
    },
    {
     "name": "reduce",
@@ -3358,7 +3563,8 @@
       ],
       "returns": "any"
      }
-    ]
+    ],
+    "stub_line": 502
    },
    {
     "name": "find",
@@ -3379,7 +3585,8 @@
       ],
       "returns": "any"
      }
-    ]
+    ],
+    "stub_line": 505
    },
    {
     "name": "find_index",
@@ -3400,7 +3607,8 @@
       ],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 508
    },
    {
     "name": "any",
@@ -3421,7 +3629,8 @@
       ],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 511
    },
    {
     "name": "all",
@@ -3442,7 +3651,8 @@
       ],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 514
    },
    {
     "name": "count",
@@ -3463,7 +3673,8 @@
       ],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 517
    },
    {
     "name": "sum",
@@ -3478,7 +3689,8 @@
       "params": [],
       "returns": "num"
      }
-    ]
+    ],
+    "stub_line": 520
    },
    {
     "name": "min",
@@ -3493,7 +3705,8 @@
       "params": [],
       "returns": "any"
      }
-    ]
+    ],
+    "stub_line": 523
    },
    {
     "name": "max",
@@ -3508,7 +3721,8 @@
       "params": [],
       "returns": "any"
      }
-    ]
+    ],
+    "stub_line": 526
    },
    {
     "name": "sort",
@@ -3529,7 +3743,8 @@
       ],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 529
    },
    {
     "name": "reverse",
@@ -3544,7 +3759,8 @@
       "params": [],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 532
    },
    {
     "name": "unique",
@@ -3559,7 +3775,8 @@
       "params": [],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 535
    },
    {
     "name": "flatten",
@@ -3574,7 +3791,8 @@
       "params": [],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 538
    },
    {
     "name": "slice",
@@ -3600,7 +3818,8 @@
       ],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 541
    },
    {
     "name": "take",
@@ -3621,7 +3840,8 @@
       ],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 544
    },
    {
     "name": "skip",
@@ -3642,7 +3862,8 @@
       ],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 547
    },
    {
     "name": "chunk",
@@ -3663,7 +3884,8 @@
       ],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 550
    },
    {
     "name": "zip",
@@ -3684,7 +3906,8 @@
       ],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 553
    },
    {
     "name": "group_by",
@@ -3705,7 +3928,8 @@
       ],
       "returns": "map"
      }
-    ]
+    ],
+    "stub_line": 556
    },
    {
     "name": "concat",
@@ -3727,7 +3951,8 @@
       ],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 559
    },
    {
     "name": "join",
@@ -3748,7 +3973,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 562
    },
    {
     "name": "copy",
@@ -3763,7 +3989,8 @@
       "params": [],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 565
    },
    {
     "name": "push",
@@ -3785,7 +4012,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 568
    },
    {
     "name": "pop",
@@ -3800,7 +4028,8 @@
       "params": [],
       "returns": "any"
      }
-    ]
+    ],
+    "stub_line": 571
    },
    {
     "name": "shift",
@@ -3815,7 +4044,8 @@
       "params": [],
       "returns": "any"
      }
-    ]
+    ],
+    "stub_line": 574
    },
    {
     "name": "unshift",
@@ -3837,7 +4067,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 577
    },
    {
     "name": "insert",
@@ -3863,7 +4094,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 580
    },
    {
     "name": "remove_at",
@@ -3884,7 +4116,8 @@
       ],
       "returns": "any"
      }
-    ]
+    ],
+    "stub_line": 583
    },
    {
     "name": "remove",
@@ -3905,7 +4138,8 @@
       ],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 586
    },
    {
     "name": "clear",
@@ -3920,7 +4154,8 @@
       "params": [],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 589
    }
   ],
   "map": [
@@ -3937,7 +4172,8 @@
       "params": [],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 594
    },
    {
     "name": "is_empty",
@@ -3952,7 +4188,8 @@
       "params": [],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 597
    },
    {
     "name": "keys",
@@ -3967,7 +4204,8 @@
       "params": [],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 600
    },
    {
     "name": "values",
@@ -3982,7 +4220,8 @@
       "params": [],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 603
    },
    {
     "name": "entries",
@@ -3997,7 +4236,8 @@
       "params": [],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 606
    },
    {
     "name": "has",
@@ -4018,7 +4258,8 @@
       ],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 609
    },
    {
     "name": "get",
@@ -4044,7 +4285,8 @@
       ],
       "returns": "any"
      }
-    ]
+    ],
+    "stub_line": 612
    },
    {
     "name": "set",
@@ -4070,7 +4312,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 615
    },
    {
     "name": "remove",
@@ -4091,7 +4334,8 @@
       ],
       "returns": "any"
      }
-    ]
+    ],
+    "stub_line": 618
    },
    {
     "name": "merge",
@@ -4113,7 +4357,8 @@
       ],
       "returns": "map"
      }
-    ]
+    ],
+    "stub_line": 621
    },
    {
     "name": "filter",
@@ -4134,7 +4379,8 @@
       ],
       "returns": "map"
      }
-    ]
+    ],
+    "stub_line": 624
    },
    {
     "name": "each",
@@ -4155,7 +4401,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 627
    },
    {
     "name": "copy",
@@ -4170,7 +4417,8 @@
       "params": [],
       "returns": "map"
      }
-    ]
+    ],
+    "stub_line": 630
    },
    {
     "name": "clear",
@@ -4185,7 +4433,8 @@
       "params": [],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 633
    }
   ],
   "number": [
@@ -4202,7 +4451,8 @@
       "params": [],
       "returns": "num"
      }
-    ]
+    ],
+    "stub_line": 638
    },
    {
     "name": "round",
@@ -4223,7 +4473,8 @@
       ],
       "returns": "num"
      }
-    ]
+    ],
+    "stub_line": 641
    },
    {
     "name": "floor",
@@ -4238,7 +4489,8 @@
       "params": [],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 644
    },
    {
     "name": "ceil",
@@ -4253,7 +4505,8 @@
       "params": [],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 647
    },
    {
     "name": "fixed",
@@ -4275,7 +4528,8 @@
       ],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 650
    },
    {
     "name": "clamp",
@@ -4301,7 +4555,8 @@
       ],
       "returns": "num"
      }
-    ]
+    ],
+    "stub_line": 653
    }
   ],
   "app": [
@@ -4329,7 +4584,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 658
    },
    {
     "name": "post",
@@ -4355,7 +4611,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 661
    },
    {
     "name": "put",
@@ -4381,7 +4638,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 664
    },
    {
     "name": "patch",
@@ -4407,7 +4665,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 667
    },
    {
     "name": "delete",
@@ -4433,7 +4692,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 670
    },
    {
     "name": "any",
@@ -4459,7 +4719,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 673
    },
    {
     "name": "static",
@@ -4485,7 +4746,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 676
    },
    {
     "name": "before",
@@ -4506,7 +4768,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 679
    },
    {
     "name": "not_found",
@@ -4527,7 +4790,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 682
    },
    {
     "name": "limit",
@@ -4548,7 +4812,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 685
    },
    {
     "name": "logging",
@@ -4569,7 +4834,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 688
    },
    {
     "name": "sessions",
@@ -4595,7 +4861,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 691
    },
    {
     "name": "request",
@@ -4626,7 +4893,8 @@
       ],
       "returns": "map"
      }
-    ]
+    ],
+    "stub_line": 694
    },
    {
     "name": "listen",
@@ -4653,7 +4921,8 @@
       ],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 697
    }
   ],
   "file": [
@@ -4662,28 +4931,32 @@
     "kind": "constant",
     "sigs": [],
     "doc": "safe file name: last path part, only letters, digits, `.`, `-`, `_`",
-    "type": "str"
+    "type": "str",
+    "stub_line": 702
    },
    {
     "name": "original_filename",
     "kind": "constant",
     "sigs": [],
     "doc": "the name the browser sent (do not use it in paths)",
-    "type": "str"
+    "type": "str",
+    "stub_line": 705
    },
    {
     "name": "content_type",
     "kind": "constant",
     "sigs": [],
     "doc": "type the browser sent, e.g. `\"image/png\"` (not verified)",
-    "type": "str"
+    "type": "str",
+    "stub_line": 708
    },
    {
     "name": "size",
     "kind": "constant",
     "sigs": [],
     "doc": "size in bytes",
-    "type": "int"
+    "type": "int",
+    "stub_line": 711
    },
    {
     "name": "save",
@@ -4704,7 +4977,8 @@
       ],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 714
    },
    {
     "name": "text",
@@ -4719,10 +4993,119 @@
       "params": [],
       "returns": "str"
      }
-    ]
+    ],
+    "stub_line": 717
    }
   ],
   "connection": [
+   {
+    "name": "exec",
+    "kind": "function",
+    "sigs": [
+     "(sql: str, params?: array | map) -> map"
+    ],
+    "doc": "`{ affected, last_id }`",
+    "overloads": [
+     {
+      "sig": "(sql: str, params?: array | map) -> map",
+      "params": [
+       {
+        "name": "sql",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "params",
+        "type": "array | map",
+        "optional": true
+       }
+      ],
+      "returns": "map"
+     }
+    ],
+    "stub_line": 722
+   },
+   {
+    "name": "query",
+    "kind": "function",
+    "sigs": [
+     "(sql: str, params?: array | map) -> array"
+    ],
+    "doc": "rows / first row / first value",
+    "overloads": [
+     {
+      "sig": "(sql: str, params?: array | map) -> array",
+      "params": [
+       {
+        "name": "sql",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "params",
+        "type": "array | map",
+        "optional": true
+       }
+      ],
+      "returns": "array"
+     }
+    ],
+    "stub_line": 725
+   },
+   {
+    "name": "one",
+    "kind": "function",
+    "sigs": [
+     "(sql: str, params?: array | map) -> ?map"
+    ],
+    "doc": "rows / first row / first value",
+    "overloads": [
+     {
+      "sig": "(sql: str, params?: array | map) -> ?map",
+      "params": [
+       {
+        "name": "sql",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "params",
+        "type": "array | map",
+        "optional": true
+       }
+      ],
+      "returns": "?map"
+     }
+    ],
+    "stub_line": 728
+   },
+   {
+    "name": "value",
+    "kind": "function",
+    "sigs": [
+     "(sql: str, params?: array | map) -> any"
+    ],
+    "doc": "rows / first row / first value",
+    "overloads": [
+     {
+      "sig": "(sql: str, params?: array | map) -> any",
+      "params": [
+       {
+        "name": "sql",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "params",
+        "type": "array | map",
+        "optional": true
+       }
+      ],
+      "returns": "any"
+     }
+    ],
+    "stub_line": 731
+   },
    {
     "name": "transaction",
     "kind": "function",
@@ -4742,7 +5125,8 @@
       ],
       "returns": "any"
      }
-    ]
+    ],
+    "stub_line": 734
    },
    {
     "name": "migrate",
@@ -4763,7 +5147,8 @@
       ],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 737
    },
    {
     "name": "close",
@@ -4778,7 +5163,8 @@
       "params": [],
       "returns": "null"
      }
-    ]
+    ],
+    "stub_line": 740
    }
   ],
   "range": [
@@ -4795,7 +5181,8 @@
       "params": [],
       "returns": "int"
      }
-    ]
+    ],
+    "stub_line": 745
    },
    {
     "name": "contains",
@@ -4816,7 +5203,8 @@
       ],
       "returns": "bool"
      }
-    ]
+    ],
+    "stub_line": 748
    },
    {
     "name": "to_array",
@@ -4831,7 +5219,8 @@
       "params": [],
       "returns": "array"
      }
-    ]
+    ],
+    "stub_line": 751
    }
   ]
  }
