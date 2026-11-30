@@ -37,7 +37,7 @@ VSCodium, Cursor and Windsurf.
   * Highlighting of every use of the name under the cursor.
 * **Errors as you type**: `korr check` runs in the background (when a file is
   opened or saved, and shortly after you stop typing) and underlines
-  unknown names, wrong argument counts, unhandled enum variants and syntax
+  unknown names, unknown enum variants, unhandled enum variants and syntax
   errors, with *did you mean* quick fixes (`Ctrl+.`).
 * **Syntax highlighting**: keywords, types, string interpolation `{...}`,
   `html"..."` templates (with HTML colouring), raw `'single-quoted'` strings,

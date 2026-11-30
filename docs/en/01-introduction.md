@@ -100,11 +100,11 @@ Being honest about these helps you decide whether Korr fits your project. The
 | Limitation | What it means for you |
 |---|---|
 | **One request at a time** | The built-in HTTP server is single-threaded and there is no `async`/`await` or threads. A slow request (a big query, a slow API call) delays the others. Run several instances behind a reverse proxy ([Deployment](10-deployment.md#scaling)). |
-| **Dynamic typing** | Type annotations (`fn f(n: int)`) are checked when the code runs, not at compile time. Type mistakes are caught early in tests, but not by the compiler. |
-| **Interpreter speed** | Function calls, objects and string building are 1.2 to 1.5x slower than CPython and about 3x slower than PHP; nothing comes close to Node.js's JIT on numeric code. |
+| **Dynamic typing** | Type annotations (`fn f(n: int)`) are checked when the code runs, not at compile time. Before the program runs, `korr check` catches syntax errors, unknown names and unhandled enum variants, but not type mistakes or wrong argument counts. |
+| **Interpreter speed** | Over 23 benchmark cases Korr is about as fast as CPython, about 2x slower than PHP 8.4, and far behind Node.js's JIT on numeric code. Function calls and objects are 2.5 to 3.5x slower than PHP, and growing a string with `+=` in a loop is very slow (use `join`). See [Performance](14-comparison.md#performance). |
 | **Reference cycles leak** | Memory is reference-counted without a cycle collector: data structures that point to themselves (a parent holding a child that holds the parent) are not freed until the program exits. Avoid long-lived cycles in servers. |
 | **No WebSockets, streaming or HTTPS in the server** | Put Caddy or Nginx in front for HTTPS; real-time features need another service for now. |
-| **Young ecosystem** | Packages are Git repositories (no central registry yet), and there is no code formatter, language server or debugger yet. |
+| **Young ecosystem** | Packages are Git repositories (no central registry yet). There is a formatter (`korr fmt`) and a full VS Code extension, but no language server for other editors and no debugger yet. |
 | **No browser runtime** | Korr renders HTML on the server; browser-side code is JavaScript. |
 
 Good fits today: internal tools, admin panels, APIs and websites with modest
@@ -120,14 +120,14 @@ promises do not all carry over:
 | Rust's promise | In Korr today | Why |
 |---|---|---|
 | **Performance**: compiled to machine code, no runtime, no garbage collector | Korr has no garbage collector either, but your code runs on an interpreter, which is 10 to 100x slower than compiled Rust on tight loops. | Rust compiles ahead of time with full type information; Korr is dynamic and interpreted so that it starts instantly and stays simple. |
-| **Reliability**: memory safety and thread safety proven at compile time | Memory safety: **yes**. Korr programs cannot corrupt memory, because the VM is safe Rust. Compile-time checks: only names and scopes; types are checked at run time. Thread safety: Korr has no threads, so there are no data races, and no parallelism. | A type checker and a concurrency model are large language features that are not built yet. |
-| **Productivity**: great docs, friendly compiler errors, Cargo, editor tooling, formatter | Friendly errors, docs, a built-in test runner, bundler, package manager and editor autocomplete: **yes**. Formatter, language server, debugger and a central registry: **not yet**. | These are planned; see the roadmap. |
+| **Reliability**: memory safety and thread safety proven at compile time | Memory safety: **yes**. Korr programs cannot corrupt memory, because the VM is safe Rust. Compile-time checks: names, scopes and exhaustive `match` on enums; types are checked at run time. Thread safety: Korr has no threads, so there are no data races, and no parallelism. | A type checker and a concurrency model are large language features that are not built yet. |
+| **Productivity**: great docs, friendly compiler errors, Cargo, editor tooling, formatter | Friendly errors, docs, a built-in test runner, bundler, package manager, formatter (`korr fmt`) and a VS Code extension with go to definition, rename and errors as you type: **yes**. Language server for every editor, debugger and a central registry: **not yet**. | These are planned; see the roadmap. |
 
 In short: Korr gives you Rust's **safety of the runtime** (no crashes, no memory
 corruption, no undefined behaviour) with a much **simpler language**, and pays
 for that simplicity with interpreter speed and fewer compile-time guarantees. The
-roadmap closes the gap step by step: optional static type checking, a concurrent
-server, a formatter and a language server.
+roadmap closes the gap step by step: a concurrent server, optional static type
+checking and a language server.
 
 ## Next
 

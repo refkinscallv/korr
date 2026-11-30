@@ -37,11 +37,12 @@ app.listen(8080)
 |---|---|
 | **Easy to learn** | Indentation-based blocks, one obvious way to do things, and error messages that point at the line, explain the problem and suggest a fix (`did you mean 'total'?`). |
 | **Safe by default** | No silent type coercion (`"1" + 1` is an error, not `"11"`), checked integer overflow, bounds-checked indexing, XSS-safe `html"..."` templates, safe static file serving, secure HTTP headers, constant-time comparisons, PBKDF2 password hashing. The interpreter itself is written in safe Rust. |
-| **Fast** | Compiled to bytecode for a register VM written in safe Rust: loops and arithmetic run on par with PHP 8.4 and ~6x faster than Python 3.12 (see the [benchmarks](docs/en/14-comparison.md#performance)). One native binary that starts in milliseconds. |
+| **Fast to start, fair to run** | Compiled to bytecode for a register VM written in safe Rust. Starts in about 5 ms (10x faster than PHP, Python or Node.js) with the smallest memory footprint; integer loops run on par with PHP 8.4 and ~6x faster than Python 3.12. Calls, objects and strings are still slower than PHP: see the [benchmarks](bench/RESULTS.md) for all 23 cases. |
 | **Databases built in** | SQLite, PostgreSQL and MySQL/MariaDB through one API, with bound parameters by default (no SQL injection through values) and transactions. |
 | **Full-stack out of the box** | HTTP server and router, HTTP client, JSON, cookies, form/JSON bodies, static files, templates, logging, regex, CSV, `.env` files, a request simulator for tests, no framework or package needed. |
-| **Great for the command line** | `os.args()`, `input()`, `fs`, `os.exec` (no shell injection), exit codes, and `korr build` turns any script into a standalone executable. |
-| **Rust-powered** | `struct` + `impl`, `match` with ranges/guards/array patterns, `..` / `..=` ranges, `->` return types, and native modules are plain Rust closures. |
+| **Great for the command line** | `cli.parse` (options, arguments, generated `--help`), colours with `term`, `fs.walk` / `fs.glob`, `os.exec` (no shell injection), exit codes, and `korr build` turns any script into a standalone executable. |
+| **Rust-powered** | `struct` + `impl`, `enum` with data and exhaustive `match` (a missing case is an error before the program runs), ranges/guards/array patterns, `..` / `..=` ranges, `->` return types, and native modules are plain Rust closures. |
+| **Tooling included** | `korr fmt`, `korr check`, `korr test`, a package manager, and a VS Code extension with typed autocomplete, go to definition, references, rename, formatting and errors as you type. |
 
 ## Install
 
@@ -117,7 +118,7 @@ built: **[Korr internals](docs/internals/README.md)**.
 
 ## Status
 
-Korr 0.8 is young: the language, standard library, web server and tooling in the
+Korr 0.10 is young: the language, standard library, web server and tooling in the
 docs are implemented and tested on Linux, macOS and Windows. It is a good fit for
 APIs, websites and internal tools with modest traffic, and for CLI tools. Know the
 limits before you choose it: the built-in server handles one request at a time,
