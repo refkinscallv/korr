@@ -21,52 +21,52 @@ not have yet.
 | # | Feature | Node.js | PHP | Python | Korr |
 |---|---|---|---|---|---|
 | 1 | Variables / constants | Yes: `let` `const` | Yes: `$x`, `const` | Partial: no real constants | Yes: `let` `const` (checked at compile time) |
-| 2 | Undefined names caught before running | No: | No: | No: | Yes: |
+| 2 | Undefined names caught before running | No | No | No | Yes |
 | 3 | String interpolation | Yes: `` `${x}` `` | Partial: `"$x"`, `"{$x}"` (vars only) | Yes: `f"{x}"` | Yes: `"{x}"` (any expression) |
-| 4 | Multi-line strings with auto-dedent | No: | Yes: heredoc | No: (`textwrap.dedent`) | Yes: `"""..."""` |
-| 5 | Strict types (no `"1" + 1`) | No: | No: | Yes: | Yes: |
+| 4 | Multi-line strings with auto-dedent | No | Yes: heredoc | No (`textwrap.dedent`) | Yes: `"""..."""` |
+| 5 | Strict types (no `"1" + 1`) | No | No | Yes | Yes |
 | 6 | Integer overflow safety | No: loses precision | No: silently becomes float | Yes: big ints | Yes: raises `OverflowError` |
-| 7 | Arrays / lists | Yes: | Yes: | Yes: | Yes: |
+| 7 | Arrays / lists | Yes | Yes | Yes | Yes |
 | 8 | Ordered maps / dicts | Yes: objects/Map | Yes: arrays | Yes: dict | Yes: map |
-| 9 | Destructuring | Yes: | Yes: `[$a, $b] =` | Partial: sequences only | Yes: arrays + maps |
+| 9 | Destructuring | Yes | Yes: `[$a, $b] =` | Partial: sequences only | Yes: arrays + maps |
 | 10 | Spread / rest | Yes: `...` | Yes: `...` | Yes: `*` `**` | Yes: `...` |
-| 11 | List comprehensions | No: | No: | Yes: | Yes: |
+| 11 | List comprehensions | No | No | Yes | Yes |
 | 12 | Slicing with negative indexes | Partial: `.slice()` | Partial: `array_slice` | Yes: `a[1:3]` | Yes: `a[1..3]`, `a[-2..]` |
-| 13 | Null coalescing `??` | Yes: | Yes: | No: | Yes: |
-| 14 | Optional chaining `?.` | Yes: | Yes: `?->` | No: | Yes: |
-| 15 | Ternary | Yes: | Yes: | Yes: `a if c else b` | Yes: `c ? a : b` |
-| 16 | Pattern matching | No: | Partial: `match` (values only) | Yes: `match` (3.10+) | Yes: `match` (values, ranges, guards, arrays) |
-| 17 | Pipe operator | No: | Yes: `\|>` (8.5+) | No: | Yes: `\|>` |
-| 18 | Default parameters | Yes: | Yes: | Yes: | Yes: |
-| 19 | Named arguments | No: | Yes: | Yes: | Yes: |
-| 20 | Variadic parameters | Yes: | Yes: | Yes: | Yes: |
-| 21 | Closures / lambdas | Yes: | Yes: | Partial: one-expression `lambda` | Yes: |
+| 13 | Null coalescing `??` | Yes | Yes | No | Yes |
+| 14 | Optional chaining `?.` | Yes | Yes: `?->` | No | Yes |
+| 15 | Ternary | Yes | Yes | Yes: `a if c else b` | Yes: `c ? a : b` |
+| 16 | Pattern matching | No | Partial: `match` (values only) | Yes: `match` (3.10+) | Yes: `match` (values, ranges, guards, arrays) |
+| 17 | Pipe operator | No | Yes: `\|>` (8.5+) | No | Yes: `\|>` |
+| 18 | Default parameters | Yes | Yes | Yes | Yes |
+| 19 | Named arguments | No | Yes | Yes | Yes |
+| 20 | Variadic parameters | Yes | Yes | Yes | Yes |
+| 21 | Closures / lambdas | Yes | Yes | Partial: one-expression `lambda` | Yes |
 | 22 | Classes / structs | Yes: class | Yes: class | Yes: class | Yes: `struct` + `impl` |
-| 23 | Inheritance / interfaces | Yes: | Yes: | Yes: | No: (composition; traits planned) |
-| 24 | Exceptions with finally | Yes: | Yes: | Yes: | Yes: |
-| 25 | Modules | Yes: ESM | Partial: `require` + namespaces | Yes: | Yes: `import "./x.krr" as x` |
-| 26 | Type hints enforced at runtime | No: (TypeScript is compile-only) | Yes: | No: (not enforced) | Yes: optional |
-| 27 | JSON | Yes: | Yes: | Yes: | Yes: |
-| 28 | File system | Yes: | Yes: | Yes: | Yes: |
+| 23 | Inheritance / interfaces | Yes | Yes | Yes | No (composition; traits planned) |
+| 24 | Exceptions with finally | Yes | Yes | Yes | Yes |
+| 25 | Modules | Yes: ESM | Partial: `require` + namespaces | Yes | Yes: `import "./x.krr" as x` |
+| 26 | Type hints enforced at runtime | No (TypeScript is compile-only) | Yes | No (not enforced) | Yes: optional |
+| 27 | JSON | Yes | Yes | Yes | Yes |
+| 28 | File system | Yes | Yes | Yes | Yes |
 | 29 | HTTP server with routing | Partial: server only (Express for routing) | Partial: needs Apache/Nginx+FPM (`php -S` is dev-only) | Partial: `http.server`, no routing (Flask/FastAPI) | Yes: built in |
-| 30 | Auto-escaping HTML templates | No: (framework) | No: (Twig/Blade) | No: (Jinja2) | Yes: `html"..."` |
-| 31 | Secure response headers by default | No: (helmet) | No: | No: | Yes: |
-| 32 | CLI args / env / exit codes | Yes: | Yes: | Yes: | Yes: |
+| 30 | Auto-escaping HTML templates | No (framework) | No (Twig/Blade) | No (Jinja2) | Yes: `html"..."` |
+| 31 | Secure response headers by default | No (helmet) | No | No | Yes |
+| 32 | CLI args / env / exit codes | Yes | Yes | Yes | Yes |
 | 33 | Shell-free subprocess by default | Partial: `execFile` (but `exec` uses a shell) | No: `exec` uses a shell | Yes: `subprocess.run([...])` | Yes: only shell-free |
 | 34 | Password hashing API | Partial: `crypto.scrypt` | Yes: `password_hash` | Partial: `hashlib.pbkdf2_hmac` | Yes: `crypto.hash_password` |
-| 35 | Built-in test runner | Yes: `node:test` | No: (PHPUnit) | Yes: `unittest` | Yes: `korr test` |
-| 36 | Single-file executable | Partial: SEA (multi-step) | No: | No: (PyInstaller) | Yes: `korr build` |
-| 37 | REPL | Yes: | Yes: `php -a` | Yes: | Yes: |
-| 38 | async / await | Yes: | Partial: Fibers | Yes: asyncio | No: planned |
-| 39 | Generators / `yield` | Yes: | Yes: | Yes: | No: planned |
-| 40 | Regular expressions | Yes: | Yes: | Yes: | Yes: `re` (linear time) |
+| 35 | Built-in test runner | Yes: `node:test` | No (PHPUnit) | Yes: `unittest` | Yes: `korr test` |
+| 36 | Single-file executable | Partial: SEA (multi-step) | No | No (PyInstaller) | Yes: `korr build` |
+| 37 | REPL | Yes | Yes: `php -a` | Yes | Yes |
+| 38 | async / await | Yes | Partial: Fibers | Yes: asyncio | No: planned |
+| 39 | Generators / `yield` | Yes | Yes | Yes | No: planned |
+| 40 | Regular expressions | Yes | Yes | Yes | Yes: `re` (linear time) |
 | 41 | Database access | Partial: `node:sqlite` | Yes: PDO | Yes: `sqlite3` | Yes: `db`: SQLite, PostgreSQL, MySQL |
 | 42 | Package manager | Yes: npm | Yes: Composer | Yes: pip | Yes: `korr add` (Git-based, lock file; no central registry) |
 | 43 | HTTP client | Yes: `fetch` | Yes: curl | Yes: urllib | Yes: `http.get/post/fetch` |
-| 44 | Threads / parallelism | Yes: workers | Partial: | Yes: | No: |
+| 44 | Threads / parallelism | Yes: workers | Partial | Yes | No |
 | 45 | Structured logging | Partial: `console` (pino/winston) | Partial: `error_log` (Monolog) | Yes: `logging` | Yes: `log` (text/JSON) |
-| 46 | CSV | No: (csv-parse) | Yes: `fgetcsv` | Yes: `csv` | Yes: `csv` |
-| 47 | `.env` files | Yes: `--env-file` | No: (vlucas/phpdotenv) | No: (python-dotenv) | Yes: `os.load_env()` |
+| 46 | CSV | No (csv-parse) | Yes: `fgetcsv` | Yes: `csv` | Yes: `csv` |
+| 47 | `.env` files | Yes: `--env-file` | No (vlucas/phpdotenv) | No (python-dotenv) | Yes: `os.load_env()` |
 
 ---
 
@@ -250,7 +250,7 @@ read nested, possibly-missing data such as JSON requests.
 | | Node.js | PHP | Python | Korr |
 |---|---|---|---|---|
 | array | `const [a, b, ...rest] = xs` | `[$a, $b] = $xs` | `a, b, *rest = xs` | `let [a, b, ...rest] = xs` |
-| object/map | `const { name, age: years } = u` | `['name' => $name] = $u` | No: | `let { name, age: years } = u` |
+| object/map | `const { name, age: years } = u` | `['name' => $name] = $u` | No | `let { name, age: years } = u` |
 | spread into array | `[...a, ...b]` | `[...$a, ...$b]` | `[*a, *b]` | `[...a, ...b]` |
 | spread into map | `{ ...a, x: 1 }` | `[...$a, 'x' => 1]` | `{**a, "x": 1}` | `{ ...a, x: 1 }` |
 | spread into call | `f(...args)` | `f(...$args)` | `f(*args)` | `f(...args)` |
@@ -307,7 +307,7 @@ let name = input_value ?? "guest"
 | index + value | `xs.forEach((x, i) => ...)` | `foreach ($xs as $i => $x)` | `for i, x in enumerate(xs):` | `for i, x in xs` |
 | map entries | `for (const [k, v] of Object.entries(m))` | `foreach ($m as $k => $v)` | `for k, v in m.items():` | `for k, v in m` |
 | while | `while (c) {}` | `while ($c) {}` | `while c:` | `while c` |
-| break / continue | Yes: | Yes: | Yes: | Yes: |
+| break / continue | Yes | Yes | Yes | Yes |
 
 **Korr's choice:** Rust's ranges (`0..5`, `1..=5`: the end is visible in the code)
 and PHP's `foreach ($m as $k => $v)` convenience as `for k, v in m`. There is no
@@ -482,7 +482,7 @@ line number, a call trace, and a fix-it hint for built-in errors.
 |---|---|---|---|---|
 | import | `import { add } from "./math.js"` | `require "math.php";` | `from math_utils import add` | `import "./math.krr" as math` |
 | export | `export function add` | everything global | everything | everything not starting with `_` |
-| run only when main | `require.main === module` (CommonJS) | No: | `if __name__ == "__main__":` | `if os.is_main()` |
+| run only when main | `require.main === module` (CommonJS) | No | `if __name__ == "__main__":` | `if os.is_main()` |
 | file's directory | `import.meta.dirname` | `__DIR__` | `Path(__file__).parent` | `__dir__` |
 
 **Korr's choice:** explicit relative paths (no search-path surprises), one namespace
@@ -494,7 +494,7 @@ per module, Python's `_private` convention and a readable `os.is_main()`.
 |---|---|---|---|---|
 | syntax | (TypeScript) `x: number` | `int $x` | `x: int` | `x: int` |
 | nullable | `x?: number` | `?int $x` | `Optional[int]` / `int \| None` | `?int` |
-| enforced at runtime | No: | Yes: | No: | Yes: |
+| enforced at runtime | No | Yes | No | Yes |
 
 **Korr's choice:** Python's `name: type` syntax with PHP's runtime enforcement.
 Annotations are optional, so scripts stay short and larger apps get safety where
@@ -578,7 +578,7 @@ are stored inside the hash string, so there is nothing to get wrong.
 | test runner | `node --test` | PHPUnit (Composer) | `python -m unittest` / pytest | `korr test` |
 | assertion | `assert.strictEqual(a, b)` | `$this->assertSame($b, $a)` | `self.assertEqual(a, b)` / `assert` | `assert_eq(a, b)` |
 | simulate HTTP request in tests | supertest (npm) | framework tools | Flask test client | `app.request("GET", "/")` |
-| one-file executable | SEA: config + `postject` | No: | PyInstaller | `korr build app.krr` |
+| one-file executable | SEA: config + `postject` | No | PyInstaller | `korr build app.krr` |
 
 ---
 

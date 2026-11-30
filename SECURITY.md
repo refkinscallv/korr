@@ -12,7 +12,7 @@ Korr is young; security fixes are made for the latest release only.
 
 | Version | Supported |
 |---|---|
-| latest release | Yes: |
+| latest release | Yes |
 | older releases | No, please upgrade |
 
 ## Reporting a vulnerability

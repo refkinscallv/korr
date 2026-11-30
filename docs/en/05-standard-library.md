@@ -16,39 +16,39 @@ Everything here is built in; no imports needed.
 
 | Function | Description |
 |---|---|
-| `print(...values)` | Prints values separated by spaces, then a newline. |
-| `input(prompt?)` | Reads one line from stdin (without the newline). Returns `null` at end of input. |
-| `len(x)` | Length of a str (characters), array, map, range or struct instance. |
-| `type(x)` | Type name: `"int"`, `"str"`, `"User"`, ... |
-| `str(x)` | Text form of any value. |
-| `int(x, default?)` | Converts str/float/bool to int. Raises `ValueError`, or returns `default` if given. |
-| `float(x, default?)` | Converts to float, same rules as `int`. |
-| `bool(x)` | Truthiness of `x`. |
-| `range(end)` / `range(start, end, step?)` | Array of ints (Python-style, `step` may be negative). |
-| `error(message, kind?)` | Creates an error value to `throw`. |
-| `assert(cond, message?)` | Raises `AssertionError` if `cond` is falsy. |
-| `assert_eq(a, b, message?)` | Raises `AssertionError` showing both values if `a != b`. |
-| `validate(data, rules)` | Checks and converts input (`req.form`, `req.json`, ...) against rules such as `"int min:0 max:150"`; returns `{ ok, errors, data }`. See [Validation](06-web.md#validation). |
-| `clock()` | Milliseconds since the program started (float). |
+| `print(...values: any) -> null` | Prints values separated by spaces, then a newline. |
+| `input(prompt?: str) -> ?str` | Reads one line from stdin (without the newline). Returns `null` at end of input. |
+| `len(x: str | array | map | range) -> int` | Length of a str (characters), array, map, range or struct instance. |
+| `type(x: any) -> str` | Type name: `"int"`, `"str"`, `"User"`, ... |
+| `str(x: any) -> str` | Text form of any value. |
+| `int(x: any, default?: int) -> int` | Converts str/float/bool to int. Raises `ValueError`, or returns `default` if given. |
+| `float(x: any, default?: float) -> float` | Converts to float, same rules as `int`. |
+| `bool(x: any) -> bool` | Truthiness of `x`. |
+| `range(end: int) -> array` / `range(start: int, end: int, step?: int) -> array` | Array of ints (Python-style, `step` may be negative). |
+| `error(message: str, kind?: str) -> error` | Creates an error value to `throw`. |
+| `assert(cond: any, message?: str) -> null` | Raises `AssertionError` if `cond` is falsy. |
+| `assert_eq(a: any, b: any, message?: str) -> null` | Raises `AssertionError` showing both values if `a != b`. |
+| `validate(data: ?map, rules: map) -> map` | Checks and converts input (`req.form`, `req.json`, ...) against rules such as `"int min:0 max:150"`; returns `{ ok, errors, data }`. See [Validation](06-web.md#validation). |
+| `clock() -> float` | Milliseconds since the program started (float). |
 
 ## str methods
 
 | Method | Result |
 |---|---|
-| `s.len()` | number of characters |
-| `s.upper()` / `s.lower()` / `s.capitalize()` | case changes |
-| `s.trim()` / `s.trim_start()` / `s.trim_end()` | remove whitespace |
-| `s.split(sep?, limit?)` | array of parts; no `sep` splits on whitespace; `""` splits into characters |
-| `s.lines()` | array of lines |
-| `s.chars()` | array of characters |
-| `s.contains(sub)` / `s.starts_with(p)` / `s.ends_with(p)` | bool |
-| `s.index_of(sub)` | character index or `-1` |
-| `s.count(sub)` | non-overlapping occurrences |
-| `s.replace(from, to)` | replaces every occurrence |
-| `s.repeat(n)` / `s.reverse()` | new string |
-| `s.pad_start(width, fill?)` / `s.pad_end(width, fill?)` | padded string |
-| `s.slice(start, end?)` | substring by character index (same as `s[start..end]`) |
-| `s.is_empty()` | bool |
+| `s.len() -> int` | number of characters |
+| `s.upper() -> str` / `s.lower() -> str` / `s.capitalize() -> str` | case changes |
+| `s.trim() -> str` / `s.trim_start() -> str` / `s.trim_end() -> str` | remove whitespace |
+| `s.split(sep?: str, limit?: int) -> array` | array of parts; no `sep` splits on whitespace; `""` splits into characters |
+| `s.lines() -> array` | array of lines |
+| `s.chars() -> array` | array of characters |
+| `s.contains(sub: str) -> bool` / `s.starts_with(p: str) -> bool` / `s.ends_with(p: str) -> bool` | bool |
+| `s.index_of(sub: str) -> int` | character index or `-1` |
+| `s.count(sub: str) -> int` | non-overlapping occurrences |
+| `s.replace(from: str, to: str) -> str` | replaces every occurrence |
+| `s.repeat(n: int) -> str` / `s.reverse() -> str` | new string |
+| `s.pad_start(width: int, fill?: str) -> str` / `s.pad_end(width: int, fill?: str) -> str` | padded string |
+| `s.slice(start: int, end?: int) -> str` | substring by character index (same as `s[start..end]`) |
+| `s.is_empty() -> bool` | bool |
 
 ## array methods
 
@@ -56,48 +56,48 @@ Everything here is built in; no imports needed.
 
 | Method | Result |
 |---|---|
-| `a.len()` / `a.is_empty()` | size checks |
-| `a.get(i, default?)` | item at `i` or `default`/`null` (no error) |
-| `a.first()` / `a.last()` | first / last item or `null` |
-| `a.contains(v)` / `a.index_of(v)` | membership / index or `-1` |
-| `a.map(fn)` / `a.filter(fn)` / `a.each(fn)` | callbacks receive `(item)` or `(item, index)` |
-| `a.reduce(fn(acc, item), initial?)` | folded value |
-| `a.find(fn)` / `a.find_index(fn)` | first match / its index (`null` / `-1`) |
-| `a.any(fn)` / `a.all(fn)` / `a.count(fn?)` | bool / bool / int |
-| `a.sum()` / `a.min()` / `a.max()` | numbers (min/max also compare strings) |
-| `a.sort(key_fn?)` | sorted copy; `key_fn` picks the sort key: `users.sort(fn(u) => u.age)` |
-| `a.reverse()` / `a.unique()` / `a.flatten()` | new arrays |
-| `a.slice(start, end?)` / `a.take(n)` / `a.skip(n)` | sub-arrays |
-| `a.chunk(n)` / `a.zip(other)` | `[[...], ...]` |
-| `a.group_by(fn)` | map from key to array of items |
-| `a.concat(other, ...)` / `a.join(sep?)` / `a.copy()` | combined array / string / shallow copy |
+| `a.len() -> int` / `a.is_empty() -> bool` | size checks |
+| `a.get(i: int, default?: any) -> any` | item at `i` or `default`/`null` (no error) |
+| `a.first() -> any` / `a.last() -> any` | first / last item or `null` |
+| `a.contains(v: any) -> bool` / `a.index_of(v: any) -> int` | membership / index or `-1` |
+| `a.map(f: fn) -> array` / `a.filter(f: fn) -> array` / `a.each(f: fn) -> null` | callbacks receive `(item)` or `(item, index)` |
+| `a.reduce(f: fn, initial?: any) -> any` | folded value |
+| `a.find(f: fn) -> any` / `a.find_index(f: fn) -> int` | first match / its index (`null` / `-1`) |
+| `a.any(f: fn) -> bool` / `a.all(f: fn) -> bool` / `a.count(f?: fn) -> int` | bool / bool / int |
+| `a.sum() -> num` / `a.min() -> any` / `a.max() -> any` | numbers (min/max also compare strings) |
+| `a.sort(key?: fn) -> array` | sorted copy; `key_fn` picks the sort key: `users.sort(fn(u) => u.age)` |
+| `a.reverse() -> array` / `a.unique() -> array` / `a.flatten() -> array` | new arrays |
+| `a.slice(start: int, end?: int) -> array` / `a.take(n: int) -> array` / `a.skip(n: int) -> array` | sub-arrays |
+| `a.chunk(n: int) -> array` / `a.zip(other: array) -> array` | `[[...], ...]` |
+| `a.group_by(f: fn) -> map` | map from key to array of items |
+| `a.concat(...others: array) -> array` / `a.join(sep?: str) -> str` / `a.copy() -> array` | combined array / string / shallow copy |
 
 **Mutate** (change the array in place):
 
 | Method | Effect |
 |---|---|
-| `a.push(...items)` | append |
-| `a.pop()` / `a.shift()` | remove and return the last / first item (`null` if empty) |
-| `a.unshift(...items)` | insert at the front |
-| `a.insert(index, item)` | insert at a position |
-| `a.remove_at(index)` | remove and return the item at `index` |
-| `a.remove(value)` | remove the first equal item; returns `true` if found |
-| `a.clear()` | remove everything |
+| `a.push(...items: any) -> null` | append |
+| `a.pop() -> any` / `a.shift() -> any` | remove and return the last / first item (`null` if empty) |
+| `a.unshift(...items: any) -> null` | insert at the front |
+| `a.insert(index: int, item: any) -> null` | insert at a position |
+| `a.remove_at(index: int) -> any` | remove and return the item at `index` |
+| `a.remove(value: any) -> bool` | remove the first equal item; returns `true` if found |
+| `a.clear() -> null` | remove everything |
 
 ## map methods
 
 | Method | Result |
 |---|---|
-| `m.len()` / `m.is_empty()` | size checks |
-| `m.keys()` / `m.values()` / `m.entries()` | arrays (insertion order); entries are `[key, value]` |
-| `m.has(key)` | bool (same as `key in m`) |
-| `m.get(key, default?)` | value or default/`null` |
-| `m.set(key, value)` | same as `m[key] = value` |
-| `m.remove(key)` | removes and returns the value (or `null`) |
-| `m.merge(other, ...)` | new map with later maps winning |
-| `m.filter(fn(key, value))` / `m.each(fn(key, value))` | new map / iteration |
-| `m.copy()` | shallow copy |
-| `m.clear()` | remove every key |
+| `m.len() -> int` / `m.is_empty() -> bool` | size checks |
+| `m.keys() -> array` / `m.values() -> array` / `m.entries() -> array` | arrays (insertion order); entries are `[key, value]` |
+| `m.has(key: str) -> bool` | bool (same as `key in m`) |
+| `m.get(key: str, default?: any) -> any` | value or default/`null` |
+| `m.set(key: str, value: any) -> null` | same as `m[key] = value` |
+| `m.remove(key: str) -> any` | removes and returns the value (or `null`) |
+| `m.merge(...others: map) -> map` | new map with later maps winning |
+| `m.filter(f: fn) -> map` / `m.each(f: fn) -> null` | new map / iteration |
+| `m.copy() -> map` | shallow copy |
+| `m.clear() -> null` | remove every key |
 
 If a map contains a function under a key, `m.key(...)` calls that function first
 (this is how modules and `http.app()` objects work).
@@ -106,11 +106,11 @@ If a map contains a function under a key, `m.key(...)` calls that function first
 
 | Method | Example |
 |---|---|
-| `n.abs()` | `(-3).abs() == 3` |
-| `n.round(digits?)` | `3.14159.round(2) == 3.14`; without digits returns an int |
-| `n.floor()` / `n.ceil()` | ints |
-| `n.fixed(digits = 2)` | string with exactly `digits` decimals: `2.5.fixed(2) == "2.50"` |
-| `n.clamp(lo, hi)` | value limited to the range |
+| `n.abs() -> num` | `(-3).abs() == 3` |
+| `n.round(digits?: int) -> num` | `3.14159.round(2) == 3.14`; without digits returns an int |
+| `n.floor() -> int` / `n.ceil() -> int` | ints |
+| `n.fixed(digits: int = 2) -> str` | string with exactly `digits` decimals: `2.5.fixed(2) == "2.50"` |
+| `n.clamp(lo: num, hi: num) -> num` | value limited to the range |
 
 ## range methods
 
@@ -121,21 +121,21 @@ If a map contains a function under a key, `m.key(...)` calls that function first
 
 | Name | Description |
 |---|---|
-| `math.pi`, `math.e`, `math.inf` | constants |
-| `math.abs(x)`, `math.floor(x)`, `math.ceil(x)`, `math.round(x, digits?)` | rounding |
-| `math.div(a, b)` | floor division of ints (`math.div(-7, 2) == -4`) |
-| `math.sqrt`, `math.pow`, `math.exp`, `math.log(x, base?)`, `math.log10`, `math.log2` | powers and logs |
-| `math.sin`, `math.cos`, `math.tan`, `math.atan2(y, x)` | trigonometry (radians) |
-| `math.min(...)`, `math.max(...)` | of arguments or of one array |
-| `math.random()` | float in `[0, 1)` (not for secrets; use `crypto`) |
-| `math.random_int(lo, hi)` | int in `[lo, hi]` |
+| `math.pi: float`, `math.e: float`, `math.inf: float` | constants |
+| `math.abs(x: num) -> num`, `math.floor(x: num) -> int`, `math.ceil(x: num) -> int`, `math.round(x: num, digits?: int) -> num` | rounding |
+| `math.div(a: int, b: int) -> int` | floor division of ints (`math.div(-7, 2) == -4`) |
+| `math.sqrt(x: num) -> float`, `math.pow(x: num, y: num) -> float`, `math.exp(x: num) -> float`, `math.log(x: num, base?: num) -> float`, `math.log10(x: num) -> float`, `math.log2(x: num) -> float` | powers and logs |
+| `math.sin(x: num) -> float`, `math.cos(x: num) -> float`, `math.tan(x: num) -> float`, `math.atan2(y: num, x: num) -> float` | trigonometry (radians) |
+| `math.min(...values: num) -> num`, `math.max(...values: num) -> num` | of arguments or of one array |
+| `math.random() -> float` | float in `[0, 1)` (not for secrets; use `crypto`) |
+| `math.random_int(lo: int, hi: int) -> int` | int in `[lo, hi]` |
 
 ## json
 
 | Function | Description |
 |---|---|
-| `json.encode(value, pretty = false)` | JSON text. Maps, arrays, struct instances, strings, numbers, bools and `null` are supported. `<`, `>` and `&` are escaped so the output is safe inside `<script>`. |
-| `json.decode(text)` | Korr values. Raises `JSONError` with the position on invalid input. Nesting is limited to 256 levels. |
+| `json.encode(value: any, pretty: bool = false) -> str` | JSON text. Maps, arrays, struct instances, strings, numbers, bools and `null` are supported. `<`, `>` and `&` are escaped so the output is safe inside `<script>`. |
+| `json.decode(text: str) -> any` | Korr values. Raises `JSONError` with the position on invalid input. Nesting is limited to 256 levels. |
 
 ```korr
 let text = json.encode({ name: "Korr", tags: ["web", "cli"] }, true)
@@ -150,14 +150,14 @@ relative to the source file).
 
 | Function | Description |
 |---|---|
-| `fs.read(path)` | whole file as a string |
-| `fs.write(path, text)` / `fs.append(path, text)` | write / append (creates the file) |
-| `fs.exists(path)` / `fs.is_file(path)` / `fs.is_dir(path)` | checks |
-| `fs.list(dir)` | sorted array of entry names |
-| `fs.mkdir(path)` | creates the directory and its parents |
-| `fs.remove(path)` | removes a file or an empty directory |
-| `fs.copy(from, to)` / `fs.rename(from, to)` | copy / move |
-| `fs.size(path)` | size in bytes |
+| `fs.read(path: str) -> str` | whole file as a string |
+| `fs.write(path: str, text: str) -> null` / `fs.append(path: str, text: str) -> null` | write / append (creates the file) |
+| `fs.exists(path: str) -> bool` / `fs.is_file(path: str) -> bool` / `fs.is_dir(path: str) -> bool` | checks |
+| `fs.list(dir: str) -> array` | sorted array of entry names |
+| `fs.mkdir(path: str) -> null` | creates the directory and its parents |
+| `fs.remove(path: str) -> null` | removes a file or an empty directory |
+| `fs.copy(from: str, to: str) -> null` / `fs.rename(from: str, to: str) -> null` | copy / move |
+| `fs.size(path: str) -> int` | size in bytes |
 
 Failures raise `IOError` with the path and the OS reason.
 
@@ -165,14 +165,14 @@ Failures raise `IOError` with the path and the OS reason.
 
 | Name | Description |
 |---|---|
-| `os.args()` | command-line arguments after the script name |
-| `os.env(name, default?)` | environment variable or default/`null` |
-| `os.cwd()` | current directory |
-| `os.platform` | `"linux"`, `"macos"`, `"windows"`, ... |
-| `os.is_main()` | `true` when the current file is the program entry point |
-| `os.exit(code = 0)` | stop the program with an exit code |
-| `os.load_env(path = ".env")` | reads `KEY=VALUE` lines (comments, `export`, `"..."` and `'...'` quoting) and returns them as a map; `os.env()` then sees them. Real environment variables always win. |
-| `os.exec(program, args = [])` | runs a program **without a shell** and returns `{ code, ok, stdout, stderr }` |
+| `os.args() -> array` | command-line arguments after the script name |
+| `os.env(name: str, default?: str) -> ?str` | environment variable or default/`null` |
+| `os.cwd() -> str` | current directory |
+| `os.platform: str` | `"linux"`, `"macos"`, `"windows"`, ... |
+| `os.is_main() -> bool` | `true` when the current file is the program entry point |
+| `os.exit(code: int = 0) -> null` | stop the program with an exit code |
+| `os.load_env(path: str = ".env") -> map` | reads `KEY=VALUE` lines (comments, `export`, `"..."` and `'...'` quoting) and returns them as a map; `os.env()` then sees them. Real environment variables always win. |
+| `os.exec(program: str, args: array = []) -> map` | runs a program **without a shell** and returns `{ code, ok, stdout, stderr }` |
 
 `os.exec("git", ["log", user_input])` is safe: arguments are passed directly to the
 program, so text like `; rm -rf /` is never interpreted by a shell.
@@ -181,13 +181,13 @@ program, so text like `; rm -rf /` is never interpreted by a shell.
 
 | Function | Description |
 |---|---|
-| `time.now()` | Unix time in milliseconds (int) |
-| `time.unix()` | Unix time in seconds (int) |
-| `time.sleep(ms)` | pause |
-| `time.date(ms?)` | `{ year, month, day, hour, minute, second, weekday }` in UTC (weekday 0 = Sunday) |
-| `time.iso(ms?)` | ISO-8601 UTC string, e.g. `"2026-11-28T12:00:00Z"` |
-| `time.format(fmt, ms?, utc_offset_minutes = 0)` | strftime-style text: `time.format("%d %B %Y %H:%M", t, 420)` gives `"28 November 2026 14:30"` |
-| `time.parse(text)` | milliseconds from ISO-8601: `"2026-11-28"`, `"2026-11-28 14:30:00"`, `"2026-11-28T14:30:00.250+07:00"` (no offset = UTC); `ValueError` if invalid |
+| `time.now() -> int` | Unix time in milliseconds (int) |
+| `time.unix() -> int` | Unix time in seconds (int) |
+| `time.sleep(ms: int) -> null` | pause |
+| `time.date(ms?: int) -> map` | `{ year, month, day, hour, minute, second, weekday }` in UTC (weekday 0 = Sunday) |
+| `time.iso(ms?: int) -> str` | ISO-8601 UTC string, e.g. `"2026-11-28T12:00:00Z"` |
+| `time.format(fmt: str, ms?: int, utc_offset_minutes: int = 0) -> str` | strftime-style text: `time.format("%d %B %Y %H:%M", t, 420)` gives `"28 November 2026 14:30"` |
+| `time.parse(text: str) -> int` | milliseconds from ISO-8601: `"2026-11-28"`, `"2026-11-28 14:30:00"`, `"2026-11-28T14:30:00.250+07:00"` (no offset = UTC); `ValueError` if invalid |
 
 Format codes: `%Y` year, `%y` 2-digit year, `%m` month, `%d` day, `%e` day without
 padding, `%H` hour (24h), `%I` hour (12h), `%p` AM/PM, `%M` minute, `%S` second,
@@ -208,13 +208,13 @@ randomness comes from the operating system.
 
 | Function | Description |
 |---|---|
-| `crypto.sha256(text)` | hex digest |
-| `crypto.hmac_sha256(key, message)` | hex HMAC (for signing tokens/cookies) |
-| `crypto.token(bytes = 32)` | random hex string (session IDs, CSRF tokens, API keys) |
-| `crypto.uuid()` | random UUID v4 |
-| `crypto.equal(a, b)` | constant-time string comparison (use it for secrets) |
-| `crypto.hash_password(password, iterations = 600000)` | PBKDF2-HMAC-SHA256 with a random salt, returns `"pbkdf2_sha256$iterations$salt$hash"` |
-| `crypto.verify_password(password, stored)` | `true` if the password matches the stored hash |
+| `crypto.sha256(text: str) -> str` | hex digest |
+| `crypto.hmac_sha256(key: str, message: str) -> str` | hex HMAC (for signing tokens/cookies) |
+| `crypto.token(bytes: int = 32) -> str` | random hex string (session IDs, CSRF tokens, API keys) |
+| `crypto.uuid() -> str` | random UUID v4 |
+| `crypto.equal(a: str, b: str) -> bool` | constant-time string comparison (use it for secrets) |
+| `crypto.hash_password(password: str, iterations: int = 600000) -> str` | PBKDF2-HMAC-SHA256 with a random salt, returns `"pbkdf2_sha256$iterations$salt$hash"` |
+| `crypto.verify_password(password: str, stored: str) -> bool` | `true` if the password matches the stored hash |
 
 ```korr
 let stored = crypto.hash_password("correct horse battery staple")
@@ -225,8 +225,8 @@ print(crypto.verify_password("correct horse battery staple", stored))   // true
 
 | Function | Description |
 |---|---|
-| `html.escape(text)` | escapes `& < > " '` |
-| `html.raw(text)` | marks text as trusted HTML so `html"..."` templates do not escape it |
+| `html.escape(text: str) -> str` | escapes `& < > " '` |
+| `html.raw(text: str) -> html` | marks text as trusted HTML so `html"..."` templates do not escape it |
 
 ## http
 
@@ -234,38 +234,38 @@ print(crypto.verify_password("correct horse battery staple", stored))   // true
 
 | Function | Description |
 |---|---|
-| `http.app()` | new app with routing methods (below) |
-| `http.json(data, status = 200, headers?)` | JSON response |
-| `http.html(body, status = 200, headers?)` | HTML response |
-| `http.text(body, status = 200, headers?)` | plain-text response |
-| `http.redirect(url, status = 302)` | redirect |
-| `http.response(body, status = 200, headers?)` | custom response |
-| `http.cookie(name, value, options?)` | `Set-Cookie` value; options `path`, `max_age`, `http_only` (default `true`), `secure`, `same_site` (default `"Lax"`) |
+| `http.app() -> app` | new app with routing methods (below) |
+| `http.json(data: any, status: int = 200, headers?: map) -> response` | JSON response |
+| `http.html(body: str, status: int = 200, headers?: map) -> response` | HTML response |
+| `http.text(body: str, status: int = 200, headers?: map) -> response` | plain-text response |
+| `http.redirect(url: str, status: int = 302) -> response` | redirect |
+| `http.response(body: any, status: int = 200, headers?: map) -> response` | custom response |
+| `http.cookie(name: str, value: str, options?: map) -> str` | `Set-Cookie` value; options `path`, `max_age`, `http_only` (default `true`), `secure`, `same_site` (default `"Lax"`) |
 
 App methods:
 
 | Method | Description |
 |---|---|
-| `app.get/post/put/patch/delete/any(path, handler)` | add a route; `:name` captures a segment, `*` captures the rest |
-| `app.static(prefix, dir)` | serve files from `dir` under `prefix` |
-| `app.before(fn(req))` | runs before routing; return a response to stop, or `null` to continue |
-| `app.not_found(fn(req))` | custom 404 |
-| `app.limit(bytes)` | maximum request body (default 10 MB) |
-| `app.logging(bool)` | access log on/off (errors are always logged) |
-| `app.sessions(secret, options?)` | cookie sessions (`req.session`) and CSRF protection; options `cookie`, `max_age` (seconds, default 7 days), `secure`, `csrf` (default `true`). See [Sessions](06-web.md#sessions-and-csrf-protection). |
-| `app.request(method, path, options?)` | simulate a request (for tests); options: `headers`, `json`, `form`, `body`, `files` |
-| `app.listen(port, host = "127.0.0.1")` | start serving (blocks) |
+| `app.get/post/put/patch/delete/any(path: str, handler: fn) -> null` | add a route; `:name` captures a segment, `*` captures the rest |
+| `app.static(prefix: str, dir: str) -> null` | serve files from `dir` under `prefix` |
+| `app.before(hook: fn) -> null` | runs before routing; return a response to stop, or `null` to continue |
+| `app.not_found(handler: fn) -> null` | custom 404 |
+| `app.limit(bytes: int) -> null` | maximum request body (default 10 MB) |
+| `app.logging(on: bool) -> null` | access log on/off (errors are always logged) |
+| `app.sessions(secret: str, options?: map) -> null` | cookie sessions (`req.session`) and CSRF protection; options `cookie`, `max_age` (seconds, default 7 days), `secure`, `csrf` (default `true`). See [Sessions](06-web.md#sessions-and-csrf-protection). |
+| `app.request(method: str, path: str, options?: map) -> map` | simulate a request (for tests); options: `headers`, `json`, `form`, `body`, `files` |
+| `app.listen(port: int, host: str = "127.0.0.1") -> null` | start serving (blocks) |
 
 Uploaded files (`req.files.<field>`, see [File uploads](06-web.md#file-uploads)):
 
 | Field | Description |
 |---|---|
-| `f.filename` | safe file name: last path part, only letters, digits, `.`, `-`, `_` |
-| `f.original_filename` | the name the browser sent (do not use it in paths) |
-| `f.content_type` | type the browser sent, e.g. `"image/png"` (not verified) |
-| `f.size` | size in bytes |
-| `f.save(path)` | write the file (creates missing folders); returns the size |
-| `f.text()` | the content as text (UTF-8) |
+| `f.filename: str` | safe file name: last path part, only letters, digits, `.`, `-`, `_` |
+| `f.original_filename: str` | the name the browser sent (do not use it in paths) |
+| `f.content_type: str` | type the browser sent, e.g. `"image/png"` (not verified) |
+| `f.size: int` | size in bytes |
+| `f.save(path: str) -> int` | write the file (creates missing folders); returns the size |
+| `f.text() -> str` | the content as text (UTF-8) |
 
 ## http client
 
@@ -273,9 +273,9 @@ Call other APIs and websites (HTTPS certificates are always verified):
 
 | Function | Description |
 |---|---|
-| `http.get(url, options?)` | `GET` request |
-| `http.post(url, options?)`, `http.put`, `http.patch`, `http.delete` | other methods |
-| `http.fetch(method, url, options?)` | any method |
+| `http.get(url: str, options?: map) -> map` | `GET` request |
+| `http.post(url: str, options?: map) -> map`, `http.put(url: str, options?: map) -> map`, `http.patch(url: str, options?: map) -> map`, `http.delete(url: str, options?: map) -> map` | other methods |
+| `http.fetch(method: str, url: str, options?: map) -> map` | any method |
 
 Options: `headers` (map), `query` (map, appended to the URL), `json` (sends JSON),
 `form` (sends a URL-encoded form), `body` (raw text), `timeout` (ms, default
@@ -302,13 +302,13 @@ SQLite, PostgreSQL and MySQL/MariaDB with one API; see the
 
 | Function | Description |
 |---|---|
-| `db.open(url)` | a connection: `sqlite:app.db`, `sqlite::memory:`, `postgres://...`, `mysql://...` |
-| `db.drivers` | drivers compiled into this Korr |
-| `conn.exec(sql, params?)` | `{ affected, last_id }` |
-| `conn.query(sql, params?)` / `conn.one(...)` / `conn.value(...)` | rows / first row / first value |
-| `conn.transaction(fn(tx))` | commit on success, rollback on error |
-| `conn.migrate(dir)` | apply the `*.sql` files in `dir` that have not run yet, in name order; returns the names applied. See [Migrations](07-databases.md#migrations). |
-| `conn.close()` | close |
+| `db.open(url: str) -> connection` | a connection: `sqlite:app.db`, `sqlite::memory:`, `postgres://...`, `mysql://...` |
+| `db.drivers: array` | drivers compiled into this Korr |
+| `conn.exec(sql: str, params?: array | map) -> map` | `{ affected, last_id }` |
+| `conn.query(sql: str, params?: array | map) -> array` / `conn.one(sql: str, params?: array | map) -> ?map` / `conn.value(sql: str, params?: array | map) -> any` | rows / first row / first value |
+| `conn.transaction(f: fn) -> any` | commit on success, rollback on error |
+| `conn.migrate(dir: str) -> array` | apply the `*.sql` files in `dir` that have not run yet, in name order; returns the names applied. See [Migrations](07-databases.md#migrations). |
+| `conn.close() -> null` | close |
 
 ## log
 
@@ -316,10 +316,10 @@ Levelled, structured logging to stderr (default), stdout or a file.
 
 | Function | Description |
 |---|---|
-| `log.debug(msg, fields?)`, `log.info`, `log.warn`, `log.error` | write a line if the level is enabled |
-| `log.level(name?)` | get or set the minimum level: `debug`, `info` (default), `warn`, `error`, `off` |
-| `log.format("text" \| "json")` | output format |
-| `log.output(target)` | `"stderr"`, `"stdout"` or a file path (appended, folders created) |
+| `log.debug(msg: str, fields?: map) -> null`, `log.info(msg: str, fields?: map) -> null`, `log.warn(msg: str, fields?: map) -> null`, `log.error(msg: str, fields?: map) -> null` | write a line if the level is enabled |
+| `log.level(name?: str) -> str` | get or set the minimum level: `debug`, `info` (default), `warn`, `error`, `off` |
+| `log.format(name: str) -> null` | output format: `"text"` (default) or `"json"` |
+| `log.output(target: str) -> null` | `"stderr"`, `"stdout"` or a file path (appended, folders created) |
 
 Defaults can be set with the environment variables `KORR_LOG_LEVEL` and
 `KORR_LOG_FORMAT`.
@@ -342,14 +342,14 @@ case-insensitive).
 
 | Function | Result |
 |---|---|
-| `re.test(pattern, text)` | `bool` |
-| `re.find(pattern, text)` | first match text or `null` |
-| `re.find_all(pattern, text)` | array of match texts |
-| `re.match(pattern, text)` | `{ text, start, end, groups, named }` or `null` |
-| `re.match_all(pattern, text)` | array of matches |
-| `re.replace(pattern, text, replacement)` | replacement is a string (`$1`, `${name}`) or `fn(match) => str` |
-| `re.split(pattern, text)` | array of parts |
-| `re.escape(text)` | pattern that matches `text` literally |
+| `re.test(pattern: str, text: str) -> bool` | `bool` |
+| `re.find(pattern: str, text: str) -> ?str` | first match text or `null` |
+| `re.find_all(pattern: str, text: str) -> array` | array of match texts |
+| `re.match(pattern: str, text: str) -> ?map` | `{ text, start, end, groups, named }` or `null` |
+| `re.match_all(pattern: str, text: str) -> array` | array of matches |
+| `re.replace(pattern: str, text: str, replacement: str | fn) -> str` | replacement is a string (`$1`, `${name}`) or `fn(match) => str` |
+| `re.split(pattern: str, text: str) -> array` | array of parts |
+| `re.escape(text: str) -> str` | pattern that matches `text` literally |
 
 ```korr
 print(re.test('^\d{4}-\d{2}-\d{2}$', "2026-11-28"))           // true
@@ -362,20 +362,20 @@ print(re.replace('\s+', "  too   many   spaces ", " ").trim())   // too many spa
 
 | Function | Example |
 |---|---|
-| `path.join(...parts)` | `path.join("a", "b/../c", "d.txt")` gives `"a/c/d.txt"` |
-| `path.normalize(p)` | removes `.` and `..` |
-| `path.abs(p)` | absolute, normalised path |
-| `path.is_abs(p)` | `bool` |
-| `path.basename(p)` / `path.dirname(p)` | `"file.txt"` / `"a/b"` |
-| `path.ext(p)` / `path.stem(p)` | `".txt"` / `"file"` |
-| `path.sep` | `"/"` (or `"\\"` on Windows) |
+| `path.join(...parts: str) -> str` | `path.join("a", "b/../c", "d.txt")` gives `"a/c/d.txt"` |
+| `path.normalize(p: str) -> str` | removes `.` and `..` |
+| `path.abs(p: str) -> str` | absolute, normalised path |
+| `path.is_abs(p: str) -> bool` | `bool` |
+| `path.basename(p: str) -> str` / `path.dirname(p: str) -> str` | `"file.txt"` / `"a/b"` |
+| `path.ext(p: str) -> str` / `path.stem(p: str) -> str` | `".txt"` / `"file"` |
+| `path.sep: str` | `"/"` (or `"\\"` on Windows) |
 
 ## csv
 
 | Function | Description |
 |---|---|
-| `csv.parse(text, options?)` | array of arrays; with `{ header: true }` an array of maps. Handles quoted fields, `""` escapes and newlines inside quotes. |
-| `csv.encode(rows, options?)` | text from arrays or maps (maps write a header row) |
+| `csv.parse(text: str, options?: map) -> array` | array of arrays; with `{ header: true }` an array of maps. Handles quoted fields, `""` escapes and newlines inside quotes. |
+| `csv.encode(rows: array, options?: map) -> str` | text from arrays or maps (maps write a header row) |
 
 Option `sep` changes the separator (`{ sep: ";" }`).
 

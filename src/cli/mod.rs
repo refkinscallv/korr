@@ -60,10 +60,14 @@ pub fn run() -> i32 {
         Some("repl") => repl(),
         Some("setup") => setup::main(&args[2..], false),
         Some(cmd @ ("init" | "add" | "install" | "remove" | "list")) => pkg::main(cmd, &args[2..]),
-        Some("check") => match args.get(2) {
-            Some(f) => check(f),
-            None => usage_error("korr check <file.krr>"),
-        },
+        Some("check") => {
+            let json = args.iter().any(|a| a == "--json");
+            match args[2..].iter().find(|a| *a != "--json") {
+                Some(f) => check(f, json),
+                None => usage_error("korr check [--json] <file.krr>"),
+            }
+        }
+        Some("fmt") => crate::tools::fmt::main(&args[2..]),
         Some("test") => test(args.get(2).map(String::as_str).unwrap_or(".")),
         Some("build") => build(&args[2..]),
         Some("new") => match args.get(2) {
@@ -92,7 +96,8 @@ USAGE
   korr run <file.krr> [args...]  Run a script
   korr -e \"<code>\"               Run inline code
   korr repl                      Interactive shell
-  korr check <file.krr>          Check syntax and names without running
+  korr check [--json] <file.krr> Check syntax and names without running
+  korr fmt [--check] [paths]     Format .krr files (korr fmt - formats stdin)
   korr test [path]               Run test_* functions in *_test.krr files
   korr build <file.krr> [-o out] [--runtime <korr binary>]
                                  Bundle a program into a standalone executable
@@ -146,14 +151,32 @@ pub(crate) fn run_source(src: &str, file: &str, script_args: Vec<String>) -> i32
     }
 }
 
-fn check(path: &str) -> i32 {
+/// `korr check [--json] <file>`: syntax and name errors without running.
+/// With `--json` the result is a JSON array of `{ kind, message, line, hint,
+/// file }` on stdout (empty when the file is fine), for editors.
+fn check(path: &str, json: bool) -> i32 {
     let src = match read_source(path) {
         Ok(s) => s,
         Err(c) => return c,
     };
     let it = Interp::new(Vec::new());
-    let mut resolver = it.new_resolver();
-    match it.compile(&src, &mut resolver) {
+    let mut resolver = it.resolver_for(path);
+    let result = it.compile(&src, &mut resolver);
+    if json {
+        let mut items = Vec::new();
+        if let Err(e) = &result {
+            let mut m = crate::runtime::value::Map::new();
+            m.set("kind", Value::str(&e.kind));
+            m.set("message", Value::str(&e.message));
+            m.set("line", Value::Int(e.line as i64));
+            m.set("hint", e.hint.as_deref().map(Value::str).unwrap_or(Value::Null));
+            m.set("file", Value::str(path));
+            items.push(Value::map(m));
+        }
+        println!("{}", crate::stdlib::json::encode_value(&Value::array(items)).unwrap_or_else(|_| "[]".into()));
+        return if result.is_ok() { 0 } else { 1 };
+    }
+    match result {
         Ok(_) => {
             println!("ok: {} has no syntax or name errors", path);
             0

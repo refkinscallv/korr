@@ -22,6 +22,8 @@ jobs:
         run: |
           cargo build --release
           python3 scripts/check-docs.py
+      - name: Korr code is formatted
+        run: ./target/release/korr fmt --check .
 
   test:
     strategy:

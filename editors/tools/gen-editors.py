@@ -22,33 +22,61 @@ EN = os.path.join(ROOT, "docs/en/05-standard-library.md")
 
 MODULES = ["math", "json", "fs", "os", "time", "encoding", "crypto", "html", "http", "db", "log", "re", "path", "csv"]
 # Variable names used in the docs for values of a type.
-RECEIVERS = {"s": "str", "a": "array", "m": "map", "n": "number", "r": "range", "app": "app", "conn": "connection"}
-CONSTANTS = {"math.pi", "math.e", "math.inf", "os.platform", "path.sep", "db.drivers"}
-# Parameters the docs leave implicit ("math.sqrt, math.pow, ...").
-PARAMS = {
-    "math.sqrt": "(x)", "math.pow": "(x, y)", "math.exp": "(x)", "math.log10": "(x)", "math.log2": "(x)",
-    "math.sin": "(x)", "math.cos": "(x)", "math.tan": "(x)", "math.min": "(...values)", "math.max": "(...values)",
-    "http.put": "(url, options?)", "http.patch": "(url, options?)", "http.delete": "(url, options?)",
-    "conn.one": "(sql, params?)", "conn.value": "(sql, params?)", "log.format": '("text" | "json")',
-    "log.info": "(msg, fields?)", "log.warn": "(msg, fields?)", "log.error": "(msg, fields?)",
-}
+RECEIVERS = {"s": "str", "a": "array", "m": "map", "n": "number", "r": "range", "app": "app", "conn": "connection", "f": "file"}
 # Sections written as prose instead of tables.
 EXTRA = [
-    ("encoding", "base64_encode", "(s)", "Base64-encodes a string."),
-    ("encoding", "base64_decode", "(s)", "Decodes Base64 text."),
-    ("encoding", "url_encode", "(s)", "Percent-encodes text for URLs."),
-    ("encoding", "url_decode", "(s)", "Decodes URL-encoded text (`+` becomes a space)."),
-    ("encoding", "hex_encode", "(s)", "Hex form of the string's bytes."),
-    ("type:range", "len", "()", "Number of integers in the range."),
-    ("type:range", "contains", "(n)", "`true` if `n` is in the range."),
-    ("type:range", "to_array", "()", "The range as an array of ints."),
+    ("encoding", "base64_encode", "(s: str) -> str", "Base64-encodes a string."),
+    ("encoding", "base64_decode", "(s: str) -> str", "Decodes Base64 text."),
+    ("encoding", "url_encode", "(s: str) -> str", "Percent-encodes text for URLs."),
+    ("encoding", "url_decode", "(s: str) -> str", "Decodes URL-encoded text (`+` becomes a space)."),
+    ("encoding", "hex_encode", "(s: str) -> str", "Hex form of the string's bytes."),
+    ("type:range", "len", "() -> int", "Number of integers in the range."),
+    ("type:range", "contains", "(n: int) -> bool", "`true` if `n` is in the range."),
+    ("type:range", "to_array", "() -> array", "The range as an array of ints."),
 ]
-KEYWORDS = ("let const fn return if else while for in break continue match struct impl try "
+KEYWORDS = ("let const fn return if else while for in break continue match struct impl enum try "
             "catch finally throw import as true false null and or not self").split()
 SPECIAL = [
-    ("__dir__", "Directory of the current source file."),
-    ("__file__", "Path of the current source file."),
+    ("__dir__", "str", "Directory of the current source file."),
+    ("__file__", "str", "Path of the current source file."),
 ]
+
+
+def split_params(inner):
+    """Top-level comma split of a parameter list."""
+    out, depth, cur = [], 0, ""
+    for ch in inner:
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        if ch == "," and depth == 0:
+            out.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    if cur.strip():
+        out.append(cur.strip())
+    return out
+
+
+def parse_param(text):
+    m = re.match(r"^(\.\.\.)?([A-Za-z_]\w*)(\?)?(?:\s*:\s*([^=]+?))?(?:\s*=\s*(.+))?$", text.strip())
+    if not m:
+        return {"name": text.strip(), "type": "any", "optional": False}
+    p = {"name": m.group(2), "type": (m.group(4) or "any").strip(), "optional": bool(m.group(3) or m.group(5))}
+    if m.group(1):
+        p["variadic"] = True
+    if m.group(5):
+        p["default"] = m.group(5).strip()
+    return p
+
+
+def overload(sig):
+    """'(a: int, b?: str) -> bool' as { sig, params, returns }."""
+    m = re.match(r"^\((.*)\)\s*(?:->\s*(.+))?$", sig.strip())
+    params = [parse_param(x) for x in split_params(m.group(1))] if m else []
+    return {"sig": sig.strip(), "params": params, "returns": (m.group(2) or "any").strip() if m else "any"}
 
 
 def rows(path):
@@ -71,14 +99,19 @@ def main():
     api = {"keywords": KEYWORDS, "globals": [], "modules": {m: [] for m in MODULES}, "types": {}}
     seen = set()
 
-    def add(owner, name, sig, doc):
+    def add(owner, name, sig, doc, const_type=None):
         key = (owner, name)
         kind = "constant" if sig is None else "function"
         entry = {"name": name, "kind": kind, "sigs": [] if sig is None else [sig], "doc": doc}
+        if sig is None:
+            entry["type"] = const_type or "any"
+        else:
+            entry["overloads"] = [overload(sig)]
         if key in seen:
             target = find(owner, name)
             if sig and sig not in target["sigs"]:
                 target["sigs"].append(sig)
+                target["overloads"].append(overload(sig))
             return
         seen.add(key)
         if owner == "global":
@@ -98,11 +131,11 @@ def main():
         return next(e for e in pool if e["name"] == name)
 
     for sec, cell, doc in rows(EN):
-        last_params = None
         for t in spans(cell):
-            m = re.match(r"^([A-Za-z_]\w*)\.([\w/]+)(\(.*\))?$", t)
+            # receiver.name(params) -> type   |   receiver.name: type   |   name(params) -> type
+            m = re.match(r"^([A-Za-z_]\w*)\.([\w/]+)(?:(\(.*\)(?:\s*->\s*.+)?)|:\s*(.+))$", t)
             if m:
-                q, names, params = m.group(1), m.group(2).split("/"), m.group(3)
+                q, names, sig, const_type = m.group(1), m.group(2).split("/"), m.group(3), m.group(4)
                 if q in MODULES and not (q == "http" and sec == "http" and names[0] == "app"):
                     owner = q
                 elif q in RECEIVERS:
@@ -110,23 +143,16 @@ def main():
                 else:
                     continue
                 for name in names:
-                    full = f"{q}.{name}"
-                    if full in CONSTANTS:
-                        add(owner, name, None, doc)
-                        continue
-                    p = PARAMS.get(full) or params or last_params or "()"
-                    add(owner, name, p, doc)
-                if params:
-                    last_params = params
+                    add(owner, name, sig, doc, const_type)
                 continue
-            m = re.match(r"^([A-Za-z_]\w*)(\(.*\))$", t)
+            m = re.match(r"^([A-Za-z_]\w*)(\(.*\)(?:\s*->\s*.+)?)$", t)
             if m and sec in ("Global functions",):
                 add("global", m.group(1), m.group(2), doc)
 
     for owner, name, sig, doc in EXTRA:
         add(owner, name, sig, doc)
-    for name, doc in SPECIAL:
-        api["globals"].append({"name": name, "kind": "constant", "sigs": [], "doc": doc})
+    for name, typ, doc in SPECIAL:
+        api["globals"].append({"name": name, "kind": "constant", "sigs": [], "type": typ, "doc": doc})
 
     out = os.path.join(ROOT, "editors/vscode/api.json")
     with open(out, "w", encoding="utf-8") as f:
@@ -135,8 +161,7 @@ def main():
 
     # Sublime Text completions (snippets with the required parameters).
     def snippet(name, sig):
-        params = [p.strip() for p in re.split(r",(?![^(]*\))", sig[1:-1]) if p.strip()]
-        req = [p for p in params if not p.endswith("?") and "=" not in p and not p.startswith("...")]
+        req = [p["name"] for p in overload(sig)["params"] if not p["optional"] and not p.get("variadic")]
         return name + "(" + ", ".join(f"${{{i + 1}:{p}}}" for i, p in enumerate(req)) + ")$0"
 
     comps = []
@@ -150,8 +175,12 @@ def main():
                           "details": e["doc"].replace("`", ""), "contents": snippet(e["name"], e["sigs"][0]) if e["sigs"] else e["name"]})
     for ty, items in api["types"].items():
         for e in items:
+            if not e["sigs"]:
+                comps.append({"trigger": e["name"], "annotation": f"{ty} field: {e['type']}", "kind": "variable",
+                              "details": e["doc"].replace("`", ""), "contents": e["name"]})
+                continue
             comps.append({"trigger": e["name"], "annotation": ty + " method", "kind": "function",
-                          "details": e["doc"].replace("`", ""), "contents": snippet(e["name"], e["sigs"][0])})
+                          "details": (e["name"] + e["sigs"][0] + "  " + e["doc"]).replace("`", ""), "contents": snippet(e["name"], e["sigs"][0])})
     for k in KEYWORDS:
         comps.append({"trigger": k, "annotation": "keyword", "kind": "keyword", "contents": k})
     os.makedirs(os.path.join(ROOT, "editors/sublime"), exist_ok=True)

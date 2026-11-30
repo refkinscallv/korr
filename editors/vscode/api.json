@@ -14,6 +14,7 @@
   "match",
   "struct",
   "impl",
+  "enum",
   "try",
   "catch",
   "finally",
@@ -33,125 +34,339 @@
    "name": "print",
    "kind": "function",
    "sigs": [
-    "(...values)"
+    "(...values: any) -> null"
    ],
-   "doc": "Prints values separated by spaces, then a newline."
+   "doc": "Prints values separated by spaces, then a newline.",
+   "overloads": [
+    {
+     "sig": "(...values: any) -> null",
+     "params": [
+      {
+       "name": "values",
+       "type": "any",
+       "optional": false,
+       "variadic": true
+      }
+     ],
+     "returns": "null"
+    }
+   ]
   },
   {
    "name": "input",
    "kind": "function",
    "sigs": [
-    "(prompt?)"
+    "(prompt?: str) -> ?str"
    ],
-   "doc": "Reads one line from stdin (without the newline). Returns `null` at end of input."
-  },
-  {
-   "name": "len",
-   "kind": "function",
-   "sigs": [
-    "(x)"
-   ],
-   "doc": "Length of a str (characters), array, map, range or struct instance."
+   "doc": "Reads one line from stdin (without the newline). Returns `null` at end of input.",
+   "overloads": [
+    {
+     "sig": "(prompt?: str) -> ?str",
+     "params": [
+      {
+       "name": "prompt",
+       "type": "str",
+       "optional": true
+      }
+     ],
+     "returns": "?str"
+    }
+   ]
   },
   {
    "name": "type",
    "kind": "function",
    "sigs": [
-    "(x)"
+    "(x: any) -> str"
    ],
-   "doc": "Type name: `\"int\"`, `\"str\"`, `\"User\"`, ..."
+   "doc": "Type name: `\"int\"`, `\"str\"`, `\"User\"`, ...",
+   "overloads": [
+    {
+     "sig": "(x: any) -> str",
+     "params": [
+      {
+       "name": "x",
+       "type": "any",
+       "optional": false
+      }
+     ],
+     "returns": "str"
+    }
+   ]
   },
   {
    "name": "str",
    "kind": "function",
    "sigs": [
-    "(x)"
+    "(x: any) -> str"
    ],
-   "doc": "Text form of any value."
+   "doc": "Text form of any value.",
+   "overloads": [
+    {
+     "sig": "(x: any) -> str",
+     "params": [
+      {
+       "name": "x",
+       "type": "any",
+       "optional": false
+      }
+     ],
+     "returns": "str"
+    }
+   ]
   },
   {
    "name": "int",
    "kind": "function",
    "sigs": [
-    "(x, default?)"
+    "(x: any, default?: int) -> int"
    ],
-   "doc": "Converts str/float/bool to int. Raises `ValueError`, or returns `default` if given."
+   "doc": "Converts str/float/bool to int. Raises `ValueError`, or returns `default` if given.",
+   "overloads": [
+    {
+     "sig": "(x: any, default?: int) -> int",
+     "params": [
+      {
+       "name": "x",
+       "type": "any",
+       "optional": false
+      },
+      {
+       "name": "default",
+       "type": "int",
+       "optional": true
+      }
+     ],
+     "returns": "int"
+    }
+   ]
   },
   {
    "name": "float",
    "kind": "function",
    "sigs": [
-    "(x, default?)"
+    "(x: any, default?: float) -> float"
    ],
-   "doc": "Converts to float, same rules as `int`."
+   "doc": "Converts to float, same rules as `int`.",
+   "overloads": [
+    {
+     "sig": "(x: any, default?: float) -> float",
+     "params": [
+      {
+       "name": "x",
+       "type": "any",
+       "optional": false
+      },
+      {
+       "name": "default",
+       "type": "float",
+       "optional": true
+      }
+     ],
+     "returns": "float"
+    }
+   ]
   },
   {
    "name": "bool",
    "kind": "function",
    "sigs": [
-    "(x)"
+    "(x: any) -> bool"
    ],
-   "doc": "Truthiness of `x`."
+   "doc": "Truthiness of `x`.",
+   "overloads": [
+    {
+     "sig": "(x: any) -> bool",
+     "params": [
+      {
+       "name": "x",
+       "type": "any",
+       "optional": false
+      }
+     ],
+     "returns": "bool"
+    }
+   ]
   },
   {
    "name": "range",
    "kind": "function",
    "sigs": [
-    "(end)",
-    "(start, end, step?)"
+    "(end: int) -> array",
+    "(start: int, end: int, step?: int) -> array"
    ],
-   "doc": "Array of ints (Python-style, `step` may be negative)."
+   "doc": "Array of ints (Python-style, `step` may be negative).",
+   "overloads": [
+    {
+     "sig": "(end: int) -> array",
+     "params": [
+      {
+       "name": "end",
+       "type": "int",
+       "optional": false
+      }
+     ],
+     "returns": "array"
+    },
+    {
+     "sig": "(start: int, end: int, step?: int) -> array",
+     "params": [
+      {
+       "name": "start",
+       "type": "int",
+       "optional": false
+      },
+      {
+       "name": "end",
+       "type": "int",
+       "optional": false
+      },
+      {
+       "name": "step",
+       "type": "int",
+       "optional": true
+      }
+     ],
+     "returns": "array"
+    }
+   ]
   },
   {
    "name": "error",
    "kind": "function",
    "sigs": [
-    "(message, kind?)"
+    "(message: str, kind?: str) -> error"
    ],
-   "doc": "Creates an error value to `throw`."
+   "doc": "Creates an error value to `throw`.",
+   "overloads": [
+    {
+     "sig": "(message: str, kind?: str) -> error",
+     "params": [
+      {
+       "name": "message",
+       "type": "str",
+       "optional": false
+      },
+      {
+       "name": "kind",
+       "type": "str",
+       "optional": true
+      }
+     ],
+     "returns": "error"
+    }
+   ]
   },
   {
    "name": "assert",
    "kind": "function",
    "sigs": [
-    "(cond, message?)"
+    "(cond: any, message?: str) -> null"
    ],
-   "doc": "Raises `AssertionError` if `cond` is falsy."
+   "doc": "Raises `AssertionError` if `cond` is falsy.",
+   "overloads": [
+    {
+     "sig": "(cond: any, message?: str) -> null",
+     "params": [
+      {
+       "name": "cond",
+       "type": "any",
+       "optional": false
+      },
+      {
+       "name": "message",
+       "type": "str",
+       "optional": true
+      }
+     ],
+     "returns": "null"
+    }
+   ]
   },
   {
    "name": "assert_eq",
    "kind": "function",
    "sigs": [
-    "(a, b, message?)"
+    "(a: any, b: any, message?: str) -> null"
    ],
-   "doc": "Raises `AssertionError` showing both values if `a != b`."
+   "doc": "Raises `AssertionError` showing both values if `a != b`.",
+   "overloads": [
+    {
+     "sig": "(a: any, b: any, message?: str) -> null",
+     "params": [
+      {
+       "name": "a",
+       "type": "any",
+       "optional": false
+      },
+      {
+       "name": "b",
+       "type": "any",
+       "optional": false
+      },
+      {
+       "name": "message",
+       "type": "str",
+       "optional": true
+      }
+     ],
+     "returns": "null"
+    }
+   ]
   },
   {
    "name": "validate",
    "kind": "function",
    "sigs": [
-    "(data, rules)"
+    "(data: ?map, rules: map) -> map"
    ],
-   "doc": "Checks and converts input (`req.form`, `req.json`, ...) against rules such as `\"int min:0 max:150\"`; returns `{ ok, errors, data }`. See [Validation](06-web.md#validation)."
+   "doc": "Checks and converts input (`req.form`, `req.json`, ...) against rules such as `\"int min:0 max:150\"`; returns `{ ok, errors, data }`. See [Validation](06-web.md#validation).",
+   "overloads": [
+    {
+     "sig": "(data: ?map, rules: map) -> map",
+     "params": [
+      {
+       "name": "data",
+       "type": "?map",
+       "optional": false
+      },
+      {
+       "name": "rules",
+       "type": "map",
+       "optional": false
+      }
+     ],
+     "returns": "map"
+    }
+   ]
   },
   {
    "name": "clock",
    "kind": "function",
    "sigs": [
-    "()"
+    "() -> float"
    ],
-   "doc": "Milliseconds since the program started (float)."
+   "doc": "Milliseconds since the program started (float).",
+   "overloads": [
+    {
+     "sig": "() -> float",
+     "params": [],
+     "returns": "float"
+    }
+   ]
   },
   {
    "name": "__dir__",
    "kind": "constant",
    "sigs": [],
+   "type": "str",
    "doc": "Directory of the current source file."
   },
   {
    "name": "__file__",
    "kind": "constant",
    "sigs": [],
+   "type": "str",
    "doc": "Path of the current source file."
   }
  ],
@@ -161,171 +376,447 @@
     "name": "pi",
     "kind": "constant",
     "sigs": [],
-    "doc": "constants"
+    "doc": "constants",
+    "type": "float"
    },
    {
     "name": "e",
     "kind": "constant",
     "sigs": [],
-    "doc": "constants"
+    "doc": "constants",
+    "type": "float"
    },
    {
     "name": "inf",
     "kind": "constant",
     "sigs": [],
-    "doc": "constants"
+    "doc": "constants",
+    "type": "float"
    },
    {
     "name": "abs",
     "kind": "function",
     "sigs": [
-     "(x)"
+     "(x: num) -> num"
     ],
-    "doc": "rounding"
+    "doc": "rounding",
+    "overloads": [
+     {
+      "sig": "(x: num) -> num",
+      "params": [
+       {
+        "name": "x",
+        "type": "num",
+        "optional": false
+       }
+      ],
+      "returns": "num"
+     }
+    ]
    },
    {
     "name": "floor",
     "kind": "function",
     "sigs": [
-     "(x)"
+     "(x: num) -> int"
     ],
-    "doc": "rounding"
+    "doc": "rounding",
+    "overloads": [
+     {
+      "sig": "(x: num) -> int",
+      "params": [
+       {
+        "name": "x",
+        "type": "num",
+        "optional": false
+       }
+      ],
+      "returns": "int"
+     }
+    ]
    },
    {
     "name": "ceil",
     "kind": "function",
     "sigs": [
-     "(x)"
+     "(x: num) -> int"
     ],
-    "doc": "rounding"
+    "doc": "rounding",
+    "overloads": [
+     {
+      "sig": "(x: num) -> int",
+      "params": [
+       {
+        "name": "x",
+        "type": "num",
+        "optional": false
+       }
+      ],
+      "returns": "int"
+     }
+    ]
    },
    {
     "name": "round",
     "kind": "function",
     "sigs": [
-     "(x, digits?)"
+     "(x: num, digits?: int) -> num"
     ],
-    "doc": "rounding"
+    "doc": "rounding",
+    "overloads": [
+     {
+      "sig": "(x: num, digits?: int) -> num",
+      "params": [
+       {
+        "name": "x",
+        "type": "num",
+        "optional": false
+       },
+       {
+        "name": "digits",
+        "type": "int",
+        "optional": true
+       }
+      ],
+      "returns": "num"
+     }
+    ]
    },
    {
     "name": "div",
     "kind": "function",
     "sigs": [
-     "(a, b)"
+     "(a: int, b: int) -> int"
     ],
-    "doc": "floor division of ints (`math.div(-7, 2) == -4`)"
+    "doc": "floor division of ints (`math.div(-7, 2) == -4`)",
+    "overloads": [
+     {
+      "sig": "(a: int, b: int) -> int",
+      "params": [
+       {
+        "name": "a",
+        "type": "int",
+        "optional": false
+       },
+       {
+        "name": "b",
+        "type": "int",
+        "optional": false
+       }
+      ],
+      "returns": "int"
+     }
+    ]
    },
    {
     "name": "sqrt",
     "kind": "function",
     "sigs": [
-     "(x)"
+     "(x: num) -> float"
     ],
-    "doc": "powers and logs"
+    "doc": "powers and logs",
+    "overloads": [
+     {
+      "sig": "(x: num) -> float",
+      "params": [
+       {
+        "name": "x",
+        "type": "num",
+        "optional": false
+       }
+      ],
+      "returns": "float"
+     }
+    ]
    },
    {
     "name": "pow",
     "kind": "function",
     "sigs": [
-     "(x, y)"
+     "(x: num, y: num) -> float"
     ],
-    "doc": "powers and logs"
+    "doc": "powers and logs",
+    "overloads": [
+     {
+      "sig": "(x: num, y: num) -> float",
+      "params": [
+       {
+        "name": "x",
+        "type": "num",
+        "optional": false
+       },
+       {
+        "name": "y",
+        "type": "num",
+        "optional": false
+       }
+      ],
+      "returns": "float"
+     }
+    ]
    },
    {
     "name": "exp",
     "kind": "function",
     "sigs": [
-     "(x)"
+     "(x: num) -> float"
     ],
-    "doc": "powers and logs"
+    "doc": "powers and logs",
+    "overloads": [
+     {
+      "sig": "(x: num) -> float",
+      "params": [
+       {
+        "name": "x",
+        "type": "num",
+        "optional": false
+       }
+      ],
+      "returns": "float"
+     }
+    ]
    },
    {
     "name": "log",
     "kind": "function",
     "sigs": [
-     "(x, base?)"
+     "(x: num, base?: num) -> float"
     ],
-    "doc": "powers and logs"
+    "doc": "powers and logs",
+    "overloads": [
+     {
+      "sig": "(x: num, base?: num) -> float",
+      "params": [
+       {
+        "name": "x",
+        "type": "num",
+        "optional": false
+       },
+       {
+        "name": "base",
+        "type": "num",
+        "optional": true
+       }
+      ],
+      "returns": "float"
+     }
+    ]
    },
    {
     "name": "log10",
     "kind": "function",
     "sigs": [
-     "(x)"
+     "(x: num) -> float"
     ],
-    "doc": "powers and logs"
+    "doc": "powers and logs",
+    "overloads": [
+     {
+      "sig": "(x: num) -> float",
+      "params": [
+       {
+        "name": "x",
+        "type": "num",
+        "optional": false
+       }
+      ],
+      "returns": "float"
+     }
+    ]
    },
    {
     "name": "log2",
     "kind": "function",
     "sigs": [
-     "(x)"
+     "(x: num) -> float"
     ],
-    "doc": "powers and logs"
+    "doc": "powers and logs",
+    "overloads": [
+     {
+      "sig": "(x: num) -> float",
+      "params": [
+       {
+        "name": "x",
+        "type": "num",
+        "optional": false
+       }
+      ],
+      "returns": "float"
+     }
+    ]
    },
    {
     "name": "sin",
     "kind": "function",
     "sigs": [
-     "(x)"
+     "(x: num) -> float"
     ],
-    "doc": "trigonometry (radians)"
+    "doc": "trigonometry (radians)",
+    "overloads": [
+     {
+      "sig": "(x: num) -> float",
+      "params": [
+       {
+        "name": "x",
+        "type": "num",
+        "optional": false
+       }
+      ],
+      "returns": "float"
+     }
+    ]
    },
    {
     "name": "cos",
     "kind": "function",
     "sigs": [
-     "(x)"
+     "(x: num) -> float"
     ],
-    "doc": "trigonometry (radians)"
+    "doc": "trigonometry (radians)",
+    "overloads": [
+     {
+      "sig": "(x: num) -> float",
+      "params": [
+       {
+        "name": "x",
+        "type": "num",
+        "optional": false
+       }
+      ],
+      "returns": "float"
+     }
+    ]
    },
    {
     "name": "tan",
     "kind": "function",
     "sigs": [
-     "(x)"
+     "(x: num) -> float"
     ],
-    "doc": "trigonometry (radians)"
+    "doc": "trigonometry (radians)",
+    "overloads": [
+     {
+      "sig": "(x: num) -> float",
+      "params": [
+       {
+        "name": "x",
+        "type": "num",
+        "optional": false
+       }
+      ],
+      "returns": "float"
+     }
+    ]
    },
    {
     "name": "atan2",
     "kind": "function",
     "sigs": [
-     "(y, x)"
+     "(y: num, x: num) -> float"
     ],
-    "doc": "trigonometry (radians)"
+    "doc": "trigonometry (radians)",
+    "overloads": [
+     {
+      "sig": "(y: num, x: num) -> float",
+      "params": [
+       {
+        "name": "y",
+        "type": "num",
+        "optional": false
+       },
+       {
+        "name": "x",
+        "type": "num",
+        "optional": false
+       }
+      ],
+      "returns": "float"
+     }
+    ]
    },
    {
     "name": "min",
     "kind": "function",
     "sigs": [
-     "(...values)"
+     "(...values: num) -> num"
     ],
-    "doc": "of arguments or of one array"
+    "doc": "of arguments or of one array",
+    "overloads": [
+     {
+      "sig": "(...values: num) -> num",
+      "params": [
+       {
+        "name": "values",
+        "type": "num",
+        "optional": false,
+        "variadic": true
+       }
+      ],
+      "returns": "num"
+     }
+    ]
    },
    {
     "name": "max",
     "kind": "function",
     "sigs": [
-     "(...values)"
+     "(...values: num) -> num"
     ],
-    "doc": "of arguments or of one array"
+    "doc": "of arguments or of one array",
+    "overloads": [
+     {
+      "sig": "(...values: num) -> num",
+      "params": [
+       {
+        "name": "values",
+        "type": "num",
+        "optional": false,
+        "variadic": true
+       }
+      ],
+      "returns": "num"
+     }
+    ]
    },
    {
     "name": "random",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> float"
     ],
-    "doc": "float in `[0, 1)` (not for secrets; use `crypto`)"
+    "doc": "float in `[0, 1)` (not for secrets; use `crypto`)",
+    "overloads": [
+     {
+      "sig": "() -> float",
+      "params": [],
+      "returns": "float"
+     }
+    ]
    },
    {
     "name": "random_int",
     "kind": "function",
     "sigs": [
-     "(lo, hi)"
+     "(lo: int, hi: int) -> int"
     ],
-    "doc": "int in `[lo, hi]`"
+    "doc": "int in `[lo, hi]`",
+    "overloads": [
+     {
+      "sig": "(lo: int, hi: int) -> int",
+      "params": [
+       {
+        "name": "lo",
+        "type": "int",
+        "optional": false
+       },
+       {
+        "name": "hi",
+        "type": "int",
+        "optional": false
+       }
+      ],
+      "returns": "int"
+     }
+    ]
    }
   ],
   "json": [
@@ -333,17 +824,49 @@
     "name": "encode",
     "kind": "function",
     "sigs": [
-     "(value, pretty = false)"
+     "(value: any, pretty: bool = false) -> str"
     ],
-    "doc": "JSON text. Maps, arrays, struct instances, strings, numbers, bools and `null` are supported. `<`, `>` and `&` are escaped so the output is safe inside `<script>`."
+    "doc": "JSON text. Maps, arrays, struct instances, strings, numbers, bools and `null` are supported. `<`, `>` and `&` are escaped so the output is safe inside `<script>`.",
+    "overloads": [
+     {
+      "sig": "(value: any, pretty: bool = false) -> str",
+      "params": [
+       {
+        "name": "value",
+        "type": "any",
+        "optional": false
+       },
+       {
+        "name": "pretty",
+        "type": "bool",
+        "optional": true,
+        "default": "false"
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "decode",
     "kind": "function",
     "sigs": [
-     "(text)"
+     "(text: str) -> any"
     ],
-    "doc": "Korr values. Raises `JSONError` with the position on invalid input. Nesting is limited to 256 levels."
+    "doc": "Korr values. Raises `JSONError` with the position on invalid input. Nesting is limited to 256 levels.",
+    "overloads": [
+     {
+      "sig": "(text: str) -> any",
+      "params": [
+       {
+        "name": "text",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "any"
+     }
+    ]
    }
   ],
   "fs": [
@@ -351,97 +874,273 @@
     "name": "read",
     "kind": "function",
     "sigs": [
-     "(path)"
+     "(path: str) -> str"
     ],
-    "doc": "whole file as a string"
+    "doc": "whole file as a string",
+    "overloads": [
+     {
+      "sig": "(path: str) -> str",
+      "params": [
+       {
+        "name": "path",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "write",
     "kind": "function",
     "sigs": [
-     "(path, text)"
+     "(path: str, text: str) -> null"
     ],
-    "doc": "write / append (creates the file)"
+    "doc": "write / append (creates the file)",
+    "overloads": [
+     {
+      "sig": "(path: str, text: str) -> null",
+      "params": [
+       {
+        "name": "path",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "text",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "append",
     "kind": "function",
     "sigs": [
-     "(path, text)"
+     "(path: str, text: str) -> null"
     ],
-    "doc": "write / append (creates the file)"
+    "doc": "write / append (creates the file)",
+    "overloads": [
+     {
+      "sig": "(path: str, text: str) -> null",
+      "params": [
+       {
+        "name": "path",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "text",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "exists",
     "kind": "function",
     "sigs": [
-     "(path)"
+     "(path: str) -> bool"
     ],
-    "doc": "checks"
+    "doc": "checks",
+    "overloads": [
+     {
+      "sig": "(path: str) -> bool",
+      "params": [
+       {
+        "name": "path",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "bool"
+     }
+    ]
    },
    {
     "name": "is_file",
     "kind": "function",
     "sigs": [
-     "(path)"
+     "(path: str) -> bool"
     ],
-    "doc": "checks"
+    "doc": "checks",
+    "overloads": [
+     {
+      "sig": "(path: str) -> bool",
+      "params": [
+       {
+        "name": "path",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "bool"
+     }
+    ]
    },
    {
     "name": "is_dir",
     "kind": "function",
     "sigs": [
-     "(path)"
+     "(path: str) -> bool"
     ],
-    "doc": "checks"
+    "doc": "checks",
+    "overloads": [
+     {
+      "sig": "(path: str) -> bool",
+      "params": [
+       {
+        "name": "path",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "bool"
+     }
+    ]
    },
    {
     "name": "list",
     "kind": "function",
     "sigs": [
-     "(dir)"
+     "(dir: str) -> array"
     ],
-    "doc": "sorted array of entry names"
+    "doc": "sorted array of entry names",
+    "overloads": [
+     {
+      "sig": "(dir: str) -> array",
+      "params": [
+       {
+        "name": "dir",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "mkdir",
     "kind": "function",
     "sigs": [
-     "(path)"
+     "(path: str) -> null"
     ],
-    "doc": "creates the directory and its parents"
+    "doc": "creates the directory and its parents",
+    "overloads": [
+     {
+      "sig": "(path: str) -> null",
+      "params": [
+       {
+        "name": "path",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "remove",
     "kind": "function",
     "sigs": [
-     "(path)"
+     "(path: str) -> null"
     ],
-    "doc": "removes a file or an empty directory"
+    "doc": "removes a file or an empty directory",
+    "overloads": [
+     {
+      "sig": "(path: str) -> null",
+      "params": [
+       {
+        "name": "path",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "copy",
     "kind": "function",
     "sigs": [
-     "(from, to)"
+     "(from: str, to: str) -> null"
     ],
-    "doc": "copy / move"
+    "doc": "copy / move",
+    "overloads": [
+     {
+      "sig": "(from: str, to: str) -> null",
+      "params": [
+       {
+        "name": "from",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "to",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "rename",
     "kind": "function",
     "sigs": [
-     "(from, to)"
+     "(from: str, to: str) -> null"
     ],
-    "doc": "copy / move"
+    "doc": "copy / move",
+    "overloads": [
+     {
+      "sig": "(from: str, to: str) -> null",
+      "params": [
+       {
+        "name": "from",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "to",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "size",
     "kind": "function",
     "sigs": [
-     "(path)"
+     "(path: str) -> int"
     ],
-    "doc": "size in bytes"
+    "doc": "size in bytes",
+    "overloads": [
+     {
+      "sig": "(path: str) -> int",
+      "params": [
+       {
+        "name": "path",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "int"
+     }
+    ]
    }
   ],
   "os": [
@@ -449,63 +1148,150 @@
     "name": "args",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> array"
     ],
-    "doc": "command-line arguments after the script name"
+    "doc": "command-line arguments after the script name",
+    "overloads": [
+     {
+      "sig": "() -> array",
+      "params": [],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "env",
     "kind": "function",
     "sigs": [
-     "(name, default?)"
+     "(name: str, default?: str) -> ?str"
     ],
-    "doc": "environment variable or default/`null`"
+    "doc": "environment variable or default/`null`",
+    "overloads": [
+     {
+      "sig": "(name: str, default?: str) -> ?str",
+      "params": [
+       {
+        "name": "name",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "default",
+        "type": "str",
+        "optional": true
+       }
+      ],
+      "returns": "?str"
+     }
+    ]
    },
    {
     "name": "cwd",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> str"
     ],
-    "doc": "current directory"
+    "doc": "current directory",
+    "overloads": [
+     {
+      "sig": "() -> str",
+      "params": [],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "platform",
     "kind": "constant",
     "sigs": [],
-    "doc": "`\"linux\"`, `\"macos\"`, `\"windows\"`, ..."
+    "doc": "`\"linux\"`, `\"macos\"`, `\"windows\"`, ...",
+    "type": "str"
    },
    {
     "name": "is_main",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> bool"
     ],
-    "doc": "`true` when the current file is the program entry point"
+    "doc": "`true` when the current file is the program entry point",
+    "overloads": [
+     {
+      "sig": "() -> bool",
+      "params": [],
+      "returns": "bool"
+     }
+    ]
    },
    {
     "name": "exit",
     "kind": "function",
     "sigs": [
-     "(code = 0)"
+     "(code: int = 0) -> null"
     ],
-    "doc": "stop the program with an exit code"
+    "doc": "stop the program with an exit code",
+    "overloads": [
+     {
+      "sig": "(code: int = 0) -> null",
+      "params": [
+       {
+        "name": "code",
+        "type": "int",
+        "optional": true,
+        "default": "0"
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "load_env",
     "kind": "function",
     "sigs": [
-     "(path = \".env\")"
+     "(path: str = \".env\") -> map"
     ],
-    "doc": "reads `KEY=VALUE` lines (comments, `export`, `\"...\"` and `'...'` quoting) and returns them as a map; `os.env()` then sees them. Real environment variables always win."
+    "doc": "reads `KEY=VALUE` lines (comments, `export`, `\"...\"` and `'...'` quoting) and returns them as a map; `os.env()` then sees them. Real environment variables always win.",
+    "overloads": [
+     {
+      "sig": "(path: str = \".env\") -> map",
+      "params": [
+       {
+        "name": "path",
+        "type": "str",
+        "optional": true,
+        "default": "\".env\""
+       }
+      ],
+      "returns": "map"
+     }
+    ]
    },
    {
     "name": "exec",
     "kind": "function",
     "sigs": [
-     "(program, args = [])"
+     "(program: str, args: array = []) -> map"
     ],
-    "doc": "runs a program **without a shell** and returns `{ code, ok, stdout, stderr }`"
+    "doc": "runs a program **without a shell** and returns `{ code, ok, stdout, stderr }`",
+    "overloads": [
+     {
+      "sig": "(program: str, args: array = []) -> map",
+      "params": [
+       {
+        "name": "program",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "args",
+        "type": "array",
+        "optional": true,
+        "default": "[]"
+       }
+      ],
+      "returns": "map"
+     }
+    ]
    }
   ],
   "time": [
@@ -513,57 +1299,147 @@
     "name": "now",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> int"
     ],
-    "doc": "Unix time in milliseconds (int)"
+    "doc": "Unix time in milliseconds (int)",
+    "overloads": [
+     {
+      "sig": "() -> int",
+      "params": [],
+      "returns": "int"
+     }
+    ]
    },
    {
     "name": "unix",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> int"
     ],
-    "doc": "Unix time in seconds (int)"
+    "doc": "Unix time in seconds (int)",
+    "overloads": [
+     {
+      "sig": "() -> int",
+      "params": [],
+      "returns": "int"
+     }
+    ]
    },
    {
     "name": "sleep",
     "kind": "function",
     "sigs": [
-     "(ms)"
+     "(ms: int) -> null"
     ],
-    "doc": "pause"
+    "doc": "pause",
+    "overloads": [
+     {
+      "sig": "(ms: int) -> null",
+      "params": [
+       {
+        "name": "ms",
+        "type": "int",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "date",
     "kind": "function",
     "sigs": [
-     "(ms?)"
+     "(ms?: int) -> map"
     ],
-    "doc": "`{ year, month, day, hour, minute, second, weekday }` in UTC (weekday 0 = Sunday)"
+    "doc": "`{ year, month, day, hour, minute, second, weekday }` in UTC (weekday 0 = Sunday)",
+    "overloads": [
+     {
+      "sig": "(ms?: int) -> map",
+      "params": [
+       {
+        "name": "ms",
+        "type": "int",
+        "optional": true
+       }
+      ],
+      "returns": "map"
+     }
+    ]
    },
    {
     "name": "iso",
     "kind": "function",
     "sigs": [
-     "(ms?)"
+     "(ms?: int) -> str"
     ],
-    "doc": "ISO-8601 UTC string, e.g. `\"2026-11-28T12:00:00Z\"`"
+    "doc": "ISO-8601 UTC string, e.g. `\"2026-11-28T12:00:00Z\"`",
+    "overloads": [
+     {
+      "sig": "(ms?: int) -> str",
+      "params": [
+       {
+        "name": "ms",
+        "type": "int",
+        "optional": true
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "format",
     "kind": "function",
     "sigs": [
-     "(fmt, ms?, utc_offset_minutes = 0)"
+     "(fmt: str, ms?: int, utc_offset_minutes: int = 0) -> str"
     ],
-    "doc": "strftime-style text: `time.format(\"%d %B %Y %H:%M\", t, 420)` gives `\"28 November 2026 14:30\"`"
+    "doc": "strftime-style text: `time.format(\"%d %B %Y %H:%M\", t, 420)` gives `\"28 November 2026 14:30\"`",
+    "overloads": [
+     {
+      "sig": "(fmt: str, ms?: int, utc_offset_minutes: int = 0) -> str",
+      "params": [
+       {
+        "name": "fmt",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "ms",
+        "type": "int",
+        "optional": true
+       },
+       {
+        "name": "utc_offset_minutes",
+        "type": "int",
+        "optional": true,
+        "default": "0"
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "parse",
     "kind": "function",
     "sigs": [
-     "(text)"
+     "(text: str) -> int"
     ],
-    "doc": "milliseconds from ISO-8601: `\"2026-11-28\"`, `\"2026-11-28 14:30:00\"`, `\"2026-11-28T14:30:00.250+07:00\"` (no offset = UTC); `ValueError` if invalid"
+    "doc": "milliseconds from ISO-8601: `\"2026-11-28\"`, `\"2026-11-28 14:30:00\"`, `\"2026-11-28T14:30:00.250+07:00\"` (no offset = UTC); `ValueError` if invalid",
+    "overloads": [
+     {
+      "sig": "(text: str) -> int",
+      "params": [
+       {
+        "name": "text",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "int"
+     }
+    ]
    }
   ],
   "encoding": [
@@ -571,41 +1447,106 @@
     "name": "base64_encode",
     "kind": "function",
     "sigs": [
-     "(s)"
+     "(s: str) -> str"
     ],
-    "doc": "Base64-encodes a string."
+    "doc": "Base64-encodes a string.",
+    "overloads": [
+     {
+      "sig": "(s: str) -> str",
+      "params": [
+       {
+        "name": "s",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "base64_decode",
     "kind": "function",
     "sigs": [
-     "(s)"
+     "(s: str) -> str"
     ],
-    "doc": "Decodes Base64 text."
+    "doc": "Decodes Base64 text.",
+    "overloads": [
+     {
+      "sig": "(s: str) -> str",
+      "params": [
+       {
+        "name": "s",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "url_encode",
     "kind": "function",
     "sigs": [
-     "(s)"
+     "(s: str) -> str"
     ],
-    "doc": "Percent-encodes text for URLs."
+    "doc": "Percent-encodes text for URLs.",
+    "overloads": [
+     {
+      "sig": "(s: str) -> str",
+      "params": [
+       {
+        "name": "s",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "url_decode",
     "kind": "function",
     "sigs": [
-     "(s)"
+     "(s: str) -> str"
     ],
-    "doc": "Decodes URL-encoded text (`+` becomes a space)."
+    "doc": "Decodes URL-encoded text (`+` becomes a space).",
+    "overloads": [
+     {
+      "sig": "(s: str) -> str",
+      "params": [
+       {
+        "name": "s",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "hex_encode",
     "kind": "function",
     "sigs": [
-     "(s)"
+     "(s: str) -> str"
     ],
-    "doc": "Hex form of the string's bytes."
+    "doc": "Hex form of the string's bytes.",
+    "overloads": [
+     {
+      "sig": "(s: str) -> str",
+      "params": [
+       {
+        "name": "s",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    }
   ],
   "crypto": [
@@ -613,57 +1554,164 @@
     "name": "sha256",
     "kind": "function",
     "sigs": [
-     "(text)"
+     "(text: str) -> str"
     ],
-    "doc": "hex digest"
+    "doc": "hex digest",
+    "overloads": [
+     {
+      "sig": "(text: str) -> str",
+      "params": [
+       {
+        "name": "text",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "hmac_sha256",
     "kind": "function",
     "sigs": [
-     "(key, message)"
+     "(key: str, message: str) -> str"
     ],
-    "doc": "hex HMAC (for signing tokens/cookies)"
+    "doc": "hex HMAC (for signing tokens/cookies)",
+    "overloads": [
+     {
+      "sig": "(key: str, message: str) -> str",
+      "params": [
+       {
+        "name": "key",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "message",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "token",
     "kind": "function",
     "sigs": [
-     "(bytes = 32)"
+     "(bytes: int = 32) -> str"
     ],
-    "doc": "random hex string (session IDs, CSRF tokens, API keys)"
+    "doc": "random hex string (session IDs, CSRF tokens, API keys)",
+    "overloads": [
+     {
+      "sig": "(bytes: int = 32) -> str",
+      "params": [
+       {
+        "name": "bytes",
+        "type": "int",
+        "optional": true,
+        "default": "32"
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "uuid",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> str"
     ],
-    "doc": "random UUID v4"
+    "doc": "random UUID v4",
+    "overloads": [
+     {
+      "sig": "() -> str",
+      "params": [],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "equal",
     "kind": "function",
     "sigs": [
-     "(a, b)"
+     "(a: str, b: str) -> bool"
     ],
-    "doc": "constant-time string comparison (use it for secrets)"
+    "doc": "constant-time string comparison (use it for secrets)",
+    "overloads": [
+     {
+      "sig": "(a: str, b: str) -> bool",
+      "params": [
+       {
+        "name": "a",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "b",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "bool"
+     }
+    ]
    },
    {
     "name": "hash_password",
     "kind": "function",
     "sigs": [
-     "(password, iterations = 600000)"
+     "(password: str, iterations: int = 600000) -> str"
     ],
-    "doc": "PBKDF2-HMAC-SHA256 with a random salt, returns `\"pbkdf2_sha256$iterations$salt$hash\"`"
+    "doc": "PBKDF2-HMAC-SHA256 with a random salt, returns `\"pbkdf2_sha256$iterations$salt$hash\"`",
+    "overloads": [
+     {
+      "sig": "(password: str, iterations: int = 600000) -> str",
+      "params": [
+       {
+        "name": "password",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "iterations",
+        "type": "int",
+        "optional": true,
+        "default": "600000"
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "verify_password",
     "kind": "function",
     "sigs": [
-     "(password, stored)"
+     "(password: str, stored: str) -> bool"
     ],
-    "doc": "`true` if the password matches the stored hash"
+    "doc": "`true` if the password matches the stored hash",
+    "overloads": [
+     {
+      "sig": "(password: str, stored: str) -> bool",
+      "params": [
+       {
+        "name": "password",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "stored",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "bool"
+     }
+    ]
    }
   ],
   "html": [
@@ -671,17 +1719,43 @@
     "name": "escape",
     "kind": "function",
     "sigs": [
-     "(text)"
+     "(text: str) -> str"
     ],
-    "doc": "escapes `& < > \" '`"
+    "doc": "escapes `& < > \" '`",
+    "overloads": [
+     {
+      "sig": "(text: str) -> str",
+      "params": [
+       {
+        "name": "text",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "raw",
     "kind": "function",
     "sigs": [
-     "(text)"
+     "(text: str) -> html"
     ],
-    "doc": "marks text as trusted HTML so `html\"...\"` templates do not escape it"
+    "doc": "marks text as trusted HTML so `html\"...\"` templates do not escape it",
+    "overloads": [
+     {
+      "sig": "(text: str) -> html",
+      "params": [
+       {
+        "name": "text",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "html"
+     }
+    ]
    }
   ],
   "http": [
@@ -689,97 +1763,348 @@
     "name": "json",
     "kind": "function",
     "sigs": [
-     "(data, status = 200, headers?)"
+     "(data: any, status: int = 200, headers?: map) -> response"
     ],
-    "doc": "JSON response"
+    "doc": "JSON response",
+    "overloads": [
+     {
+      "sig": "(data: any, status: int = 200, headers?: map) -> response",
+      "params": [
+       {
+        "name": "data",
+        "type": "any",
+        "optional": false
+       },
+       {
+        "name": "status",
+        "type": "int",
+        "optional": true,
+        "default": "200"
+       },
+       {
+        "name": "headers",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "response"
+     }
+    ]
    },
    {
     "name": "html",
     "kind": "function",
     "sigs": [
-     "(body, status = 200, headers?)"
+     "(body: str, status: int = 200, headers?: map) -> response"
     ],
-    "doc": "HTML response"
+    "doc": "HTML response",
+    "overloads": [
+     {
+      "sig": "(body: str, status: int = 200, headers?: map) -> response",
+      "params": [
+       {
+        "name": "body",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "status",
+        "type": "int",
+        "optional": true,
+        "default": "200"
+       },
+       {
+        "name": "headers",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "response"
+     }
+    ]
    },
    {
     "name": "text",
     "kind": "function",
     "sigs": [
-     "(body, status = 200, headers?)"
+     "(body: str, status: int = 200, headers?: map) -> response"
     ],
-    "doc": "plain-text response"
+    "doc": "plain-text response",
+    "overloads": [
+     {
+      "sig": "(body: str, status: int = 200, headers?: map) -> response",
+      "params": [
+       {
+        "name": "body",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "status",
+        "type": "int",
+        "optional": true,
+        "default": "200"
+       },
+       {
+        "name": "headers",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "response"
+     }
+    ]
    },
    {
     "name": "redirect",
     "kind": "function",
     "sigs": [
-     "(url, status = 302)"
+     "(url: str, status: int = 302) -> response"
     ],
-    "doc": "redirect"
+    "doc": "redirect",
+    "overloads": [
+     {
+      "sig": "(url: str, status: int = 302) -> response",
+      "params": [
+       {
+        "name": "url",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "status",
+        "type": "int",
+        "optional": true,
+        "default": "302"
+       }
+      ],
+      "returns": "response"
+     }
+    ]
    },
    {
     "name": "response",
     "kind": "function",
     "sigs": [
-     "(body, status = 200, headers?)"
+     "(body: any, status: int = 200, headers?: map) -> response"
     ],
-    "doc": "custom response"
+    "doc": "custom response",
+    "overloads": [
+     {
+      "sig": "(body: any, status: int = 200, headers?: map) -> response",
+      "params": [
+       {
+        "name": "body",
+        "type": "any",
+        "optional": false
+       },
+       {
+        "name": "status",
+        "type": "int",
+        "optional": true,
+        "default": "200"
+       },
+       {
+        "name": "headers",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "response"
+     }
+    ]
    },
    {
     "name": "cookie",
     "kind": "function",
     "sigs": [
-     "(name, value, options?)"
+     "(name: str, value: str, options?: map) -> str"
     ],
-    "doc": "`Set-Cookie` value; options `path`, `max_age`, `http_only` (default `true`), `secure`, `same_site` (default `\"Lax\"`)"
+    "doc": "`Set-Cookie` value; options `path`, `max_age`, `http_only` (default `true`), `secure`, `same_site` (default `\"Lax\"`)",
+    "overloads": [
+     {
+      "sig": "(name: str, value: str, options?: map) -> str",
+      "params": [
+       {
+        "name": "name",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "value",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "options",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "get",
     "kind": "function",
     "sigs": [
-     "(url, options?)"
+     "(url: str, options?: map) -> map"
     ],
-    "doc": "`GET` request"
+    "doc": "`GET` request",
+    "overloads": [
+     {
+      "sig": "(url: str, options?: map) -> map",
+      "params": [
+       {
+        "name": "url",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "options",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "map"
+     }
+    ]
    },
    {
     "name": "post",
     "kind": "function",
     "sigs": [
-     "(url, options?)"
+     "(url: str, options?: map) -> map"
     ],
-    "doc": "other methods"
+    "doc": "other methods",
+    "overloads": [
+     {
+      "sig": "(url: str, options?: map) -> map",
+      "params": [
+       {
+        "name": "url",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "options",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "map"
+     }
+    ]
    },
    {
     "name": "put",
     "kind": "function",
     "sigs": [
-     "(url, options?)"
+     "(url: str, options?: map) -> map"
     ],
-    "doc": "other methods"
+    "doc": "other methods",
+    "overloads": [
+     {
+      "sig": "(url: str, options?: map) -> map",
+      "params": [
+       {
+        "name": "url",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "options",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "map"
+     }
+    ]
    },
    {
     "name": "patch",
     "kind": "function",
     "sigs": [
-     "(url, options?)"
+     "(url: str, options?: map) -> map"
     ],
-    "doc": "other methods"
+    "doc": "other methods",
+    "overloads": [
+     {
+      "sig": "(url: str, options?: map) -> map",
+      "params": [
+       {
+        "name": "url",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "options",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "map"
+     }
+    ]
    },
    {
     "name": "delete",
     "kind": "function",
     "sigs": [
-     "(url, options?)"
+     "(url: str, options?: map) -> map"
     ],
-    "doc": "other methods"
+    "doc": "other methods",
+    "overloads": [
+     {
+      "sig": "(url: str, options?: map) -> map",
+      "params": [
+       {
+        "name": "url",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "options",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "map"
+     }
+    ]
    },
    {
     "name": "fetch",
     "kind": "function",
     "sigs": [
-     "(method, url, options?)"
+     "(method: str, url: str, options?: map) -> map"
     ],
-    "doc": "any method"
+    "doc": "any method",
+    "overloads": [
+     {
+      "sig": "(method: str, url: str, options?: map) -> map",
+      "params": [
+       {
+        "name": "method",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "url",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "options",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "map"
+     }
+    ]
    }
   ],
   "db": [
@@ -787,15 +2112,29 @@
     "name": "open",
     "kind": "function",
     "sigs": [
-     "(url)"
+     "(url: str) -> connection"
     ],
-    "doc": "a connection: `sqlite:app.db`, `sqlite::memory:`, `postgres://...`, `mysql://...`"
+    "doc": "a connection: `sqlite:app.db`, `sqlite::memory:`, `postgres://...`, `mysql://...`",
+    "overloads": [
+     {
+      "sig": "(url: str) -> connection",
+      "params": [
+       {
+        "name": "url",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "connection"
+     }
+    ]
    },
    {
     "name": "drivers",
     "kind": "constant",
     "sigs": [],
-    "doc": "drivers compiled into this Korr"
+    "doc": "drivers compiled into this Korr",
+    "type": "array"
    }
   ],
   "log": [
@@ -803,57 +2142,168 @@
     "name": "debug",
     "kind": "function",
     "sigs": [
-     "(msg, fields?)"
+     "(msg: str, fields?: map) -> null"
     ],
-    "doc": "write a line if the level is enabled"
+    "doc": "write a line if the level is enabled",
+    "overloads": [
+     {
+      "sig": "(msg: str, fields?: map) -> null",
+      "params": [
+       {
+        "name": "msg",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "fields",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "info",
     "kind": "function",
     "sigs": [
-     "(msg, fields?)"
+     "(msg: str, fields?: map) -> null"
     ],
-    "doc": "write a line if the level is enabled"
+    "doc": "write a line if the level is enabled",
+    "overloads": [
+     {
+      "sig": "(msg: str, fields?: map) -> null",
+      "params": [
+       {
+        "name": "msg",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "fields",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "warn",
     "kind": "function",
     "sigs": [
-     "(msg, fields?)"
+     "(msg: str, fields?: map) -> null"
     ],
-    "doc": "write a line if the level is enabled"
+    "doc": "write a line if the level is enabled",
+    "overloads": [
+     {
+      "sig": "(msg: str, fields?: map) -> null",
+      "params": [
+       {
+        "name": "msg",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "fields",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "error",
     "kind": "function",
     "sigs": [
-     "(msg, fields?)"
+     "(msg: str, fields?: map) -> null"
     ],
-    "doc": "write a line if the level is enabled"
+    "doc": "write a line if the level is enabled",
+    "overloads": [
+     {
+      "sig": "(msg: str, fields?: map) -> null",
+      "params": [
+       {
+        "name": "msg",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "fields",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "level",
     "kind": "function",
     "sigs": [
-     "(name?)"
+     "(name?: str) -> str"
     ],
-    "doc": "get or set the minimum level: `debug`, `info` (default), `warn`, `error`, `off`"
+    "doc": "get or set the minimum level: `debug`, `info` (default), `warn`, `error`, `off`",
+    "overloads": [
+     {
+      "sig": "(name?: str) -> str",
+      "params": [
+       {
+        "name": "name",
+        "type": "str",
+        "optional": true
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "format",
     "kind": "function",
     "sigs": [
-     "(\"text\" | \"json\")"
+     "(name: str) -> null"
     ],
-    "doc": "output format"
+    "doc": "output format: `\"text\"` (default) or `\"json\"`",
+    "overloads": [
+     {
+      "sig": "(name: str) -> null",
+      "params": [
+       {
+        "name": "name",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "output",
     "kind": "function",
     "sigs": [
-     "(target)"
+     "(target: str) -> null"
     ],
-    "doc": "`\"stderr\"`, `\"stdout\"` or a file path (appended, folders created)"
+    "doc": "`\"stderr\"`, `\"stdout\"` or a file path (appended, folders created)",
+    "overloads": [
+     {
+      "sig": "(target: str) -> null",
+      "params": [
+       {
+        "name": "target",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    }
   ],
   "re": [
@@ -861,65 +2311,178 @@
     "name": "test",
     "kind": "function",
     "sigs": [
-     "(pattern, text)"
+     "(pattern: str, text: str) -> bool"
     ],
-    "doc": "`bool`"
+    "doc": "`bool`",
+    "overloads": [
+     {
+      "sig": "(pattern: str, text: str) -> bool",
+      "params": [
+       {
+        "name": "pattern",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "text",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "bool"
+     }
+    ]
    },
    {
     "name": "find",
     "kind": "function",
     "sigs": [
-     "(pattern, text)"
+     "(pattern: str, text: str) -> ?str"
     ],
-    "doc": "first match text or `null`"
+    "doc": "first match text or `null`",
+    "overloads": [
+     {
+      "sig": "(pattern: str, text: str) -> ?str",
+      "params": [
+       {
+        "name": "pattern",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "text",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "?str"
+     }
+    ]
    },
    {
     "name": "find_all",
     "kind": "function",
     "sigs": [
-     "(pattern, text)"
+     "(pattern: str, text: str) -> array"
     ],
-    "doc": "array of match texts"
+    "doc": "array of match texts",
+    "overloads": [
+     {
+      "sig": "(pattern: str, text: str) -> array",
+      "params": [
+       {
+        "name": "pattern",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "text",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "match",
     "kind": "function",
     "sigs": [
-     "(pattern, text)"
+     "(pattern: str, text: str) -> ?map"
     ],
-    "doc": "`{ text, start, end, groups, named }` or `null`"
+    "doc": "`{ text, start, end, groups, named }` or `null`",
+    "overloads": [
+     {
+      "sig": "(pattern: str, text: str) -> ?map",
+      "params": [
+       {
+        "name": "pattern",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "text",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "?map"
+     }
+    ]
    },
    {
     "name": "match_all",
     "kind": "function",
     "sigs": [
-     "(pattern, text)"
+     "(pattern: str, text: str) -> array"
     ],
-    "doc": "array of matches"
-   },
-   {
-    "name": "replace",
-    "kind": "function",
-    "sigs": [
-     "(pattern, text, replacement)"
-    ],
-    "doc": "replacement is a string (`$1`, `${name}`) or `fn(match) => str`"
+    "doc": "array of matches",
+    "overloads": [
+     {
+      "sig": "(pattern: str, text: str) -> array",
+      "params": [
+       {
+        "name": "pattern",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "text",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "split",
     "kind": "function",
     "sigs": [
-     "(pattern, text)"
+     "(pattern: str, text: str) -> array"
     ],
-    "doc": "array of parts"
+    "doc": "array of parts",
+    "overloads": [
+     {
+      "sig": "(pattern: str, text: str) -> array",
+      "params": [
+       {
+        "name": "pattern",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "text",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "escape",
     "kind": "function",
     "sigs": [
-     "(text)"
+     "(text: str) -> str"
     ],
-    "doc": "pattern that matches `text` literally"
+    "doc": "pattern that matches `text` literally",
+    "overloads": [
+     {
+      "sig": "(text: str) -> str",
+      "params": [
+       {
+        "name": "text",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    }
   ],
   "path": [
@@ -927,71 +2490,177 @@
     "name": "join",
     "kind": "function",
     "sigs": [
-     "(...parts)"
+     "(...parts: str) -> str"
     ],
-    "doc": "`path.join(\"a\", \"b/../c\", \"d.txt\")` gives `\"a/c/d.txt\"`"
+    "doc": "`path.join(\"a\", \"b/../c\", \"d.txt\")` gives `\"a/c/d.txt\"`",
+    "overloads": [
+     {
+      "sig": "(...parts: str) -> str",
+      "params": [
+       {
+        "name": "parts",
+        "type": "str",
+        "optional": false,
+        "variadic": true
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "normalize",
     "kind": "function",
     "sigs": [
-     "(p)"
+     "(p: str) -> str"
     ],
-    "doc": "removes `.` and `..`"
+    "doc": "removes `.` and `..`",
+    "overloads": [
+     {
+      "sig": "(p: str) -> str",
+      "params": [
+       {
+        "name": "p",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "abs",
     "kind": "function",
     "sigs": [
-     "(p)"
+     "(p: str) -> str"
     ],
-    "doc": "absolute, normalised path"
+    "doc": "absolute, normalised path",
+    "overloads": [
+     {
+      "sig": "(p: str) -> str",
+      "params": [
+       {
+        "name": "p",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "is_abs",
     "kind": "function",
     "sigs": [
-     "(p)"
+     "(p: str) -> bool"
     ],
-    "doc": "`bool`"
+    "doc": "`bool`",
+    "overloads": [
+     {
+      "sig": "(p: str) -> bool",
+      "params": [
+       {
+        "name": "p",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "bool"
+     }
+    ]
    },
    {
     "name": "basename",
     "kind": "function",
     "sigs": [
-     "(p)"
+     "(p: str) -> str"
     ],
-    "doc": "`\"file.txt\"` / `\"a/b\"`"
+    "doc": "`\"file.txt\"` / `\"a/b\"`",
+    "overloads": [
+     {
+      "sig": "(p: str) -> str",
+      "params": [
+       {
+        "name": "p",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "dirname",
     "kind": "function",
     "sigs": [
-     "(p)"
+     "(p: str) -> str"
     ],
-    "doc": "`\"file.txt\"` / `\"a/b\"`"
+    "doc": "`\"file.txt\"` / `\"a/b\"`",
+    "overloads": [
+     {
+      "sig": "(p: str) -> str",
+      "params": [
+       {
+        "name": "p",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "ext",
     "kind": "function",
     "sigs": [
-     "(p)"
+     "(p: str) -> str"
     ],
-    "doc": "`\".txt\"` / `\"file\"`"
+    "doc": "`\".txt\"` / `\"file\"`",
+    "overloads": [
+     {
+      "sig": "(p: str) -> str",
+      "params": [
+       {
+        "name": "p",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "stem",
     "kind": "function",
     "sigs": [
-     "(p)"
+     "(p: str) -> str"
     ],
-    "doc": "`\".txt\"` / `\"file\"`"
+    "doc": "`\".txt\"` / `\"file\"`",
+    "overloads": [
+     {
+      "sig": "(p: str) -> str",
+      "params": [
+       {
+        "name": "p",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "sep",
     "kind": "constant",
     "sigs": [],
-    "doc": "`\"/\"` (or `\"\\\\\"` on Windows)"
+    "doc": "`\"/\"` (or `\"\\\\\"` on Windows)",
+    "type": "str"
    }
   ],
   "csv": [
@@ -999,17 +2668,53 @@
     "name": "parse",
     "kind": "function",
     "sigs": [
-     "(text, options?)"
+     "(text: str, options?: map) -> array"
     ],
-    "doc": "array of arrays; with `{ header: true }` an array of maps. Handles quoted fields, `\"\"` escapes and newlines inside quotes."
+    "doc": "array of arrays; with `{ header: true }` an array of maps. Handles quoted fields, `\"\"` escapes and newlines inside quotes.",
+    "overloads": [
+     {
+      "sig": "(text: str, options?: map) -> array",
+      "params": [
+       {
+        "name": "text",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "options",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "encode",
     "kind": "function",
     "sigs": [
-     "(rows, options?)"
+     "(rows: array, options?: map) -> str"
     ],
-    "doc": "text from arrays or maps (maps write a header row)"
+    "doc": "text from arrays or maps (maps write a header row)",
+    "overloads": [
+     {
+      "sig": "(rows: array, options?: map) -> str",
+      "params": [
+       {
+        "name": "rows",
+        "type": "array",
+        "optional": false
+       },
+       {
+        "name": "options",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    }
   ]
  },
@@ -1019,177 +2724,422 @@
     "name": "len",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> int"
     ],
-    "doc": "number of characters"
+    "doc": "number of characters",
+    "overloads": [
+     {
+      "sig": "() -> int",
+      "params": [],
+      "returns": "int"
+     }
+    ]
    },
    {
     "name": "upper",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> str"
     ],
-    "doc": "case changes"
+    "doc": "case changes",
+    "overloads": [
+     {
+      "sig": "() -> str",
+      "params": [],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "lower",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> str"
     ],
-    "doc": "case changes"
+    "doc": "case changes",
+    "overloads": [
+     {
+      "sig": "() -> str",
+      "params": [],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "capitalize",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> str"
     ],
-    "doc": "case changes"
+    "doc": "case changes",
+    "overloads": [
+     {
+      "sig": "() -> str",
+      "params": [],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "trim",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> str"
     ],
-    "doc": "remove whitespace"
+    "doc": "remove whitespace",
+    "overloads": [
+     {
+      "sig": "() -> str",
+      "params": [],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "trim_start",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> str"
     ],
-    "doc": "remove whitespace"
+    "doc": "remove whitespace",
+    "overloads": [
+     {
+      "sig": "() -> str",
+      "params": [],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "trim_end",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> str"
     ],
-    "doc": "remove whitespace"
+    "doc": "remove whitespace",
+    "overloads": [
+     {
+      "sig": "() -> str",
+      "params": [],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "split",
     "kind": "function",
     "sigs": [
-     "(sep?, limit?)"
+     "(sep?: str, limit?: int) -> array"
     ],
-    "doc": "array of parts; no `sep` splits on whitespace; `\"\"` splits into characters"
+    "doc": "array of parts; no `sep` splits on whitespace; `\"\"` splits into characters",
+    "overloads": [
+     {
+      "sig": "(sep?: str, limit?: int) -> array",
+      "params": [
+       {
+        "name": "sep",
+        "type": "str",
+        "optional": true
+       },
+       {
+        "name": "limit",
+        "type": "int",
+        "optional": true
+       }
+      ],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "lines",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> array"
     ],
-    "doc": "array of lines"
+    "doc": "array of lines",
+    "overloads": [
+     {
+      "sig": "() -> array",
+      "params": [],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "chars",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> array"
     ],
-    "doc": "array of characters"
+    "doc": "array of characters",
+    "overloads": [
+     {
+      "sig": "() -> array",
+      "params": [],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "contains",
     "kind": "function",
     "sigs": [
-     "(sub)"
+     "(sub: str) -> bool"
     ],
-    "doc": "bool"
+    "doc": "bool",
+    "overloads": [
+     {
+      "sig": "(sub: str) -> bool",
+      "params": [
+       {
+        "name": "sub",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "bool"
+     }
+    ]
    },
    {
     "name": "starts_with",
     "kind": "function",
     "sigs": [
-     "(p)"
+     "(p: str) -> bool"
     ],
-    "doc": "bool"
+    "doc": "bool",
+    "overloads": [
+     {
+      "sig": "(p: str) -> bool",
+      "params": [
+       {
+        "name": "p",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "bool"
+     }
+    ]
    },
    {
     "name": "ends_with",
     "kind": "function",
     "sigs": [
-     "(p)"
+     "(p: str) -> bool"
     ],
-    "doc": "bool"
+    "doc": "bool",
+    "overloads": [
+     {
+      "sig": "(p: str) -> bool",
+      "params": [
+       {
+        "name": "p",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "bool"
+     }
+    ]
    },
    {
     "name": "index_of",
     "kind": "function",
     "sigs": [
-     "(sub)"
+     "(sub: str) -> int"
     ],
-    "doc": "character index or `-1`"
+    "doc": "character index or `-1`",
+    "overloads": [
+     {
+      "sig": "(sub: str) -> int",
+      "params": [
+       {
+        "name": "sub",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "int"
+     }
+    ]
    },
    {
     "name": "count",
     "kind": "function",
     "sigs": [
-     "(sub)"
+     "(sub: str) -> int"
     ],
-    "doc": "non-overlapping occurrences"
+    "doc": "non-overlapping occurrences",
+    "overloads": [
+     {
+      "sig": "(sub: str) -> int",
+      "params": [
+       {
+        "name": "sub",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "int"
+     }
+    ]
    },
    {
     "name": "replace",
     "kind": "function",
     "sigs": [
-     "(from, to)"
+     "(from: str, to: str) -> str"
     ],
-    "doc": "replaces every occurrence"
+    "doc": "replaces every occurrence",
+    "overloads": [
+     {
+      "sig": "(from: str, to: str) -> str",
+      "params": [
+       {
+        "name": "from",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "to",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "repeat",
     "kind": "function",
     "sigs": [
-     "(n)"
+     "(n: int) -> str"
     ],
-    "doc": "new string"
+    "doc": "new string",
+    "overloads": [
+     {
+      "sig": "(n: int) -> str",
+      "params": [
+       {
+        "name": "n",
+        "type": "int",
+        "optional": false
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "reverse",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> str"
     ],
-    "doc": "new string"
+    "doc": "new string",
+    "overloads": [
+     {
+      "sig": "() -> str",
+      "params": [],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "pad_start",
     "kind": "function",
     "sigs": [
-     "(width, fill?)"
+     "(width: int, fill?: str) -> str"
     ],
-    "doc": "padded string"
+    "doc": "padded string",
+    "overloads": [
+     {
+      "sig": "(width: int, fill?: str) -> str",
+      "params": [
+       {
+        "name": "width",
+        "type": "int",
+        "optional": false
+       },
+       {
+        "name": "fill",
+        "type": "str",
+        "optional": true
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "pad_end",
     "kind": "function",
     "sigs": [
-     "(width, fill?)"
+     "(width: int, fill?: str) -> str"
     ],
-    "doc": "padded string"
+    "doc": "padded string",
+    "overloads": [
+     {
+      "sig": "(width: int, fill?: str) -> str",
+      "params": [
+       {
+        "name": "width",
+        "type": "int",
+        "optional": false
+       },
+       {
+        "name": "fill",
+        "type": "str",
+        "optional": true
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "slice",
     "kind": "function",
     "sigs": [
-     "(start, end?)"
+     "(start: int, end?: int) -> str"
     ],
-    "doc": "substring by character index (same as `s[start..end]`)"
+    "doc": "substring by character index (same as `s[start..end]`)",
+    "overloads": [
+     {
+      "sig": "(start: int, end?: int) -> str",
+      "params": [
+       {
+        "name": "start",
+        "type": "int",
+        "optional": false
+       },
+       {
+        "name": "end",
+        "type": "int",
+        "optional": true
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "is_empty",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> bool"
     ],
-    "doc": "bool"
+    "doc": "bool",
+    "overloads": [
+     {
+      "sig": "() -> bool",
+      "params": [],
+      "returns": "bool"
+     }
+    ]
    }
   ],
   "array": [
@@ -1197,321 +3147,780 @@
     "name": "len",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> int"
     ],
-    "doc": "size checks"
+    "doc": "size checks",
+    "overloads": [
+     {
+      "sig": "() -> int",
+      "params": [],
+      "returns": "int"
+     }
+    ]
    },
    {
     "name": "is_empty",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> bool"
     ],
-    "doc": "size checks"
+    "doc": "size checks",
+    "overloads": [
+     {
+      "sig": "() -> bool",
+      "params": [],
+      "returns": "bool"
+     }
+    ]
    },
    {
     "name": "get",
     "kind": "function",
     "sigs": [
-     "(i, default?)"
+     "(i: int, default?: any) -> any"
     ],
-    "doc": "item at `i` or `default`/`null` (no error)"
+    "doc": "item at `i` or `default`/`null` (no error)",
+    "overloads": [
+     {
+      "sig": "(i: int, default?: any) -> any",
+      "params": [
+       {
+        "name": "i",
+        "type": "int",
+        "optional": false
+       },
+       {
+        "name": "default",
+        "type": "any",
+        "optional": true
+       }
+      ],
+      "returns": "any"
+     }
+    ]
    },
    {
     "name": "first",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> any"
     ],
-    "doc": "first / last item or `null`"
+    "doc": "first / last item or `null`",
+    "overloads": [
+     {
+      "sig": "() -> any",
+      "params": [],
+      "returns": "any"
+     }
+    ]
    },
    {
     "name": "last",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> any"
     ],
-    "doc": "first / last item or `null`"
+    "doc": "first / last item or `null`",
+    "overloads": [
+     {
+      "sig": "() -> any",
+      "params": [],
+      "returns": "any"
+     }
+    ]
    },
    {
     "name": "contains",
     "kind": "function",
     "sigs": [
-     "(v)"
+     "(v: any) -> bool"
     ],
-    "doc": "membership / index or `-1`"
+    "doc": "membership / index or `-1`",
+    "overloads": [
+     {
+      "sig": "(v: any) -> bool",
+      "params": [
+       {
+        "name": "v",
+        "type": "any",
+        "optional": false
+       }
+      ],
+      "returns": "bool"
+     }
+    ]
    },
    {
     "name": "index_of",
     "kind": "function",
     "sigs": [
-     "(v)"
+     "(v: any) -> int"
     ],
-    "doc": "membership / index or `-1`"
+    "doc": "membership / index or `-1`",
+    "overloads": [
+     {
+      "sig": "(v: any) -> int",
+      "params": [
+       {
+        "name": "v",
+        "type": "any",
+        "optional": false
+       }
+      ],
+      "returns": "int"
+     }
+    ]
    },
    {
     "name": "map",
     "kind": "function",
     "sigs": [
-     "(fn)"
+     "(f: fn) -> array"
     ],
-    "doc": "callbacks receive `(item)` or `(item, index)`"
+    "doc": "callbacks receive `(item)` or `(item, index)`",
+    "overloads": [
+     {
+      "sig": "(f: fn) -> array",
+      "params": [
+       {
+        "name": "f",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "filter",
     "kind": "function",
     "sigs": [
-     "(fn)"
+     "(f: fn) -> array"
     ],
-    "doc": "callbacks receive `(item)` or `(item, index)`"
+    "doc": "callbacks receive `(item)` or `(item, index)`",
+    "overloads": [
+     {
+      "sig": "(f: fn) -> array",
+      "params": [
+       {
+        "name": "f",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "each",
     "kind": "function",
     "sigs": [
-     "(fn)"
+     "(f: fn) -> null"
     ],
-    "doc": "callbacks receive `(item)` or `(item, index)`"
+    "doc": "callbacks receive `(item)` or `(item, index)`",
+    "overloads": [
+     {
+      "sig": "(f: fn) -> null",
+      "params": [
+       {
+        "name": "f",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "reduce",
     "kind": "function",
     "sigs": [
-     "(fn(acc, item), initial?)"
+     "(f: fn, initial?: any) -> any"
     ],
-    "doc": "folded value"
+    "doc": "folded value",
+    "overloads": [
+     {
+      "sig": "(f: fn, initial?: any) -> any",
+      "params": [
+       {
+        "name": "f",
+        "type": "fn",
+        "optional": false
+       },
+       {
+        "name": "initial",
+        "type": "any",
+        "optional": true
+       }
+      ],
+      "returns": "any"
+     }
+    ]
    },
    {
     "name": "find",
     "kind": "function",
     "sigs": [
-     "(fn)"
+     "(f: fn) -> any"
     ],
-    "doc": "first match / its index (`null` / `-1`)"
+    "doc": "first match / its index (`null` / `-1`)",
+    "overloads": [
+     {
+      "sig": "(f: fn) -> any",
+      "params": [
+       {
+        "name": "f",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "any"
+     }
+    ]
    },
    {
     "name": "find_index",
     "kind": "function",
     "sigs": [
-     "(fn)"
+     "(f: fn) -> int"
     ],
-    "doc": "first match / its index (`null` / `-1`)"
+    "doc": "first match / its index (`null` / `-1`)",
+    "overloads": [
+     {
+      "sig": "(f: fn) -> int",
+      "params": [
+       {
+        "name": "f",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "int"
+     }
+    ]
    },
    {
     "name": "any",
     "kind": "function",
     "sigs": [
-     "(fn)"
+     "(f: fn) -> bool"
     ],
-    "doc": "bool / bool / int"
+    "doc": "bool / bool / int",
+    "overloads": [
+     {
+      "sig": "(f: fn) -> bool",
+      "params": [
+       {
+        "name": "f",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "bool"
+     }
+    ]
    },
    {
     "name": "all",
     "kind": "function",
     "sigs": [
-     "(fn)"
+     "(f: fn) -> bool"
     ],
-    "doc": "bool / bool / int"
+    "doc": "bool / bool / int",
+    "overloads": [
+     {
+      "sig": "(f: fn) -> bool",
+      "params": [
+       {
+        "name": "f",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "bool"
+     }
+    ]
    },
    {
     "name": "count",
     "kind": "function",
     "sigs": [
-     "(fn?)"
+     "(f?: fn) -> int"
     ],
-    "doc": "bool / bool / int"
+    "doc": "bool / bool / int",
+    "overloads": [
+     {
+      "sig": "(f?: fn) -> int",
+      "params": [
+       {
+        "name": "f",
+        "type": "fn",
+        "optional": true
+       }
+      ],
+      "returns": "int"
+     }
+    ]
    },
    {
     "name": "sum",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> num"
     ],
-    "doc": "numbers (min/max also compare strings)"
+    "doc": "numbers (min/max also compare strings)",
+    "overloads": [
+     {
+      "sig": "() -> num",
+      "params": [],
+      "returns": "num"
+     }
+    ]
    },
    {
     "name": "min",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> any"
     ],
-    "doc": "numbers (min/max also compare strings)"
+    "doc": "numbers (min/max also compare strings)",
+    "overloads": [
+     {
+      "sig": "() -> any",
+      "params": [],
+      "returns": "any"
+     }
+    ]
    },
    {
     "name": "max",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> any"
     ],
-    "doc": "numbers (min/max also compare strings)"
+    "doc": "numbers (min/max also compare strings)",
+    "overloads": [
+     {
+      "sig": "() -> any",
+      "params": [],
+      "returns": "any"
+     }
+    ]
    },
    {
     "name": "sort",
     "kind": "function",
     "sigs": [
-     "(key_fn?)"
+     "(key?: fn) -> array"
     ],
-    "doc": "sorted copy; `key_fn` picks the sort key: `users.sort(fn(u) => u.age)`"
+    "doc": "sorted copy; `key_fn` picks the sort key: `users.sort(fn(u) => u.age)`",
+    "overloads": [
+     {
+      "sig": "(key?: fn) -> array",
+      "params": [
+       {
+        "name": "key",
+        "type": "fn",
+        "optional": true
+       }
+      ],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "reverse",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> array"
     ],
-    "doc": "new arrays"
+    "doc": "new arrays",
+    "overloads": [
+     {
+      "sig": "() -> array",
+      "params": [],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "unique",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> array"
     ],
-    "doc": "new arrays"
+    "doc": "new arrays",
+    "overloads": [
+     {
+      "sig": "() -> array",
+      "params": [],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "flatten",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> array"
     ],
-    "doc": "new arrays"
+    "doc": "new arrays",
+    "overloads": [
+     {
+      "sig": "() -> array",
+      "params": [],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "slice",
     "kind": "function",
     "sigs": [
-     "(start, end?)"
+     "(start: int, end?: int) -> array"
     ],
-    "doc": "sub-arrays"
+    "doc": "sub-arrays",
+    "overloads": [
+     {
+      "sig": "(start: int, end?: int) -> array",
+      "params": [
+       {
+        "name": "start",
+        "type": "int",
+        "optional": false
+       },
+       {
+        "name": "end",
+        "type": "int",
+        "optional": true
+       }
+      ],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "take",
     "kind": "function",
     "sigs": [
-     "(n)"
+     "(n: int) -> array"
     ],
-    "doc": "sub-arrays"
+    "doc": "sub-arrays",
+    "overloads": [
+     {
+      "sig": "(n: int) -> array",
+      "params": [
+       {
+        "name": "n",
+        "type": "int",
+        "optional": false
+       }
+      ],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "skip",
     "kind": "function",
     "sigs": [
-     "(n)"
+     "(n: int) -> array"
     ],
-    "doc": "sub-arrays"
+    "doc": "sub-arrays",
+    "overloads": [
+     {
+      "sig": "(n: int) -> array",
+      "params": [
+       {
+        "name": "n",
+        "type": "int",
+        "optional": false
+       }
+      ],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "chunk",
     "kind": "function",
     "sigs": [
-     "(n)"
+     "(n: int) -> array"
     ],
-    "doc": "`[[...], ...]`"
+    "doc": "`[[...], ...]`",
+    "overloads": [
+     {
+      "sig": "(n: int) -> array",
+      "params": [
+       {
+        "name": "n",
+        "type": "int",
+        "optional": false
+       }
+      ],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "zip",
     "kind": "function",
     "sigs": [
-     "(other)"
+     "(other: array) -> array"
     ],
-    "doc": "`[[...], ...]`"
+    "doc": "`[[...], ...]`",
+    "overloads": [
+     {
+      "sig": "(other: array) -> array",
+      "params": [
+       {
+        "name": "other",
+        "type": "array",
+        "optional": false
+       }
+      ],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "group_by",
     "kind": "function",
     "sigs": [
-     "(fn)"
+     "(f: fn) -> map"
     ],
-    "doc": "map from key to array of items"
+    "doc": "map from key to array of items",
+    "overloads": [
+     {
+      "sig": "(f: fn) -> map",
+      "params": [
+       {
+        "name": "f",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "map"
+     }
+    ]
    },
    {
     "name": "concat",
     "kind": "function",
     "sigs": [
-     "(other, ...)"
+     "(...others: array) -> array"
     ],
-    "doc": "combined array / string / shallow copy"
+    "doc": "combined array / string / shallow copy",
+    "overloads": [
+     {
+      "sig": "(...others: array) -> array",
+      "params": [
+       {
+        "name": "others",
+        "type": "array",
+        "optional": false,
+        "variadic": true
+       }
+      ],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "join",
     "kind": "function",
     "sigs": [
-     "(sep?)"
+     "(sep?: str) -> str"
     ],
-    "doc": "combined array / string / shallow copy"
+    "doc": "combined array / string / shallow copy",
+    "overloads": [
+     {
+      "sig": "(sep?: str) -> str",
+      "params": [
+       {
+        "name": "sep",
+        "type": "str",
+        "optional": true
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "copy",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> array"
     ],
-    "doc": "combined array / string / shallow copy"
+    "doc": "combined array / string / shallow copy",
+    "overloads": [
+     {
+      "sig": "() -> array",
+      "params": [],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "push",
     "kind": "function",
     "sigs": [
-     "(...items)"
+     "(...items: any) -> null"
     ],
-    "doc": "append"
+    "doc": "append",
+    "overloads": [
+     {
+      "sig": "(...items: any) -> null",
+      "params": [
+       {
+        "name": "items",
+        "type": "any",
+        "optional": false,
+        "variadic": true
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "pop",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> any"
     ],
-    "doc": "remove and return the last / first item (`null` if empty)"
+    "doc": "remove and return the last / first item (`null` if empty)",
+    "overloads": [
+     {
+      "sig": "() -> any",
+      "params": [],
+      "returns": "any"
+     }
+    ]
    },
    {
     "name": "shift",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> any"
     ],
-    "doc": "remove and return the last / first item (`null` if empty)"
+    "doc": "remove and return the last / first item (`null` if empty)",
+    "overloads": [
+     {
+      "sig": "() -> any",
+      "params": [],
+      "returns": "any"
+     }
+    ]
    },
    {
     "name": "unshift",
     "kind": "function",
     "sigs": [
-     "(...items)"
+     "(...items: any) -> null"
     ],
-    "doc": "insert at the front"
+    "doc": "insert at the front",
+    "overloads": [
+     {
+      "sig": "(...items: any) -> null",
+      "params": [
+       {
+        "name": "items",
+        "type": "any",
+        "optional": false,
+        "variadic": true
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "insert",
     "kind": "function",
     "sigs": [
-     "(index, item)"
+     "(index: int, item: any) -> null"
     ],
-    "doc": "insert at a position"
+    "doc": "insert at a position",
+    "overloads": [
+     {
+      "sig": "(index: int, item: any) -> null",
+      "params": [
+       {
+        "name": "index",
+        "type": "int",
+        "optional": false
+       },
+       {
+        "name": "item",
+        "type": "any",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "remove_at",
     "kind": "function",
     "sigs": [
-     "(index)"
+     "(index: int) -> any"
     ],
-    "doc": "remove and return the item at `index`"
+    "doc": "remove and return the item at `index`",
+    "overloads": [
+     {
+      "sig": "(index: int) -> any",
+      "params": [
+       {
+        "name": "index",
+        "type": "int",
+        "optional": false
+       }
+      ],
+      "returns": "any"
+     }
+    ]
    },
    {
     "name": "remove",
     "kind": "function",
     "sigs": [
-     "(value)"
+     "(value: any) -> bool"
     ],
-    "doc": "remove the first equal item; returns `true` if found"
+    "doc": "remove the first equal item; returns `true` if found",
+    "overloads": [
+     {
+      "sig": "(value: any) -> bool",
+      "params": [
+       {
+        "name": "value",
+        "type": "any",
+        "optional": false
+       }
+      ],
+      "returns": "bool"
+     }
+    ]
    },
    {
     "name": "clear",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> null"
     ],
-    "doc": "remove everything"
+    "doc": "remove everything",
+    "overloads": [
+     {
+      "sig": "() -> null",
+      "params": [],
+      "returns": "null"
+     }
+    ]
    }
   ],
   "map": [
@@ -1519,113 +3928,264 @@
     "name": "len",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> int"
     ],
-    "doc": "size checks"
+    "doc": "size checks",
+    "overloads": [
+     {
+      "sig": "() -> int",
+      "params": [],
+      "returns": "int"
+     }
+    ]
    },
    {
     "name": "is_empty",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> bool"
     ],
-    "doc": "size checks"
+    "doc": "size checks",
+    "overloads": [
+     {
+      "sig": "() -> bool",
+      "params": [],
+      "returns": "bool"
+     }
+    ]
    },
    {
     "name": "keys",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> array"
     ],
-    "doc": "arrays (insertion order); entries are `[key, value]`"
+    "doc": "arrays (insertion order); entries are `[key, value]`",
+    "overloads": [
+     {
+      "sig": "() -> array",
+      "params": [],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "values",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> array"
     ],
-    "doc": "arrays (insertion order); entries are `[key, value]`"
+    "doc": "arrays (insertion order); entries are `[key, value]`",
+    "overloads": [
+     {
+      "sig": "() -> array",
+      "params": [],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "entries",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> array"
     ],
-    "doc": "arrays (insertion order); entries are `[key, value]`"
+    "doc": "arrays (insertion order); entries are `[key, value]`",
+    "overloads": [
+     {
+      "sig": "() -> array",
+      "params": [],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "has",
     "kind": "function",
     "sigs": [
-     "(key)"
+     "(key: str) -> bool"
     ],
-    "doc": "bool (same as `key in m`)"
+    "doc": "bool (same as `key in m`)",
+    "overloads": [
+     {
+      "sig": "(key: str) -> bool",
+      "params": [
+       {
+        "name": "key",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "bool"
+     }
+    ]
    },
    {
     "name": "get",
     "kind": "function",
     "sigs": [
-     "(key, default?)"
+     "(key: str, default?: any) -> any"
     ],
-    "doc": "value or default/`null`"
+    "doc": "value or default/`null`",
+    "overloads": [
+     {
+      "sig": "(key: str, default?: any) -> any",
+      "params": [
+       {
+        "name": "key",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "default",
+        "type": "any",
+        "optional": true
+       }
+      ],
+      "returns": "any"
+     }
+    ]
    },
    {
     "name": "set",
     "kind": "function",
     "sigs": [
-     "(key, value)"
+     "(key: str, value: any) -> null"
     ],
-    "doc": "same as `m[key] = value`"
+    "doc": "same as `m[key] = value`",
+    "overloads": [
+     {
+      "sig": "(key: str, value: any) -> null",
+      "params": [
+       {
+        "name": "key",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "value",
+        "type": "any",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "remove",
     "kind": "function",
     "sigs": [
-     "(key)"
+     "(key: str) -> any"
     ],
-    "doc": "removes and returns the value (or `null`)"
+    "doc": "removes and returns the value (or `null`)",
+    "overloads": [
+     {
+      "sig": "(key: str) -> any",
+      "params": [
+       {
+        "name": "key",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "any"
+     }
+    ]
    },
    {
     "name": "merge",
     "kind": "function",
     "sigs": [
-     "(other, ...)"
+     "(...others: map) -> map"
     ],
-    "doc": "new map with later maps winning"
+    "doc": "new map with later maps winning",
+    "overloads": [
+     {
+      "sig": "(...others: map) -> map",
+      "params": [
+       {
+        "name": "others",
+        "type": "map",
+        "optional": false,
+        "variadic": true
+       }
+      ],
+      "returns": "map"
+     }
+    ]
    },
    {
     "name": "filter",
     "kind": "function",
     "sigs": [
-     "(fn(key, value))"
+     "(f: fn) -> map"
     ],
-    "doc": "new map / iteration"
+    "doc": "new map / iteration",
+    "overloads": [
+     {
+      "sig": "(f: fn) -> map",
+      "params": [
+       {
+        "name": "f",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "map"
+     }
+    ]
    },
    {
     "name": "each",
     "kind": "function",
     "sigs": [
-     "(fn(key, value))"
+     "(f: fn) -> null"
     ],
-    "doc": "new map / iteration"
+    "doc": "new map / iteration",
+    "overloads": [
+     {
+      "sig": "(f: fn) -> null",
+      "params": [
+       {
+        "name": "f",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "copy",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> map"
     ],
-    "doc": "shallow copy"
+    "doc": "shallow copy",
+    "overloads": [
+     {
+      "sig": "() -> map",
+      "params": [],
+      "returns": "map"
+     }
+    ]
    },
    {
     "name": "clear",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> null"
     ],
-    "doc": "remove every key"
+    "doc": "remove every key",
+    "overloads": [
+     {
+      "sig": "() -> null",
+      "params": [],
+      "returns": "null"
+     }
+    ]
    }
   ],
   "number": [
@@ -1633,49 +4193,115 @@
     "name": "abs",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> num"
     ],
-    "doc": "`(-3).abs() == 3`"
+    "doc": "`(-3).abs() == 3`",
+    "overloads": [
+     {
+      "sig": "() -> num",
+      "params": [],
+      "returns": "num"
+     }
+    ]
    },
    {
     "name": "round",
     "kind": "function",
     "sigs": [
-     "(digits?)"
+     "(digits?: int) -> num"
     ],
-    "doc": "`3.14159.round(2) == 3.14`; without digits returns an int"
+    "doc": "`3.14159.round(2) == 3.14`; without digits returns an int",
+    "overloads": [
+     {
+      "sig": "(digits?: int) -> num",
+      "params": [
+       {
+        "name": "digits",
+        "type": "int",
+        "optional": true
+       }
+      ],
+      "returns": "num"
+     }
+    ]
    },
    {
     "name": "floor",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> int"
     ],
-    "doc": "ints"
+    "doc": "ints",
+    "overloads": [
+     {
+      "sig": "() -> int",
+      "params": [],
+      "returns": "int"
+     }
+    ]
    },
    {
     "name": "ceil",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> int"
     ],
-    "doc": "ints"
+    "doc": "ints",
+    "overloads": [
+     {
+      "sig": "() -> int",
+      "params": [],
+      "returns": "int"
+     }
+    ]
    },
    {
     "name": "fixed",
     "kind": "function",
     "sigs": [
-     "(digits = 2)"
+     "(digits: int = 2) -> str"
     ],
-    "doc": "string with exactly `digits` decimals: `2.5.fixed(2) == \"2.50\"`"
+    "doc": "string with exactly `digits` decimals: `2.5.fixed(2) == \"2.50\"`",
+    "overloads": [
+     {
+      "sig": "(digits: int = 2) -> str",
+      "params": [
+       {
+        "name": "digits",
+        "type": "int",
+        "optional": true,
+        "default": "2"
+       }
+      ],
+      "returns": "str"
+     }
+    ]
    },
    {
     "name": "clamp",
     "kind": "function",
     "sigs": [
-     "(lo, hi)"
+     "(lo: num, hi: num) -> num"
     ],
-    "doc": "value limited to the range"
+    "doc": "value limited to the range",
+    "overloads": [
+     {
+      "sig": "(lo: num, hi: num) -> num",
+      "params": [
+       {
+        "name": "lo",
+        "type": "num",
+        "optional": false
+       },
+       {
+        "name": "hi",
+        "type": "num",
+        "optional": false
+       }
+      ],
+      "returns": "num"
+     }
+    ]
    }
   ],
   "app": [
@@ -1683,171 +4309,476 @@
     "name": "get",
     "kind": "function",
     "sigs": [
-     "(path, handler)"
+     "(path: str, handler: fn) -> null"
     ],
-    "doc": "add a route; `:name` captures a segment, `*` captures the rest"
+    "doc": "add a route; `:name` captures a segment, `*` captures the rest",
+    "overloads": [
+     {
+      "sig": "(path: str, handler: fn) -> null",
+      "params": [
+       {
+        "name": "path",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "handler",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "post",
     "kind": "function",
     "sigs": [
-     "(path, handler)"
+     "(path: str, handler: fn) -> null"
     ],
-    "doc": "add a route; `:name` captures a segment, `*` captures the rest"
+    "doc": "add a route; `:name` captures a segment, `*` captures the rest",
+    "overloads": [
+     {
+      "sig": "(path: str, handler: fn) -> null",
+      "params": [
+       {
+        "name": "path",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "handler",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "put",
     "kind": "function",
     "sigs": [
-     "(path, handler)"
+     "(path: str, handler: fn) -> null"
     ],
-    "doc": "add a route; `:name` captures a segment, `*` captures the rest"
+    "doc": "add a route; `:name` captures a segment, `*` captures the rest",
+    "overloads": [
+     {
+      "sig": "(path: str, handler: fn) -> null",
+      "params": [
+       {
+        "name": "path",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "handler",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "patch",
     "kind": "function",
     "sigs": [
-     "(path, handler)"
+     "(path: str, handler: fn) -> null"
     ],
-    "doc": "add a route; `:name` captures a segment, `*` captures the rest"
+    "doc": "add a route; `:name` captures a segment, `*` captures the rest",
+    "overloads": [
+     {
+      "sig": "(path: str, handler: fn) -> null",
+      "params": [
+       {
+        "name": "path",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "handler",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "delete",
     "kind": "function",
     "sigs": [
-     "(path, handler)"
+     "(path: str, handler: fn) -> null"
     ],
-    "doc": "add a route; `:name` captures a segment, `*` captures the rest"
+    "doc": "add a route; `:name` captures a segment, `*` captures the rest",
+    "overloads": [
+     {
+      "sig": "(path: str, handler: fn) -> null",
+      "params": [
+       {
+        "name": "path",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "handler",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "any",
     "kind": "function",
     "sigs": [
-     "(path, handler)"
+     "(path: str, handler: fn) -> null"
     ],
-    "doc": "add a route; `:name` captures a segment, `*` captures the rest"
+    "doc": "add a route; `:name` captures a segment, `*` captures the rest",
+    "overloads": [
+     {
+      "sig": "(path: str, handler: fn) -> null",
+      "params": [
+       {
+        "name": "path",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "handler",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "static",
     "kind": "function",
     "sigs": [
-     "(prefix, dir)"
+     "(prefix: str, dir: str) -> null"
     ],
-    "doc": "serve files from `dir` under `prefix`"
+    "doc": "serve files from `dir` under `prefix`",
+    "overloads": [
+     {
+      "sig": "(prefix: str, dir: str) -> null",
+      "params": [
+       {
+        "name": "prefix",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "dir",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "before",
     "kind": "function",
     "sigs": [
-     "(fn(req))"
+     "(hook: fn) -> null"
     ],
-    "doc": "runs before routing; return a response to stop, or `null` to continue"
+    "doc": "runs before routing; return a response to stop, or `null` to continue",
+    "overloads": [
+     {
+      "sig": "(hook: fn) -> null",
+      "params": [
+       {
+        "name": "hook",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "not_found",
     "kind": "function",
     "sigs": [
-     "(fn(req))"
+     "(handler: fn) -> null"
     ],
-    "doc": "custom 404"
+    "doc": "custom 404",
+    "overloads": [
+     {
+      "sig": "(handler: fn) -> null",
+      "params": [
+       {
+        "name": "handler",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "limit",
     "kind": "function",
     "sigs": [
-     "(bytes)"
+     "(bytes: int) -> null"
     ],
-    "doc": "maximum request body (default 10 MB)"
+    "doc": "maximum request body (default 10 MB)",
+    "overloads": [
+     {
+      "sig": "(bytes: int) -> null",
+      "params": [
+       {
+        "name": "bytes",
+        "type": "int",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "logging",
     "kind": "function",
     "sigs": [
-     "(bool)"
+     "(on: bool) -> null"
     ],
-    "doc": "access log on/off (errors are always logged)"
+    "doc": "access log on/off (errors are always logged)",
+    "overloads": [
+     {
+      "sig": "(on: bool) -> null",
+      "params": [
+       {
+        "name": "on",
+        "type": "bool",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "sessions",
     "kind": "function",
     "sigs": [
-     "(secret, options?)"
+     "(secret: str, options?: map) -> null"
     ],
-    "doc": "cookie sessions (`req.session`) and CSRF protection; options `cookie`, `max_age` (seconds, default 7 days), `secure`, `csrf` (default `true`). See [Sessions](06-web.md#sessions-and-csrf-protection)."
+    "doc": "cookie sessions (`req.session`) and CSRF protection; options `cookie`, `max_age` (seconds, default 7 days), `secure`, `csrf` (default `true`). See [Sessions](06-web.md#sessions-and-csrf-protection).",
+    "overloads": [
+     {
+      "sig": "(secret: str, options?: map) -> null",
+      "params": [
+       {
+        "name": "secret",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "options",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "null"
+     }
+    ]
    },
    {
     "name": "request",
     "kind": "function",
     "sigs": [
-     "(method, path, options?)"
+     "(method: str, path: str, options?: map) -> map"
     ],
-    "doc": "simulate a request (for tests); options: `headers`, `json`, `form`, `body`, `files`"
+    "doc": "simulate a request (for tests); options: `headers`, `json`, `form`, `body`, `files`",
+    "overloads": [
+     {
+      "sig": "(method: str, path: str, options?: map) -> map",
+      "params": [
+       {
+        "name": "method",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "path",
+        "type": "str",
+        "optional": false
+       },
+       {
+        "name": "options",
+        "type": "map",
+        "optional": true
+       }
+      ],
+      "returns": "map"
+     }
+    ]
    },
    {
     "name": "listen",
     "kind": "function",
     "sigs": [
-     "(port, host = \"127.0.0.1\")"
+     "(port: int, host: str = \"127.0.0.1\") -> null"
     ],
-    "doc": "start serving (blocks)"
+    "doc": "start serving (blocks)",
+    "overloads": [
+     {
+      "sig": "(port: int, host: str = \"127.0.0.1\") -> null",
+      "params": [
+       {
+        "name": "port",
+        "type": "int",
+        "optional": false
+       },
+       {
+        "name": "host",
+        "type": "str",
+        "optional": true,
+        "default": "\"127.0.0.1\""
+       }
+      ],
+      "returns": "null"
+     }
+    ]
+   }
+  ],
+  "file": [
+   {
+    "name": "filename",
+    "kind": "constant",
+    "sigs": [],
+    "doc": "safe file name: last path part, only letters, digits, `.`, `-`, `_`",
+    "type": "str"
+   },
+   {
+    "name": "original_filename",
+    "kind": "constant",
+    "sigs": [],
+    "doc": "the name the browser sent (do not use it in paths)",
+    "type": "str"
+   },
+   {
+    "name": "content_type",
+    "kind": "constant",
+    "sigs": [],
+    "doc": "type the browser sent, e.g. `\"image/png\"` (not verified)",
+    "type": "str"
+   },
+   {
+    "name": "size",
+    "kind": "constant",
+    "sigs": [],
+    "doc": "size in bytes",
+    "type": "int"
+   },
+   {
+    "name": "save",
+    "kind": "function",
+    "sigs": [
+     "(path: str) -> int"
+    ],
+    "doc": "write the file (creates missing folders); returns the size",
+    "overloads": [
+     {
+      "sig": "(path: str) -> int",
+      "params": [
+       {
+        "name": "path",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "int"
+     }
+    ]
+   },
+   {
+    "name": "text",
+    "kind": "function",
+    "sigs": [
+     "() -> str"
+    ],
+    "doc": "the content as text (UTF-8)",
+    "overloads": [
+     {
+      "sig": "() -> str",
+      "params": [],
+      "returns": "str"
+     }
+    ]
    }
   ],
   "connection": [
    {
-    "name": "exec",
-    "kind": "function",
-    "sigs": [
-     "(sql, params?)"
-    ],
-    "doc": "`{ affected, last_id }`"
-   },
-   {
-    "name": "query",
-    "kind": "function",
-    "sigs": [
-     "(sql, params?)"
-    ],
-    "doc": "rows / first row / first value"
-   },
-   {
-    "name": "one",
-    "kind": "function",
-    "sigs": [
-     "(sql, params?)"
-    ],
-    "doc": "rows / first row / first value"
-   },
-   {
-    "name": "value",
-    "kind": "function",
-    "sigs": [
-     "(sql, params?)"
-    ],
-    "doc": "rows / first row / first value"
-   },
-   {
     "name": "transaction",
     "kind": "function",
     "sigs": [
-     "(fn(tx))"
+     "(f: fn) -> any"
     ],
-    "doc": "commit on success, rollback on error"
+    "doc": "commit on success, rollback on error",
+    "overloads": [
+     {
+      "sig": "(f: fn) -> any",
+      "params": [
+       {
+        "name": "f",
+        "type": "fn",
+        "optional": false
+       }
+      ],
+      "returns": "any"
+     }
+    ]
    },
    {
     "name": "migrate",
     "kind": "function",
     "sigs": [
-     "(dir)"
+     "(dir: str) -> array"
     ],
-    "doc": "apply the `*.sql` files in `dir` that have not run yet, in name order; returns the names applied. See [Migrations](07-databases.md#migrations)."
+    "doc": "apply the `*.sql` files in `dir` that have not run yet, in name order; returns the names applied. See [Migrations](07-databases.md#migrations).",
+    "overloads": [
+     {
+      "sig": "(dir: str) -> array",
+      "params": [
+       {
+        "name": "dir",
+        "type": "str",
+        "optional": false
+       }
+      ],
+      "returns": "array"
+     }
+    ]
    },
    {
     "name": "close",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> null"
     ],
-    "doc": "close"
+    "doc": "close",
+    "overloads": [
+     {
+      "sig": "() -> null",
+      "params": [],
+      "returns": "null"
+     }
+    ]
    }
   ],
   "range": [
@@ -1855,25 +4786,52 @@
     "name": "len",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> int"
     ],
-    "doc": "Number of integers in the range."
+    "doc": "Number of integers in the range.",
+    "overloads": [
+     {
+      "sig": "() -> int",
+      "params": [],
+      "returns": "int"
+     }
+    ]
    },
    {
     "name": "contains",
     "kind": "function",
     "sigs": [
-     "(n)"
+     "(n: int) -> bool"
     ],
-    "doc": "`true` if `n` is in the range."
+    "doc": "`true` if `n` is in the range.",
+    "overloads": [
+     {
+      "sig": "(n: int) -> bool",
+      "params": [
+       {
+        "name": "n",
+        "type": "int",
+        "optional": false
+       }
+      ],
+      "returns": "bool"
+     }
+    ]
    },
    {
     "name": "to_array",
     "kind": "function",
     "sigs": [
-     "()"
+     "() -> array"
     ],
-    "doc": "The range as an array of ints."
+    "doc": "The range as an array of ints.",
+    "overloads": [
+     {
+      "sig": "() -> array",
+      "params": [],
+      "returns": "array"
+     }
+    ]
    }
   ]
  }

@@ -16,13 +16,6 @@
    "contents": "input()$0"
   },
   {
-   "trigger": "len",
-   "annotation": "global",
-   "kind": "function",
-   "details": "Length of a str (characters), array, map, range or struct instance.",
-   "contents": "len(${1:x})$0"
-  },
-  {
    "trigger": "type",
    "annotation": "global",
    "kind": "function",
@@ -782,8 +775,8 @@
    "trigger": "format",
    "annotation": "log",
    "kind": "function",
-   "details": "output format",
-   "contents": "format(${1:\"text\" | \"json\"})$0"
+   "details": "output format: \"text\" (default) or \"json\"",
+   "contents": "format(${1:name})$0"
   },
   {
    "trigger": "output",
@@ -833,13 +826,6 @@
    "kind": "function",
    "details": "array of matches",
    "contents": "match_all(${1:pattern}, ${2:text})$0"
-  },
-  {
-   "trigger": "replace",
-   "annotation": "re",
-   "kind": "function",
-   "details": "replacement is a string ($1, ${name}) or fn(match) => str",
-   "contents": "replace(${1:pattern}, ${2:text}, ${3:replacement})$0"
   },
   {
    "trigger": "split",
@@ -950,742 +936,756 @@
    "trigger": "len",
    "annotation": "str method",
    "kind": "function",
-   "details": "number of characters",
+   "details": "len() -> int  number of characters",
    "contents": "len()$0"
   },
   {
    "trigger": "upper",
    "annotation": "str method",
    "kind": "function",
-   "details": "case changes",
+   "details": "upper() -> str  case changes",
    "contents": "upper()$0"
   },
   {
    "trigger": "lower",
    "annotation": "str method",
    "kind": "function",
-   "details": "case changes",
+   "details": "lower() -> str  case changes",
    "contents": "lower()$0"
   },
   {
    "trigger": "capitalize",
    "annotation": "str method",
    "kind": "function",
-   "details": "case changes",
+   "details": "capitalize() -> str  case changes",
    "contents": "capitalize()$0"
   },
   {
    "trigger": "trim",
    "annotation": "str method",
    "kind": "function",
-   "details": "remove whitespace",
+   "details": "trim() -> str  remove whitespace",
    "contents": "trim()$0"
   },
   {
    "trigger": "trim_start",
    "annotation": "str method",
    "kind": "function",
-   "details": "remove whitespace",
+   "details": "trim_start() -> str  remove whitespace",
    "contents": "trim_start()$0"
   },
   {
    "trigger": "trim_end",
    "annotation": "str method",
    "kind": "function",
-   "details": "remove whitespace",
+   "details": "trim_end() -> str  remove whitespace",
    "contents": "trim_end()$0"
   },
   {
    "trigger": "split",
    "annotation": "str method",
    "kind": "function",
-   "details": "array of parts; no sep splits on whitespace; \"\" splits into characters",
+   "details": "split(sep?: str, limit?: int) -> array  array of parts; no sep splits on whitespace; \"\" splits into characters",
    "contents": "split()$0"
   },
   {
    "trigger": "lines",
    "annotation": "str method",
    "kind": "function",
-   "details": "array of lines",
+   "details": "lines() -> array  array of lines",
    "contents": "lines()$0"
   },
   {
    "trigger": "chars",
    "annotation": "str method",
    "kind": "function",
-   "details": "array of characters",
+   "details": "chars() -> array  array of characters",
    "contents": "chars()$0"
   },
   {
    "trigger": "contains",
    "annotation": "str method",
    "kind": "function",
-   "details": "bool",
+   "details": "contains(sub: str) -> bool  bool",
    "contents": "contains(${1:sub})$0"
   },
   {
    "trigger": "starts_with",
    "annotation": "str method",
    "kind": "function",
-   "details": "bool",
+   "details": "starts_with(p: str) -> bool  bool",
    "contents": "starts_with(${1:p})$0"
   },
   {
    "trigger": "ends_with",
    "annotation": "str method",
    "kind": "function",
-   "details": "bool",
+   "details": "ends_with(p: str) -> bool  bool",
    "contents": "ends_with(${1:p})$0"
   },
   {
    "trigger": "index_of",
    "annotation": "str method",
    "kind": "function",
-   "details": "character index or -1",
+   "details": "index_of(sub: str) -> int  character index or -1",
    "contents": "index_of(${1:sub})$0"
   },
   {
    "trigger": "count",
    "annotation": "str method",
    "kind": "function",
-   "details": "non-overlapping occurrences",
+   "details": "count(sub: str) -> int  non-overlapping occurrences",
    "contents": "count(${1:sub})$0"
   },
   {
    "trigger": "replace",
    "annotation": "str method",
    "kind": "function",
-   "details": "replaces every occurrence",
+   "details": "replace(from: str, to: str) -> str  replaces every occurrence",
    "contents": "replace(${1:from}, ${2:to})$0"
   },
   {
    "trigger": "repeat",
    "annotation": "str method",
    "kind": "function",
-   "details": "new string",
+   "details": "repeat(n: int) -> str  new string",
    "contents": "repeat(${1:n})$0"
   },
   {
    "trigger": "reverse",
    "annotation": "str method",
    "kind": "function",
-   "details": "new string",
+   "details": "reverse() -> str  new string",
    "contents": "reverse()$0"
   },
   {
    "trigger": "pad_start",
    "annotation": "str method",
    "kind": "function",
-   "details": "padded string",
+   "details": "pad_start(width: int, fill?: str) -> str  padded string",
    "contents": "pad_start(${1:width})$0"
   },
   {
    "trigger": "pad_end",
    "annotation": "str method",
    "kind": "function",
-   "details": "padded string",
+   "details": "pad_end(width: int, fill?: str) -> str  padded string",
    "contents": "pad_end(${1:width})$0"
   },
   {
    "trigger": "slice",
    "annotation": "str method",
    "kind": "function",
-   "details": "substring by character index (same as s[start..end])",
+   "details": "slice(start: int, end?: int) -> str  substring by character index (same as s[start..end])",
    "contents": "slice(${1:start})$0"
   },
   {
    "trigger": "is_empty",
    "annotation": "str method",
    "kind": "function",
-   "details": "bool",
+   "details": "is_empty() -> bool  bool",
    "contents": "is_empty()$0"
   },
   {
    "trigger": "len",
    "annotation": "array method",
    "kind": "function",
-   "details": "size checks",
+   "details": "len() -> int  size checks",
    "contents": "len()$0"
   },
   {
    "trigger": "is_empty",
    "annotation": "array method",
    "kind": "function",
-   "details": "size checks",
+   "details": "is_empty() -> bool  size checks",
    "contents": "is_empty()$0"
   },
   {
    "trigger": "get",
    "annotation": "array method",
    "kind": "function",
-   "details": "item at i or default/null (no error)",
+   "details": "get(i: int, default?: any) -> any  item at i or default/null (no error)",
    "contents": "get(${1:i})$0"
   },
   {
    "trigger": "first",
    "annotation": "array method",
    "kind": "function",
-   "details": "first / last item or null",
+   "details": "first() -> any  first / last item or null",
    "contents": "first()$0"
   },
   {
    "trigger": "last",
    "annotation": "array method",
    "kind": "function",
-   "details": "first / last item or null",
+   "details": "last() -> any  first / last item or null",
    "contents": "last()$0"
   },
   {
    "trigger": "contains",
    "annotation": "array method",
    "kind": "function",
-   "details": "membership / index or -1",
+   "details": "contains(v: any) -> bool  membership / index or -1",
    "contents": "contains(${1:v})$0"
   },
   {
    "trigger": "index_of",
    "annotation": "array method",
    "kind": "function",
-   "details": "membership / index or -1",
+   "details": "index_of(v: any) -> int  membership / index or -1",
    "contents": "index_of(${1:v})$0"
   },
   {
    "trigger": "map",
    "annotation": "array method",
    "kind": "function",
-   "details": "callbacks receive (item) or (item, index)",
-   "contents": "map(${1:fn})$0"
+   "details": "map(f: fn) -> array  callbacks receive (item) or (item, index)",
+   "contents": "map(${1:f})$0"
   },
   {
    "trigger": "filter",
    "annotation": "array method",
    "kind": "function",
-   "details": "callbacks receive (item) or (item, index)",
-   "contents": "filter(${1:fn})$0"
+   "details": "filter(f: fn) -> array  callbacks receive (item) or (item, index)",
+   "contents": "filter(${1:f})$0"
   },
   {
    "trigger": "each",
    "annotation": "array method",
    "kind": "function",
-   "details": "callbacks receive (item) or (item, index)",
-   "contents": "each(${1:fn})$0"
+   "details": "each(f: fn) -> null  callbacks receive (item) or (item, index)",
+   "contents": "each(${1:f})$0"
   },
   {
    "trigger": "reduce",
    "annotation": "array method",
    "kind": "function",
-   "details": "folded value",
-   "contents": "reduce(${1:fn(acc, item)})$0"
+   "details": "reduce(f: fn, initial?: any) -> any  folded value",
+   "contents": "reduce(${1:f})$0"
   },
   {
    "trigger": "find",
    "annotation": "array method",
    "kind": "function",
-   "details": "first match / its index (null / -1)",
-   "contents": "find(${1:fn})$0"
+   "details": "find(f: fn) -> any  first match / its index (null / -1)",
+   "contents": "find(${1:f})$0"
   },
   {
    "trigger": "find_index",
    "annotation": "array method",
    "kind": "function",
-   "details": "first match / its index (null / -1)",
-   "contents": "find_index(${1:fn})$0"
+   "details": "find_index(f: fn) -> int  first match / its index (null / -1)",
+   "contents": "find_index(${1:f})$0"
   },
   {
    "trigger": "any",
    "annotation": "array method",
    "kind": "function",
-   "details": "bool / bool / int",
-   "contents": "any(${1:fn})$0"
+   "details": "any(f: fn) -> bool  bool / bool / int",
+   "contents": "any(${1:f})$0"
   },
   {
    "trigger": "all",
    "annotation": "array method",
    "kind": "function",
-   "details": "bool / bool / int",
-   "contents": "all(${1:fn})$0"
+   "details": "all(f: fn) -> bool  bool / bool / int",
+   "contents": "all(${1:f})$0"
   },
   {
    "trigger": "count",
    "annotation": "array method",
    "kind": "function",
-   "details": "bool / bool / int",
+   "details": "count(f?: fn) -> int  bool / bool / int",
    "contents": "count()$0"
   },
   {
    "trigger": "sum",
    "annotation": "array method",
    "kind": "function",
-   "details": "numbers (min/max also compare strings)",
+   "details": "sum() -> num  numbers (min/max also compare strings)",
    "contents": "sum()$0"
   },
   {
    "trigger": "min",
    "annotation": "array method",
    "kind": "function",
-   "details": "numbers (min/max also compare strings)",
+   "details": "min() -> any  numbers (min/max also compare strings)",
    "contents": "min()$0"
   },
   {
    "trigger": "max",
    "annotation": "array method",
    "kind": "function",
-   "details": "numbers (min/max also compare strings)",
+   "details": "max() -> any  numbers (min/max also compare strings)",
    "contents": "max()$0"
   },
   {
    "trigger": "sort",
    "annotation": "array method",
    "kind": "function",
-   "details": "sorted copy; key_fn picks the sort key: users.sort(fn(u) => u.age)",
+   "details": "sort(key?: fn) -> array  sorted copy; key_fn picks the sort key: users.sort(fn(u) => u.age)",
    "contents": "sort()$0"
   },
   {
    "trigger": "reverse",
    "annotation": "array method",
    "kind": "function",
-   "details": "new arrays",
+   "details": "reverse() -> array  new arrays",
    "contents": "reverse()$0"
   },
   {
    "trigger": "unique",
    "annotation": "array method",
    "kind": "function",
-   "details": "new arrays",
+   "details": "unique() -> array  new arrays",
    "contents": "unique()$0"
   },
   {
    "trigger": "flatten",
    "annotation": "array method",
    "kind": "function",
-   "details": "new arrays",
+   "details": "flatten() -> array  new arrays",
    "contents": "flatten()$0"
   },
   {
    "trigger": "slice",
    "annotation": "array method",
    "kind": "function",
-   "details": "sub-arrays",
+   "details": "slice(start: int, end?: int) -> array  sub-arrays",
    "contents": "slice(${1:start})$0"
   },
   {
    "trigger": "take",
    "annotation": "array method",
    "kind": "function",
-   "details": "sub-arrays",
+   "details": "take(n: int) -> array  sub-arrays",
    "contents": "take(${1:n})$0"
   },
   {
    "trigger": "skip",
    "annotation": "array method",
    "kind": "function",
-   "details": "sub-arrays",
+   "details": "skip(n: int) -> array  sub-arrays",
    "contents": "skip(${1:n})$0"
   },
   {
    "trigger": "chunk",
    "annotation": "array method",
    "kind": "function",
-   "details": "[[...], ...]",
+   "details": "chunk(n: int) -> array  [[...], ...]",
    "contents": "chunk(${1:n})$0"
   },
   {
    "trigger": "zip",
    "annotation": "array method",
    "kind": "function",
-   "details": "[[...], ...]",
+   "details": "zip(other: array) -> array  [[...], ...]",
    "contents": "zip(${1:other})$0"
   },
   {
    "trigger": "group_by",
    "annotation": "array method",
    "kind": "function",
-   "details": "map from key to array of items",
-   "contents": "group_by(${1:fn})$0"
+   "details": "group_by(f: fn) -> map  map from key to array of items",
+   "contents": "group_by(${1:f})$0"
   },
   {
    "trigger": "concat",
    "annotation": "array method",
    "kind": "function",
-   "details": "combined array / string / shallow copy",
-   "contents": "concat(${1:other})$0"
+   "details": "concat(...others: array) -> array  combined array / string / shallow copy",
+   "contents": "concat()$0"
   },
   {
    "trigger": "join",
    "annotation": "array method",
    "kind": "function",
-   "details": "combined array / string / shallow copy",
+   "details": "join(sep?: str) -> str  combined array / string / shallow copy",
    "contents": "join()$0"
   },
   {
    "trigger": "copy",
    "annotation": "array method",
    "kind": "function",
-   "details": "combined array / string / shallow copy",
+   "details": "copy() -> array  combined array / string / shallow copy",
    "contents": "copy()$0"
   },
   {
    "trigger": "push",
    "annotation": "array method",
    "kind": "function",
-   "details": "append",
+   "details": "push(...items: any) -> null  append",
    "contents": "push()$0"
   },
   {
    "trigger": "pop",
    "annotation": "array method",
    "kind": "function",
-   "details": "remove and return the last / first item (null if empty)",
+   "details": "pop() -> any  remove and return the last / first item (null if empty)",
    "contents": "pop()$0"
   },
   {
    "trigger": "shift",
    "annotation": "array method",
    "kind": "function",
-   "details": "remove and return the last / first item (null if empty)",
+   "details": "shift() -> any  remove and return the last / first item (null if empty)",
    "contents": "shift()$0"
   },
   {
    "trigger": "unshift",
    "annotation": "array method",
    "kind": "function",
-   "details": "insert at the front",
+   "details": "unshift(...items: any) -> null  insert at the front",
    "contents": "unshift()$0"
   },
   {
    "trigger": "insert",
    "annotation": "array method",
    "kind": "function",
-   "details": "insert at a position",
+   "details": "insert(index: int, item: any) -> null  insert at a position",
    "contents": "insert(${1:index}, ${2:item})$0"
   },
   {
    "trigger": "remove_at",
    "annotation": "array method",
    "kind": "function",
-   "details": "remove and return the item at index",
+   "details": "remove_at(index: int) -> any  remove and return the item at index",
    "contents": "remove_at(${1:index})$0"
   },
   {
    "trigger": "remove",
    "annotation": "array method",
    "kind": "function",
-   "details": "remove the first equal item; returns true if found",
+   "details": "remove(value: any) -> bool  remove the first equal item; returns true if found",
    "contents": "remove(${1:value})$0"
   },
   {
    "trigger": "clear",
    "annotation": "array method",
    "kind": "function",
-   "details": "remove everything",
+   "details": "clear() -> null  remove everything",
    "contents": "clear()$0"
   },
   {
    "trigger": "len",
    "annotation": "map method",
    "kind": "function",
-   "details": "size checks",
+   "details": "len() -> int  size checks",
    "contents": "len()$0"
   },
   {
    "trigger": "is_empty",
    "annotation": "map method",
    "kind": "function",
-   "details": "size checks",
+   "details": "is_empty() -> bool  size checks",
    "contents": "is_empty()$0"
   },
   {
    "trigger": "keys",
    "annotation": "map method",
    "kind": "function",
-   "details": "arrays (insertion order); entries are [key, value]",
+   "details": "keys() -> array  arrays (insertion order); entries are [key, value]",
    "contents": "keys()$0"
   },
   {
    "trigger": "values",
    "annotation": "map method",
    "kind": "function",
-   "details": "arrays (insertion order); entries are [key, value]",
+   "details": "values() -> array  arrays (insertion order); entries are [key, value]",
    "contents": "values()$0"
   },
   {
    "trigger": "entries",
    "annotation": "map method",
    "kind": "function",
-   "details": "arrays (insertion order); entries are [key, value]",
+   "details": "entries() -> array  arrays (insertion order); entries are [key, value]",
    "contents": "entries()$0"
   },
   {
    "trigger": "has",
    "annotation": "map method",
    "kind": "function",
-   "details": "bool (same as key in m)",
+   "details": "has(key: str) -> bool  bool (same as key in m)",
    "contents": "has(${1:key})$0"
   },
   {
    "trigger": "get",
    "annotation": "map method",
    "kind": "function",
-   "details": "value or default/null",
+   "details": "get(key: str, default?: any) -> any  value or default/null",
    "contents": "get(${1:key})$0"
   },
   {
    "trigger": "set",
    "annotation": "map method",
    "kind": "function",
-   "details": "same as m[key] = value",
+   "details": "set(key: str, value: any) -> null  same as m[key] = value",
    "contents": "set(${1:key}, ${2:value})$0"
   },
   {
    "trigger": "remove",
    "annotation": "map method",
    "kind": "function",
-   "details": "removes and returns the value (or null)",
+   "details": "remove(key: str) -> any  removes and returns the value (or null)",
    "contents": "remove(${1:key})$0"
   },
   {
    "trigger": "merge",
    "annotation": "map method",
    "kind": "function",
-   "details": "new map with later maps winning",
-   "contents": "merge(${1:other})$0"
+   "details": "merge(...others: map) -> map  new map with later maps winning",
+   "contents": "merge()$0"
   },
   {
    "trigger": "filter",
    "annotation": "map method",
    "kind": "function",
-   "details": "new map / iteration",
-   "contents": "filter(${1:fn(key, value)})$0"
+   "details": "filter(f: fn) -> map  new map / iteration",
+   "contents": "filter(${1:f})$0"
   },
   {
    "trigger": "each",
    "annotation": "map method",
    "kind": "function",
-   "details": "new map / iteration",
-   "contents": "each(${1:fn(key, value)})$0"
+   "details": "each(f: fn) -> null  new map / iteration",
+   "contents": "each(${1:f})$0"
   },
   {
    "trigger": "copy",
    "annotation": "map method",
    "kind": "function",
-   "details": "shallow copy",
+   "details": "copy() -> map  shallow copy",
    "contents": "copy()$0"
   },
   {
    "trigger": "clear",
    "annotation": "map method",
    "kind": "function",
-   "details": "remove every key",
+   "details": "clear() -> null  remove every key",
    "contents": "clear()$0"
   },
   {
    "trigger": "abs",
    "annotation": "number method",
    "kind": "function",
-   "details": "(-3).abs() == 3",
+   "details": "abs() -> num  (-3).abs() == 3",
    "contents": "abs()$0"
   },
   {
    "trigger": "round",
    "annotation": "number method",
    "kind": "function",
-   "details": "3.14159.round(2) == 3.14; without digits returns an int",
+   "details": "round(digits?: int) -> num  3.14159.round(2) == 3.14; without digits returns an int",
    "contents": "round()$0"
   },
   {
    "trigger": "floor",
    "annotation": "number method",
    "kind": "function",
-   "details": "ints",
+   "details": "floor() -> int  ints",
    "contents": "floor()$0"
   },
   {
    "trigger": "ceil",
    "annotation": "number method",
    "kind": "function",
-   "details": "ints",
+   "details": "ceil() -> int  ints",
    "contents": "ceil()$0"
   },
   {
    "trigger": "fixed",
    "annotation": "number method",
    "kind": "function",
-   "details": "string with exactly digits decimals: 2.5.fixed(2) == \"2.50\"",
+   "details": "fixed(digits: int = 2) -> str  string with exactly digits decimals: 2.5.fixed(2) == \"2.50\"",
    "contents": "fixed()$0"
   },
   {
    "trigger": "clamp",
    "annotation": "number method",
    "kind": "function",
-   "details": "value limited to the range",
+   "details": "clamp(lo: num, hi: num) -> num  value limited to the range",
    "contents": "clamp(${1:lo}, ${2:hi})$0"
   },
   {
    "trigger": "get",
    "annotation": "app method",
    "kind": "function",
-   "details": "add a route; :name captures a segment, * captures the rest",
+   "details": "get(path: str, handler: fn) -> null  add a route; :name captures a segment, * captures the rest",
    "contents": "get(${1:path}, ${2:handler})$0"
   },
   {
    "trigger": "post",
    "annotation": "app method",
    "kind": "function",
-   "details": "add a route; :name captures a segment, * captures the rest",
+   "details": "post(path: str, handler: fn) -> null  add a route; :name captures a segment, * captures the rest",
    "contents": "post(${1:path}, ${2:handler})$0"
   },
   {
    "trigger": "put",
    "annotation": "app method",
    "kind": "function",
-   "details": "add a route; :name captures a segment, * captures the rest",
+   "details": "put(path: str, handler: fn) -> null  add a route; :name captures a segment, * captures the rest",
    "contents": "put(${1:path}, ${2:handler})$0"
   },
   {
    "trigger": "patch",
    "annotation": "app method",
    "kind": "function",
-   "details": "add a route; :name captures a segment, * captures the rest",
+   "details": "patch(path: str, handler: fn) -> null  add a route; :name captures a segment, * captures the rest",
    "contents": "patch(${1:path}, ${2:handler})$0"
   },
   {
    "trigger": "delete",
    "annotation": "app method",
    "kind": "function",
-   "details": "add a route; :name captures a segment, * captures the rest",
+   "details": "delete(path: str, handler: fn) -> null  add a route; :name captures a segment, * captures the rest",
    "contents": "delete(${1:path}, ${2:handler})$0"
   },
   {
    "trigger": "any",
    "annotation": "app method",
    "kind": "function",
-   "details": "add a route; :name captures a segment, * captures the rest",
+   "details": "any(path: str, handler: fn) -> null  add a route; :name captures a segment, * captures the rest",
    "contents": "any(${1:path}, ${2:handler})$0"
   },
   {
    "trigger": "static",
    "annotation": "app method",
    "kind": "function",
-   "details": "serve files from dir under prefix",
+   "details": "static(prefix: str, dir: str) -> null  serve files from dir under prefix",
    "contents": "static(${1:prefix}, ${2:dir})$0"
   },
   {
    "trigger": "before",
    "annotation": "app method",
    "kind": "function",
-   "details": "runs before routing; return a response to stop, or null to continue",
-   "contents": "before(${1:fn(req)})$0"
+   "details": "before(hook: fn) -> null  runs before routing; return a response to stop, or null to continue",
+   "contents": "before(${1:hook})$0"
   },
   {
    "trigger": "not_found",
    "annotation": "app method",
    "kind": "function",
-   "details": "custom 404",
-   "contents": "not_found(${1:fn(req)})$0"
+   "details": "not_found(handler: fn) -> null  custom 404",
+   "contents": "not_found(${1:handler})$0"
   },
   {
    "trigger": "limit",
    "annotation": "app method",
    "kind": "function",
-   "details": "maximum request body (default 10 MB)",
+   "details": "limit(bytes: int) -> null  maximum request body (default 10 MB)",
    "contents": "limit(${1:bytes})$0"
   },
   {
    "trigger": "logging",
    "annotation": "app method",
    "kind": "function",
-   "details": "access log on/off (errors are always logged)",
-   "contents": "logging(${1:bool})$0"
+   "details": "logging(on: bool) -> null  access log on/off (errors are always logged)",
+   "contents": "logging(${1:on})$0"
   },
   {
    "trigger": "sessions",
    "annotation": "app method",
    "kind": "function",
-   "details": "cookie sessions (req.session) and CSRF protection; options cookie, max_age (seconds, default 7 days), secure, csrf (default true). See [Sessions](06-web.md#sessions-and-csrf-protection).",
+   "details": "sessions(secret: str, options?: map) -> null  cookie sessions (req.session) and CSRF protection; options cookie, max_age (seconds, default 7 days), secure, csrf (default true). See [Sessions](06-web.md#sessions-and-csrf-protection).",
    "contents": "sessions(${1:secret})$0"
   },
   {
    "trigger": "request",
    "annotation": "app method",
    "kind": "function",
-   "details": "simulate a request (for tests); options: headers, json, form, body, files",
+   "details": "request(method: str, path: str, options?: map) -> map  simulate a request (for tests); options: headers, json, form, body, files",
    "contents": "request(${1:method}, ${2:path})$0"
   },
   {
    "trigger": "listen",
    "annotation": "app method",
    "kind": "function",
-   "details": "start serving (blocks)",
+   "details": "listen(port: int, host: str = \"127.0.0.1\") -> null  start serving (blocks)",
    "contents": "listen(${1:port})$0"
   },
   {
-   "trigger": "exec",
-   "annotation": "connection method",
-   "kind": "function",
-   "details": "{ affected, last_id }",
-   "contents": "exec(${1:sql})$0"
+   "trigger": "filename",
+   "annotation": "file field: str",
+   "kind": "variable",
+   "details": "safe file name: last path part, only letters, digits, ., -, _",
+   "contents": "filename"
   },
   {
-   "trigger": "query",
-   "annotation": "connection method",
-   "kind": "function",
-   "details": "rows / first row / first value",
-   "contents": "query(${1:sql})$0"
+   "trigger": "original_filename",
+   "annotation": "file field: str",
+   "kind": "variable",
+   "details": "the name the browser sent (do not use it in paths)",
+   "contents": "original_filename"
   },
   {
-   "trigger": "one",
-   "annotation": "connection method",
-   "kind": "function",
-   "details": "rows / first row / first value",
-   "contents": "one(${1:sql})$0"
+   "trigger": "content_type",
+   "annotation": "file field: str",
+   "kind": "variable",
+   "details": "type the browser sent, e.g. \"image/png\" (not verified)",
+   "contents": "content_type"
   },
   {
-   "trigger": "value",
-   "annotation": "connection method",
+   "trigger": "size",
+   "annotation": "file field: int",
+   "kind": "variable",
+   "details": "size in bytes",
+   "contents": "size"
+  },
+  {
+   "trigger": "save",
+   "annotation": "file method",
    "kind": "function",
-   "details": "rows / first row / first value",
-   "contents": "value(${1:sql})$0"
+   "details": "save(path: str) -> int  write the file (creates missing folders); returns the size",
+   "contents": "save(${1:path})$0"
+  },
+  {
+   "trigger": "text",
+   "annotation": "file method",
+   "kind": "function",
+   "details": "text() -> str  the content as text (UTF-8)",
+   "contents": "text()$0"
   },
   {
    "trigger": "transaction",
    "annotation": "connection method",
    "kind": "function",
-   "details": "commit on success, rollback on error",
-   "contents": "transaction(${1:fn(tx)})$0"
+   "details": "transaction(f: fn) -> any  commit on success, rollback on error",
+   "contents": "transaction(${1:f})$0"
   },
   {
    "trigger": "migrate",
    "annotation": "connection method",
    "kind": "function",
-   "details": "apply the *.sql files in dir that have not run yet, in name order; returns the names applied. See [Migrations](07-databases.md#migrations).",
+   "details": "migrate(dir: str) -> array  apply the *.sql files in dir that have not run yet, in name order; returns the names applied. See [Migrations](07-databases.md#migrations).",
    "contents": "migrate(${1:dir})$0"
   },
   {
    "trigger": "close",
    "annotation": "connection method",
    "kind": "function",
-   "details": "close",
+   "details": "close() -> null  close",
    "contents": "close()$0"
   },
   {
    "trigger": "len",
    "annotation": "range method",
    "kind": "function",
-   "details": "Number of integers in the range.",
+   "details": "len() -> int  Number of integers in the range.",
    "contents": "len()$0"
   },
   {
    "trigger": "contains",
    "annotation": "range method",
    "kind": "function",
-   "details": "true if n is in the range.",
+   "details": "contains(n: int) -> bool  true if n is in the range.",
    "contents": "contains(${1:n})$0"
   },
   {
    "trigger": "to_array",
    "annotation": "range method",
    "kind": "function",
-   "details": "The range as an array of ints.",
+   "details": "to_array() -> array  The range as an array of ints.",
    "contents": "to_array()$0"
   },
   {
@@ -1771,6 +1771,12 @@
    "annotation": "keyword",
    "kind": "keyword",
    "contents": "impl"
+  },
+  {
+   "trigger": "enum",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "enum"
   },
   {
    "trigger": "try",
