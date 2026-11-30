@@ -1,68 +1,95 @@
 name: release
 
 # Push a tag like v0.8.0 to build every platform and publish a GitHub release.
+# To rebuild an existing tag (for example after a runner failure), start the
+# workflow by hand: Actions > release > Run workflow, with the tag name.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build and publish (for example v0.10.0)"
+        required: true
 
 permissions:
   contents: write
 
 jobs:
   build:
+    name: build (${{ matrix.label }})
     strategy:
       fail-fast: false
       matrix:
+        # builds: space-separated "package-name:rust-target" pairs built on one runner
         include:
-          - { name: linux-x86_64,   os: ubuntu-22.04,     target: x86_64-unknown-linux-gnu }
-          - { name: linux-aarch64,  os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
+          - { label: linux-x86_64,   os: ubuntu-22.04,     targets: x86_64-unknown-linux-gnu,   builds: "linux-x86_64:x86_64-unknown-linux-gnu" }
+          - { label: linux-aarch64,  os: ubuntu-22.04-arm, targets: aarch64-unknown-linux-gnu,  builds: "linux-aarch64:aarch64-unknown-linux-gnu" }
           # Static builds: no glibc needed (older distros, Alpine, minimal containers)
-          - { name: linux-x86_64-musl,  os: ubuntu-22.04,     target: x86_64-unknown-linux-musl, musl: true }
-          - { name: linux-aarch64-musl, os: ubuntu-22.04-arm, target: aarch64-unknown-linux-musl, musl: true }
-          - { name: macos-aarch64,  os: macos-latest,     target: aarch64-apple-darwin }
-          - { name: macos-x86_64,   os: macos-latest,     target: x86_64-apple-darwin }
-          - { name: windows-x86_64, os: windows-latest,   target: x86_64-pc-windows-msvc }
+          - { label: linux-x86_64-musl,  os: ubuntu-22.04,     targets: x86_64-unknown-linux-musl,  builds: "linux-x86_64-musl:x86_64-unknown-linux-musl", musl: true }
+          - { label: linux-aarch64-musl, os: ubuntu-22.04-arm, targets: aarch64-unknown-linux-musl, builds: "linux-aarch64-musl:aarch64-unknown-linux-musl", musl: true }
+          # Both macOS builds on one Apple Silicon runner (macOS runners are scarce;
+          # the Intel binary is cross-compiled and tested under Rosetta when available)
+          - { label: macos, os: macos-latest, targets: "aarch64-apple-darwin,x86_64-apple-darwin", builds: "macos-aarch64:aarch64-apple-darwin macos-x86_64:x86_64-apple-darwin" }
+          - { label: windows-x86_64, os: windows-latest,   targets: x86_64-pc-windows-msvc,     builds: "windows-x86_64:x86_64-pc-windows-msvc" }
     runs-on: ${{ matrix.os }}
     env:
       CC_x86_64_unknown_linux_musl: musl-gcc
       CC_aarch64_unknown_linux_musl: musl-gcc
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.targets }}
       - name: Install musl tools
         if: matrix.musl
         run: sudo apt-get update && sudo apt-get install -y musl-tools
       - name: Build
-        run: cargo build --release --target ${{ matrix.target }}
-      - name: Smoke test
-        if: matrix.target != 'x86_64-apple-darwin'
         shell: bash
         run: |
-          bin=target/${{ matrix.target }}/release/korr
-          "$bin" version
-          "$bin" -e 'print("ok", 1 + 2)'
+          for b in ${{ matrix.builds }}; do
+            cargo build --release --target "${b#*:}"
+          done
+      - name: Smoke test
+        shell: bash
+        run: |
+          for b in ${{ matrix.builds }}; do
+            bin=target/${b#*:}/release/korr
+            if [ "${b#*:}" = x86_64-apple-darwin ] && [ "$(uname -m)" = arm64 ]; then
+              if ! arch -x86_64 /usr/bin/true 2>/dev/null; then
+                echo "skip $bin: Rosetta is not available"; continue
+              fi
+              bin="arch -x86_64 $bin"
+            fi
+            $bin version
+            $bin -e 'print("ok", 1 + 2)'
+          done
       - name: Package (Linux / macOS)
         if: runner.os != 'Windows'
         run: |
-          mkdir -p dist pkg
-          cp target/${{ matrix.target }}/release/korr pkg/korr
-          cp LICENSE README.md pkg/
-          tar -czf dist/korr-${{ matrix.name }}.tar.gz -C pkg korr LICENSE README.md
-          cp pkg/korr dist/korr-setup-${{ matrix.name }}
+          mkdir -p dist
+          for b in ${{ matrix.builds }}; do
+            name=${b%%:*}; target=${b#*:}
+            rm -rf pkg && mkdir pkg
+            cp "target/$target/release/korr" pkg/korr
+            cp LICENSE README.md pkg/
+            tar -czf "dist/korr-$name.tar.gz" -C pkg korr LICENSE README.md
+            cp pkg/korr "dist/korr-setup-$name"
+          done
       - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist, pkg | Out-Null
-          Copy-Item target/${{ matrix.target }}/release/korr.exe pkg/korr.exe
+          Copy-Item target/x86_64-pc-windows-msvc/release/korr.exe pkg/korr.exe
           Copy-Item LICENSE, README.md pkg/
-          Compress-Archive -Path pkg/* -DestinationPath dist/korr-${{ matrix.name }}.zip
-          Copy-Item pkg/korr.exe dist/korr-setup-${{ matrix.name }}.exe
+          Compress-Archive -Path pkg/* -DestinationPath dist/korr-windows-x86_64.zip
+          Copy-Item pkg/korr.exe dist/korr-setup-windows-x86_64.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: korr-${{ matrix.name }}
+          name: korr-${{ matrix.label }}
           path: dist/*
 
   publish:
@@ -70,6 +97,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -79,7 +108,7 @@ jobs:
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           CODENAME=$(sed -n 's/.*CODENAME: &str = "\(.*\)";/\1/p' src/cli/mod.rs)
           sed "s/{{VERSION}}/$TAG/g; s/{{CODENAME}}/$CODENAME/g" .github/release-notes.md > notes.md
