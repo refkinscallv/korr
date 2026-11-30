@@ -32,6 +32,16 @@ In 0.9 "Agate":
 * Done: Migrations with `conn.migrate(dir)`
 * Done: Source tree organised by component, rustfmt and Clippy in CI, developer documentation
 
+In 0.10 "Basalt" (in progress, not released yet):
+
+* Done: Enums with data and exhaustive `match`
+* Done: Command-line programs: `cli.parse` (options, arguments, generated help), the
+  `term` module (colours, terminal width), `fs.walk` and `fs.glob`
+* Done: `korr fmt` and `korr check --json`
+* Done: Editor features: typed signatures, go to definition, references, rename,
+  formatting, errors as you type
+* Done: Benchmark suite with 23 workloads, start-up time and memory (`bench/run.py`)
+
 ## Phase 1: production-ready backend (0.10 "Basalt" and later)
 
 The biggest limit today is that the server handles one request at a time.
@@ -73,6 +83,8 @@ Moving closer to Rust's promise of catching bugs before the program runs:
   annotations (`fn f(n: int) -> str`) to report type errors at compile time,
   and infer types where annotations are missing.
 * Done (0.10): **Enums with data** (sum types) and exhaustive `match`, checked before the program runs.
+* Planned: **`Option`/`Result`-style error values** built on enums, with a `?` operator
+  to pass errors up.
 * Planned: **Interfaces / traits** for structs.
 * Planned: **Cycle collection**, so data structures that reference themselves are
   freed (today they live until the program exits).
@@ -81,9 +93,10 @@ Moving closer to Rust's promise of catching bugs before the program runs:
 
 ## Phase 4: tooling
 
-* Planned: **`korr fmt`**: one official code style.
-* Planned: **Language server (LSP)**: errors as you type, go to definition, rename,
-  type information on hover, in every editor that speaks LSP.
+* Done (0.10): **`korr fmt`**: one official code style.
+* Planned: **Language server (LSP)**: the VS Code features of 0.10 (errors as you
+  type, go to definition, rename, typed hover) for every editor that speaks LSP
+  (Neovim, Helix, Zed, Sublime Text, JetBrains).
 * Planned: Debugger (breakpoints, stepping) and test coverage (`korr test --coverage`).
 * Planned: `korr doc`: documentation pages from `//` comments.
 * Planned: **Package registry** with `korr publish` and version ranges.
@@ -92,12 +105,15 @@ Moving closer to Rust's promise of catching bugs before the program runs:
 
 ## Phase 5: speed
 
-Always in safe Rust; every change is measured with `bench/run.sh` and
-`bench/suite.sh`.
+Always in safe Rust; every change is measured with `bench/run.py` (see
+[bench/RESULTS.md](bench/RESULTS.md) for the current numbers).
 
 * Planned: Cheaper function and method calls (today ~25 to 30 ns): inline caches for
   method and field lookups, callbacks (`map`, `filter`) that run inside the VM
   instead of re-entering it.
+* Planned: **Growing strings in place**: `s += "x"` in a loop copies the whole
+  string each time today (quadratic); a string builder representation will make it
+  linear, as in PHP, Node.js and CPython.
 * Planned: Faster strings and maps (interned keys, fewer copies).
 * Planned: Ahead-of-time compilation of hot functions to machine code (for example
   with Cranelift) for numeric code.

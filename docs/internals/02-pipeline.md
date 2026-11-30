@@ -82,8 +82,12 @@ function scopes, each with nested block scopes.
   `NameError: Undefined variable 'totl'` with the hint `did you mean 'total'?`.
 * `const` reassignment, a name declared twice in one scope, `break` outside a
   loop and `return` outside a function are errors.
-* `fn` and `struct` declarations are **hoisted**: they can be used above the line
-  that defines them.
+* `fn`, `struct` and `enum` declarations are **hoisted**: they can be used above
+  the line that defines them.
+* **Enums** are checked here: `Shape.Circl` (unknown variant, with a suggestion),
+  `Shape.Circle(a, b)` in a pattern when the variant has one field, and a `match`
+  on variant patterns that leaves a variant out without a `_` arm
+  (`MatchError: This match does not handle Shape.Empty`).
 * It records which variables are **captured** by inner functions; the compiler
   needs that to place them.
 
@@ -118,11 +122,19 @@ are much cheaper than the general ones:
 | `for p in prices` | `IterInit` / `IterNext` |
 | `total(xs)` where `total` is a known global | `CallGlobal` |
 
+An `enum` declaration becomes one `Enum` instruction that builds a map from
+variant name to constructor (variants with fields) or instance (variants
+without). Each variant is a struct type that remembers its enum (`variant_of`),
+so `type()`, `is` checks and printing (`Shape.Circle(r: 2.0)`) know where it
+belongs. A variant pattern compiles to `VariantPat` (is the value this variant
+of this enum?) followed by one `FieldAt` per field, which reads the field by
+position into a register for the nested patterns.
+
 `try`/`catch` becomes `TryBegin`/`TryEnd` instructions that push and pop a
 handler; a `finally` body is copied into every path that leaves the block
 (normal end, `break`, `continue`, `return`).
 
-There are 83 instructions; their definitions and comments are in the `Op` enum.
+There are 86 instructions; their definitions and comments are in the `Op` enum.
 
 ## 5. The virtual machine
 
@@ -162,8 +174,8 @@ source line and the hint.
 2. Emit it from `compiler/mod.rs`.
 3. Execute it: in `fast_run` if it only needs registers, otherwise in `run` (hot)
    or `slow_op` (rare). A fast path must fall back to the general case.
-4. Add a test to `tests/language_test.krr` and measure with `bench/run.sh` and
-   `bench/suite.sh` before and after.
+4. Add a test to `tests/language_test.krr` and measure with `python3 bench/run.py`
+   before and after.
 
 ---
 

@@ -1,0 +1,291 @@
+// Korr workloads for bench/run.py. Each case prints: category|name|ms|checksum
+// The same programs exist in php.php, node.js and python.py.
+
+struct Point
+    x: int
+    y: int
+
+impl Point
+    fn len2(self) => self.x * self.x + self.y * self.y
+
+struct Body
+    x: float
+    y: float
+    z: float
+    vx: float
+    vy: float
+    vz: float
+    mass: float
+
+fn fib(n)
+    if n < 2
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+fn make_counter()
+    let n = 0
+    fn next()
+        n += 1
+        return n
+    return next
+
+fn lcg_array(n)
+    let out = []
+    let x = 42
+    for i in 0..n
+        x = x * 48271 % 2147483647
+        out.push(x)
+    return out
+
+fn tree(depth)
+    if depth == 0
+        return [null, null]
+    return [tree(depth - 1), tree(depth - 1)]
+
+fn check(t)
+    if t[0] == null
+        return 1
+    return 1 + check(t[0]) + check(t[1])
+
+fn spectral_a(i, j) => 1.0 / ((i + j) * (i + j + 1) / 2 + i + 1)
+
+fn mul_av(v, n)
+    let out = []
+    for i in 0..n
+        let s = 0.0
+        for j in 0..n
+            s += spectral_a(i, j) * v[j]
+        out.push(s)
+    return out
+
+fn mul_atv(v, n)
+    let out = []
+    for i in 0..n
+        let s = 0.0
+        for j in 0..n
+            s += spectral_a(j, i) * v[j]
+        out.push(s)
+    return out
+
+fn energy(bodies)
+    let e = 0.0
+    let n = len(bodies)
+    for i in 0..n
+        let b = bodies[i]
+        e += 0.5 * b.mass * (b.vx * b.vx + b.vy * b.vy + b.vz * b.vz)
+        for j in (i + 1)..n
+            let c = bodies[j]
+            let dx = b.x - c.x
+            let dy = b.y - c.y
+            let dz = b.z - c.z
+            e -= b.mass * c.mass / math.sqrt(dx * dx + dy * dy + dz * dz)
+    return e
+
+fn advance(bodies, dt)
+    let n = len(bodies)
+    for i in 0..n
+        let b = bodies[i]
+        for j in (i + 1)..n
+            let c = bodies[j]
+            let dx = b.x - c.x
+            let dy = b.y - c.y
+            let dz = b.z - c.z
+            let d2 = dx * dx + dy * dy + dz * dz
+            let mag = dt / (d2 * math.sqrt(d2))
+            b.vx -= dx * c.mass * mag
+            b.vy -= dy * c.mass * mag
+            b.vz -= dz * c.mass * mag
+            c.vx += dx * b.mass * mag
+            c.vy += dy * b.mass * mag
+            c.vz += dz * b.mass * mag
+    for b in bodies
+        b.x += dt * b.vx
+        b.y += dt * b.vy
+        b.z += dt * b.vz
+
+fn make_bodies()
+    let pi = 3.141592653589793
+    let solar = 4.0 * pi * pi
+    let year = 365.24
+    let bodies = [
+        Body(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, solar),
+        Body(4.84143144246472090e+00, -1.16032004402742839e+00, -1.03622044471123109e-01, 1.66007664274403694e-03 * year, 7.69901118419740425e-03 * year, -6.90460016972063023e-05 * year, 9.54791938424326609e-04 * solar),
+        Body(8.34336671824457987e+00, 4.12479856412430479e+00, -4.03523417114321381e-01, -2.76742510726862411e-03 * year, 4.99852801234917238e-03 * year, 2.30417297573763929e-05 * year, 2.85885980666130812e-04 * solar),
+        Body(1.28943695621391310e+01, -1.51111514016986312e+01, -2.23307578892655734e-01, 2.96460137564761618e-03 * year, 2.37847173959480950e-03 * year, -2.96589568540237556e-05 * year, 4.36624404335156298e-05 * solar),
+        Body(1.53796971148509165e+01, -2.59193146099879641e+01, 1.79258772950371181e-01, 2.68067772490389322e-03 * year, 1.62824170038242295e-03 * year, -9.51592254519715870e-05 * year, 5.15138902046611451e-05 * solar),
+    ]
+    let px = 0.0
+    let py = 0.0
+    let pz = 0.0
+    for b in bodies
+        px += b.vx * b.mass
+        py += b.vy * b.mass
+        pz += b.vz * b.mass
+    bodies[0].vx = -px / solar
+    bodies[0].vy = -py / solar
+    bodies[0].vz = -pz / solar
+    return bodies
+
+let text_line = "the quick brown fox jumps over the lazy dog 12345, contact: ana@example.com; "
+let text = text_line.repeat(13000)
+
+let cases = [
+    ["core", "loop_int", fn()
+        let s = 0
+        for i in 0..10000000
+            s += i
+        return s
+    ],
+    ["core", "loop_float", fn()
+        let s = 0.0
+        for i in 0..2000000
+            s += i * 0.5
+        return s
+    ],
+    ["core", "fib_recursive", fn() => fib(27)],
+    ["core", "closures", fn()
+        let next = make_counter()
+        let last = 0
+        for i in 0..1000000
+            last = next()
+        return last
+    ],
+    ["collections", "array_push", fn()
+        let a = []
+        for i in 0..1000000
+            a.push(i)
+        return len(a)
+    ],
+    ["collections", "array_index", fn()
+        let a = range(0, 1000000)
+        let s = 0
+        for i in 0..len(a)
+            s += a[i]
+        return s
+    ],
+    ["collections", "array_iterate", fn()
+        let a = range(0, 1000000)
+        let s = 0
+        for v in a
+            s += v
+        return s
+    ],
+    ["collections", "array_sort", fn()
+        let sorted = lcg_array(200000).sort()
+        return sorted[100000]
+    ],
+    ["collections", "map_filter_reduce", fn()
+        let a = range(0, 300000)
+        return a.map(fn(v) => v * 2).filter(fn(v) => v % 3 == 0).reduce(fn(acc, v) => acc + v, 0)
+    ],
+    ["collections", "map_string_keys", fn()
+        let m = {}
+        for i in 0..200000
+            m["k{i}"] = i
+        let s = 0
+        for i in 0..200000
+            s += m["k{i}"]
+        return s
+    ],
+    ["strings", "interpolate_join", fn()
+        let parts = []
+        for i in 0..200000
+            parts.push("item-{i}")
+        return len(parts.join(","))
+    ],
+    ["strings", "concat", fn()
+        let s = ""
+        for i in 0..200000
+            s += "x"
+        return len(s)
+    ],
+    ["strings", "split_join", fn()
+        let fields = text.split(" ")
+        return len(fields.join("|"))
+    ],
+    ["strings", "search_replace", fn()
+        let n = text.count("fox")
+        let r = text.replace("lazy", "sleepy")
+        return n + len(r)
+    ],
+    ["objects", "struct_method", fn()
+        let s = 0
+        for i in 0..300000
+            let p = Point(x: i, y: i + 1)
+            s += p.len2() % 7
+        return s
+    ],
+    ["objects", "field_update", fn()
+        let p = Point(0, 0)
+        for i in 0..1000000
+            p.x += 1
+            p.y += 2
+        return p.x + p.y
+    ],
+    ["algorithms", "nbody", fn()
+        let bodies = make_bodies()
+        for i in 0..50000
+            advance(bodies, 0.01)
+        return energy(bodies).round(9)
+    ],
+    ["algorithms", "binary_trees", fn()
+        let total = 0
+        for i in 0..4
+            total += check(tree(14))
+        return total
+    ],
+    ["algorithms", "sieve", fn()
+        let n = 2000000
+        let flags = []
+        for i in 0..(n + 1)
+            flags.push(true)
+        let count = 0
+        for i in 2..(n + 1)
+            if flags[i]
+                count += 1
+                let j = i * i
+                while j <= n
+                    flags[j] = false
+                    j += i
+        return count
+    ],
+    ["algorithms", "spectral_norm", fn()
+        let n = 100
+        let u = []
+        for i in 0..n
+            u.push(1.0)
+        let v = []
+        for i in 0..10
+            v = mul_atv(mul_av(u, n), n)
+            u = mul_atv(mul_av(v, n), n)
+        let vbv = 0.0
+        let vv = 0.0
+        for i in 0..n
+            vbv += u[i] * v[i]
+            vv += v[i] * v[i]
+        return math.sqrt(vbv / vv).round(9)
+    ],
+    ["stdlib", "json", fn()
+        let rows = []
+        for i in 0..20000
+            rows.push({ id: i, name: "user {i}", tags: ["a", "b"], active: i % 2 == 0 })
+        let back = json.decode(json.encode(rows))
+        return len(back) + back[19999].id
+    ],
+    ["stdlib", "regex", fn() => len(re.find_all('[a-z]+@[a-z]+\.[a-z]+', text))],
+    ["stdlib", "sha256", fn()
+        let h = ""
+        for i in 0..20
+            h = crypto.sha256(text + h)
+        return h.slice(0, 12)
+    ],
+]
+
+let only = os.args().get(0)
+for c in cases
+    if only != null and c[1] != only
+        continue
+    c[2]()
+    let t = clock()
+    let result = c[2]()
+    print("{c[0]}|{c[1]}|{(clock() - t).fixed(3)}|{result}")

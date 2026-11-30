@@ -95,7 +95,7 @@ approved, the maintainer merges it.
   and limits (body size, nesting depth, recursion) stay in place. Read
   [Security model](docs/en/11-security.md) before touching these areas.
 * **Speed matters, measured.** For changes to the compiler or VM, run
-  `bench/run.sh` and `bench/suite.sh` before and after, and include the numbers
+  `python3 bench/run.py` (or `--only <case>`) before and after, and include the numbers
   in the pull request. Do not trade safety for speed.
 * **Clear errors.** Runtime and compile errors say what went wrong, where, and
   ideally how to fix it (`rt_hint(...)`).

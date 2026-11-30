@@ -27,14 +27,20 @@ real request without opening a socket.
 
 ## Benchmarks
 
+* `python3 bench/run.py`: the main suite. 23 workloads in six categories (core
+  language, collections, strings, objects, classic algorithms, standard library)
+  in Korr, PHP, Node.js and Python. The programs are in `bench/workloads/`; each
+  case prints a checksum and the runner fails when the languages disagree, so a
+  faster number can never come from doing less work. Each case runs in its own
+  process, once to warm up and once timed, several times (median); the runner
+  also measures start-up time and peak memory, and writes `bench/RESULTS.md` and
+  `bench/results.json`. `--only name` runs a subset.
 * `bench/run.sh`: a tight loop in Korr, PHP, Node.js and Python.
-* `bench/suite.sh`: eight everyday workloads (calls, arrays, maps, strings,
-  structs, floats, callbacks).
+* `bench/suite.sh`: eight small everyday workloads (the older suite, kept because
+  CI runs `bench/suite.krr` as a smoke test).
 
-Both run a 50 ms CPU warm-up first, because laptops raise their clock speed over
-the first tens of milliseconds and would otherwise favour slow-starting
-interpreters. Changes to the compiler or VM should include numbers from both,
-before and after.
+Changes to the compiler or VM should include numbers from `bench/run.py` (at
+least for the affected cases) before and after.
 
 ## Style
 

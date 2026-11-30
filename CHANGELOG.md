@@ -7,6 +7,49 @@ contain breaking changes).
 
 ## [Unreleased]
 
+Work towards 0.10 "Basalt".
+
+### Added
+
+- Enums with data: `enum Shape { Circle(r: float), Rect(w: float, h: float), Empty }`,
+  variant patterns in `match` (`Shape.Circle(r)`), methods with `impl`, and checks
+  before the program runs: unknown variants, wrong pattern arity, and a `match`
+  that does not handle every variant.
+- `cli.parse(spec)`: command-line options and arguments with types, defaults,
+  required options, generated `--help` and errors with exit code 2;
+  `cli.usage(spec)`.
+- `term` module: bold, dim, italic, underline, colours, `strip`, `is_tty`,
+  `width`; honours `NO_COLOR` and `FORCE_COLOR`.
+- `fs.walk(dir)` (every file below a folder) and `fs.glob(pattern)` (`*`, `?` and
+  `**`).
+- `korr fmt [--check] [paths]`: the official code style (indentation, spacing
+  around operators and after commas, trailing whitespace, blank lines). It never
+  changes the meaning of a program: the tokens before and after must be equal.
+  `korr fmt -` formats standard input. CI checks the repository with it.
+- `korr check --json`: errors as JSON, for editors and other tools.
+- `korr setup --vsix <file>`: write the VS Code extension package to a file.
+- VS Code: typed signatures in autocomplete, hover and parameter hints
+  (`s.split(sep?: str, limit?: int) -> array`, with a *Parameters* list);
+  Go to / Peek Definition (built-ins open a typed declaration file), Find All
+  References, Rename Symbol, Format Document, Go to Symbol and the Outline view,
+  highlighting of the name under the cursor, errors underlined as you type with
+  *did you mean* quick fixes; settings `korr.path` and `korr.diagnostics`.
+- Every standard-library signature in the documentation now has parameter and
+  return types.
+- Benchmark suite: 23 workloads in six categories (core language, collections,
+  strings, objects, algorithms, standard library) in Korr, PHP, Node.js and
+  Python, with matching checksums, start-up time and peak memory:
+  `python3 bench/run.py` writes `bench/RESULTS.md`.
+
+### Fixed
+
+- `korr setup` did not install the VS Code extension on Windows when VS Code was
+  installed but its `code` command was not on the `PATH`, and VS Code did not always
+  pick up an extension copied into its folder. Setup now builds a `.vsix` package
+  and installs it with the editor's own command, finding VS Code, VS Code
+  Insiders, VSCodium, Cursor and Windsurf in their default install folders. CI
+  installs the extension into a real VS Code on Windows, macOS and Linux.
+
 ## [0.9.0] "Agate" - 2026-11-30
 
 The first release with a codename (rocks and minerals, A to Z).

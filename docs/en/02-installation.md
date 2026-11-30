@@ -169,7 +169,7 @@ cross-compiling and troubleshooting compiler errors.
 |---|---|---|---|
 | Binary | `/usr/local/bin/korr`, or `~/.local/bin/korr` | `/usr/local/bin/korr`, or `~/.local/bin/korr` | `%LOCALAPPDATA%\Programs\Korr\korr.exe` |
 | `PATH` | a line in `~/.profile` (and `~/.bashrc`, `~/.zshrc`) when the folder is not on `PATH` yet | same, plus `~/.zshrc` | your user `PATH` |
-| VS Code, VSCodium, Cursor, Windsurf | `~/.vscode/extensions/korr.korr-lang-*` (and `~/.vscode-oss`, `~/.cursor`, `~/.windsurf`) | same | `%USERPROFILE%\.vscode\extensions\...` |
+| VS Code, VS Code Insiders, VSCodium, Cursor, Windsurf | installed with the editor's own command (`code --install-extension`), which puts it in `~/.vscode/extensions/korr.korr-lang-*` (and `~/.vscode-oss`, `~/.cursor`, `~/.windsurf`); the files are copied there directly when the editor's command cannot be run | same | same, under `%USERPROFILE%`; editors installed in `%LOCALAPPDATA%\Programs` or `Program Files` are found even when they are not on the `PATH` |
 | Sublime Text | `~/.config/sublime-text/Packages/Korr` | `~/Library/Application Support/Sublime Text/Packages/Korr` | `%APPDATA%\Sublime Text\Packages\Korr` |
 | Vim / Neovim | `~/.vim`, `~/.config/nvim` | same | `~/vimfiles`, `%LOCALAPPDATA%\nvim` |
 
@@ -186,6 +186,7 @@ korr setup                       # binary on the PATH + editor support
 korr setup --prefix ~/.local     # binary in ~/.local/bin
 korr setup --no-editors          # binary only
 korr setup --editors-only        # (re)install editor support, e.g. after installing a new editor
+korr setup --vsix korr.vsix      # write the VS Code extension package to a file
 korr setup --uninstall           # remove both
 ```
 
@@ -218,7 +219,9 @@ copy it over; then extract it and run `./korr setup`. No other files are needed.
 | `Permission denied` writing `/usr/local/bin` | Use `--prefix ~/.local`, or run the installer from an account that can use `sudo`. |
 | macOS: *"cannot be opened because the developer cannot be verified"* | `xattr -d com.apple.quarantine <file>`, or install with the `curl` command. |
 | Windows: *"running scripts is disabled"* | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, then run the command again. |
-| No autocomplete or file icon in VS Code | Quit VS Code completely and reopen it. Check that `~/.vscode/extensions/korr.korr-lang-*` exists; run `korr setup --editors-only` if not. |
+| No autocomplete or file icon in VS Code | Run `korr setup --editors-only` and reload the window (`Ctrl+Shift+P`, *Developer: Reload Window*). Check that *Korr* is listed in the Extensions view, or run `code --list-extensions`. |
+| `korr setup` says no editor was found (portable VS Code, unusual install folder) | `korr setup --vsix korr.vsix` writes the extension package; install it with `code --install-extension korr.vsix` or *Extensions* view, `...` menu, *Install from VSIX...*. |
+| Formatting or error underlines do not work in VS Code | The extension needs the `korr` command. Open a new terminal and run `korr version`; if it is not found, set `korr.path` in the VS Code settings to the full path of `korr` (`korr.exe` on Windows). |
 | `korr add` says Git is missing | Install Git (`sudo apt install git`, `brew install git`, `winget install Git.Git`). |
 | Behind a corporate proxy | Set `HTTPS_PROXY=http://proxy:port` before running the installer. |
 | Source build fails | See [Building from source: Troubleshooting](12-building-from-source.md#8-troubleshooting). |

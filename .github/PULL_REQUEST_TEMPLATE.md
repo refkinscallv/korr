@@ -14,4 +14,4 @@
 - [ ] Docs in `docs/en/` updated (and `python3 editors/tools/gen-editors.py` run if the standard-library tables changed)
 - [ ] `CHANGELOG.md` updated under *Unreleased* for user-visible changes
 - [ ] No `unsafe` code; no new dependency without discussion
-- [ ] For compiler/VM changes: benchmark numbers before and after (`bench/run.sh`, `bench/suite.sh`)
+- [ ] For compiler/VM changes: benchmark numbers before and after (`python3 bench/run.py`)

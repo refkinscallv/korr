@@ -46,7 +46,20 @@ bundle, `__dir__` is the executable's folder, so data files next to it are found
 `%LOCALAPPDATA%\Programs\Korr` on Windows), adds the folder to the PATH (shell
 profiles on Unix, the user PATH through PowerShell on Windows) and writes the
 editor files for every editor it finds. The editor files are compiled into the
-binary with `include_bytes!`, so a downloaded `korr` needs nothing else. A
+binary with `include_bytes!`, so a downloaded `korr` needs nothing else.
+
+For the VS Code family (VS Code, Insiders, VSCodium, Cursor, Windsurf) it does not
+just copy files: editors keep a list of installed extensions and do not always
+notice a folder that appears behind their back. `tools/vsix.rs` builds a `.vsix`
+package in memory (a ZIP archive with `extension.vsixmanifest` and
+`[Content_Types].xml`, written by a small stored-only ZIP writer with CRC-32) and
+setup runs the editor's own `--install-extension`. The editor's command is looked
+up on the `PATH` and in the default install folders (`%LOCALAPPDATA%\Programs`,
+`Program Files` on Windows, `/Applications/*.app` on macOS), because on Windows it
+is often not on the `PATH`. When no command can be run, setup falls back to
+copying the folder. `korr setup --vsix file` writes the package for manual
+installs. The `editor-install` CI job installs the extension into a real VS Code
+on Windows, macOS and Linux and checks `code --list-extensions`. A
 release file whose name contains `setup` runs this when started without
 arguments, and waits for Enter on Windows so the window stays open.
 
@@ -60,18 +73,55 @@ arguments, and waits for Enter on Windows so the window stays open.
 * `install.ps1` (Windows): downloads the release, runs `korr setup`, offers Git
   through winget.
 
+## `korr fmt`
+
+`tools/fmt.rs` is a conservative formatter: it changes layout, never tokens.
+
+* **Indentation** comes from the lexer's view of blocks: a line that ends with
+  `:` opens a block, as does a lambda header inside brackets (`fn(x):` as an
+  argument), which is tracked with a stack of frames that mirrors the lexer's
+  block mode. Continuation lines inside brackets keep their relative indentation.
+* **Spacing**: one space around assignment, comparison and arrow operators
+  (`=`, `==`, `+=`, `=>`, `->`, `|>`, `??`), after commas, none before them.
+  Arithmetic operators and ranges (`..`, `..=`) are left as written.
+* Strings, raw strings, `html"..."` templates and comments are copied as is.
+* At most two blank lines in a row, no trailing whitespace, one final newline.
+
+After formatting, both versions are tokenised and compared (ignoring line
+numbers). If they differ the file is left unchanged and the error is reported,
+so a formatter bug can never change what a program does. `korr fmt --check`
+exits with 1 when a file would change (CI uses it); `korr fmt -` reads standard
+input and writes standard output (the VS Code extension uses it).
+
+## `korr check --json`
+
+`korr check` runs the lexer, parser and resolver without running the program.
+With `--json` it prints a JSON array of `{kind, message, line, hint, file}`, which
+the VS Code extension turns into underlined errors and *did you mean* quick fixes.
+
 ## Editor support
 
 `editors/tools/gen-editors.py` reads the tables in
 `docs/en/05-standard-library.md` and the VS Code grammar, and writes
-`editors/vscode/api.json`, `editors/sublime/Korr.sublime-completions` and
-`editors/sublime/Korr.tmLanguage`.
+`editors/vscode/api.json`, `editors/vscode/stubs/stdlib.krr`,
+`editors/sublime/Korr.sublime-completions` and `editors/sublime/Korr.tmLanguage`.
+Every signature in the docs is typed (`s.split(sep?: str, limit?: int) -> array`);
+the generator parses each one into parameters (name, type, optional, default)
+and a return type, and keeps every overload. `stubs/stdlib.krr` is a declaration
+file with one typed line per built-in; *Go to Definition* on a built-in opens it
+at that line.
 
 The VS Code extension (`editors/vscode/extension.js`, plain JavaScript without
-dependencies) provides completion, hover and signature help. It reads `api.json`
-for built-ins and scans the open file (and imported files and packages) with
-regular expressions for functions, structs, fields, methods and variables. It is
-not a full language server; the roadmap plans one.
+dependencies) provides completion, signature help, hover, definition,
+references, document highlights, rename, document symbols, formatting (through
+`korr fmt -`), diagnostics (through `korr check --json` on a temporary copy of the
+unsaved text) and quick fixes. Built-ins come from `api.json`. The user's code is
+read by a small tokenizer and scanner that finds functions with their typed
+parameters, structs, fields, methods, enums, variants, variables and imports,
+with their positions; a simple inference (`let p = Point(...)`, `let s = "..."`,
+handler parameters) gives variables a type for member completion. It is not a
+full language server; the roadmap plans one so that other editors get the same
+features.
 
 ---
 

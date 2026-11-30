@@ -630,7 +630,7 @@ Being honest about gaps helps you choose the right tool. The
 ## Performance
 
 Korr compiles your program to bytecode for a register-based virtual machine
-(`src/compiler.rs`, `src/vm.rs`), written in safe Rust: every register and array
+(`src/compiler/`, `src/runtime/vm.rs`), written in safe Rust: every register and array
 access is bounds-checked and there is no `unsafe` code in the VM. The compiler
 resolves every variable at compile time (to a register, a global slot or a captured
 cell) and emits specialised instructions for common patterns (`x += i`, `n < 2`,
@@ -638,44 +638,64 @@ cell) and emits specialised instructions for common patterns (`x += i`, `n < 2`,
 arithmetic, comparisons, jumps, loops, array/map indexing and field reads run in a
 tight inner loop that never touches the rest of the interpreter.
 
-The numbers below are from one laptop (Intel Core 7 240H, Korr 0.8.0, PHP 8.4,
-Node.js 24, Python 3.12); your numbers will differ. Every program first does 50 ms
-of work so the CPU is at full clock speed, and times itself (start-up excluded).
+The numbers below are from one laptop (Intel Core 7 240H, Linux, Korr 0.9,
+PHP 8.4 without extensions, Node.js 24, Python 3.12); your numbers will differ.
+They come from `python3 bench/run.py`, which runs 23 workloads in six categories
+in all four languages. Every case computes a checksum that must be the same in
+every language, runs in its own process, is warmed up once and then timed (start-up
+excluded); the table shows the median of 5 runs. The full report, with every
+case, peak memory and the checksums, is in [bench/RESULTS.md](../../bench/RESULTS.md).
 
-Loop benchmark: `total += i` for `i` in `0..n`, inside a function, best of 3 runs.
-Reproduce with `bench/run.sh`.
+Summary: geometric mean of *language time / Korr time* per category. Above 1.00x
+means Korr is faster, below 1.00x means Korr is slower.
 
-| Iterations | Korr | PHP | Python | Node.js |
+| Category | Cases | PHP 8.4 | Node.js 24 | Python 3.12 |
 |---|---:|---:|---:|---:|
-| 1 M | 3.9 ms | 4.0 ms | 24 ms | 0.5 ms |
-| 10 M | 39 ms | 40 ms | 242 ms | 5.3 ms |
-| 100 M | 392 ms | 398 ms | 2,428 ms | 53 ms |
+| Core language (loops, floats, calls, closures) | 4 | 0.64x | 0.08x | 1.90x |
+| Collections (arrays, sorting, maps, callbacks) | 6 | 0.60x | 1.25x | 1.33x |
+| Strings | 4 | 0.21x | 0.22x | 0.21x |
+| Structs and objects | 2 | 0.35x | 0.03x | 0.74x |
+| Classic algorithms (n-body, binary trees, sieve, spectral norm) | 4 | 0.34x | 0.06x | 0.81x |
+| Standard library (JSON, regex, SHA-256) | 3 | 0.38x | 0.62x | 0.96x |
+| **All 23 cases** | 23 | 0.41x | 0.22x | 0.85x |
+| All cases except `concat` | 22 | 0.48x | 0.26x | 1.06x |
 
-Everyday workloads: best of 3 runs, in ms (lower is better). Reproduce with
-`bench/suite.sh`; the programs are `bench/suite.{krr,php,js,py}`.
+A selection of cases, in ms (lower is better):
 
-| Workload | Korr | PHP | Python | Node.js |
+| Case | Korr | PHP | Node.js | Python |
 |---|---:|---:|---:|---:|
-| `fib(27)` (630 K function calls) | 21.7 | 7.0 | 15.3 | 1.6 |
-| index a 1 M-element array in a loop | 19.2 | 11.5 | 47.0 | 30.8 |
-| `for v in` over a 1 M-element array | 16.7 | 9.7 | 34.4 | 39.0 |
-| 200 K map writes + reads with `"k{i}"` keys | 55.5 | 20.4 | 58.6 | 58.5 |
-| build 200 K strings + `join` | 27.5 | 9.6 | 18.4 | 11.8 |
-| 300 K struct creations + method calls | 66.3 | 22.0 | 55.0 | 2.5 |
-| 1 M float multiply-adds | 8.7 | 6.6 | 26.6 | 0.5 |
-| `map` + `filter` + `sum` with callbacks (300 K) | 32.9 | 18.7 | 26.2 | 15.6 |
+| `loop_int`: sum of 0 .. 10 M | 64 | 67 | 9.2 | 418 |
+| `fib_recursive`: `fib(27)` | 36 | 14 | 2.6 | 25 |
+| `array_index`: index 1 M elements | 33 | 22 | 58 | 82 |
+| `array_sort`: sort 200 K integers | 51 | 63 | 104 | 93 |
+| `map_string_keys`: 200 K writes + reads | 106 | 33 | 217 | 102 |
+| `concat`: `s += "x"` 200 K times | 1,333 | 17 | 7.1 | 8.9 |
+| `struct_method`: 300 K structs + method calls | 107 | 39 | 4.4 | 97 |
+| `nbody`: 50 K steps | 485 | 133 | 5.9 | 253 |
+| `json`: encode + decode 20 K records | 73 | 23 | 34 | 47 |
+| `regex`: find 13 K e-mails in 1 MB | 4.6 | 4.2 | 8.4 | 20 |
+| Start-up (print one line, whole process) | 4.9 | 54 | 77 | 58 |
+| Peak memory, geometric mean over all cases (MiB) | 21 | 23 | 64 | 23 |
 
 What this means today:
 
-* **Loops and arithmetic:** Korr matches PHP 8.4 (slightly ahead on the loop
-  benchmark) and is about 6x faster than CPython; float maths is 3x faster than
-  CPython.
-* **Arrays and maps:** 2 to 2.5x faster than CPython on indexing and iteration, on par
-  with it on string-keyed maps, about 1.7 to 2.7x behind PHP.
-* **Function calls, objects and strings:** still 1.2 to 1.5x behind CPython and about
-  3x behind PHP. A call costs roughly 25 to 30 ns; this is the next target.
+* **Start-up and memory:** Korr starts in about 5 ms, 10x faster than the others,
+  and uses the least memory. This matters for command-line tools and scripts that
+  run often.
+* **Loops and collections:** on par with PHP 8.4 on integer loops, faster than
+  CPython (6x on integer loops, 2 to 2.5x on array indexing and iteration), and the
+  fastest of all four at sorting.
+* **Function calls, objects and floating-point algorithms:** behind PHP 8.4 (2.5
+  to 3.5x) and, depending on the case, a little ahead of or behind CPython. A call
+  costs roughly 25 to 30 ns; cheaper calls and field access are the next target.
+* **Strings:** the weakest area. Growing a string with `s += "x"` in a loop copies
+  the whole string each time, so it is quadratic (150x slower than CPython here).
+  Collect the parts in an array and `join` them instead; a fix is on the
+  [roadmap](../../ROADMAP.md). Split, join and interpolation are 2 to 3x behind.
+* **Standard library:** regex is on par with PHP, JSON and SHA-256 are behind
+  PHP's C implementations.
 * **Node.js** compiles hot code to machine code with a JIT; an interpreter (Korr,
-  CPython, PHP without JIT) cannot match that on tight numeric loops.
+  CPython, PHP without JIT) cannot match that on numeric code.
 * For typical web and CLI work (parsing JSON, rendering templates, reading files,
   querying databases, waiting on the network), interpreter speed is rarely the
   bottleneck.
