@@ -151,3 +151,26 @@ fn test_os()
         let r = os.exec("echo", ["hello; rm -rf /"])
         assert(r.ok)
         assert_eq(r.stdout.trim(), "hello; rm -rf /")
+
+fn test_validate()
+    let rules = { name: "str min:2 max:10", age: "int min:0 max:150", email: "email", role: "in:admin,user default:user", terms: "bool", note: "optional" }
+    let ok = validate({ name: " Ana ", age: "34", email: "ana@example.com", terms: "on", is_admin: "true" }, rules)
+    assert(ok.ok)
+    assert_eq(ok.data, { name: "Ana", age: 34, email: "ana@example.com", role: "user", terms: true, note: null })
+    let bad = validate({ name: "A", age: "old", email: "nope", role: "root" }, rules)
+    assert(not bad.ok)
+    assert_eq(bad.errors, { name: "must be at least 2 characters", age: "must be a whole number", email: "must be a valid email address", role: "must be one of: admin, user" })
+    assert_eq(validate({}, { title: "str" }).errors.title, "is required")
+    assert_eq(validate({ d: "2024-02-30" }, { d: "date" }).errors.d, "must be a date (YYYY-MM-DD)")
+    assert(validate({ d: "2024-02-29" }, { d: "date" }).ok)
+    assert_eq(validate({ n: 2.5 }, { n: "float max:2" }).errors.n, "must be at most 2")
+    try
+        validate({}, { x: "strng" })
+        assert(false, "expected an error for an unknown rule")
+    catch e
+        assert_eq(e.kind, "TypeError")
+
+fn test_map_clear()
+    let m = { a: 1, b: 2 }
+    m.clear()
+    assert_eq(m, {})

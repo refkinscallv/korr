@@ -32,6 +32,13 @@ pub enum Flow {
     Throw(Value),
 }
 
+impl std::fmt::Debug for Flow {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Flow::Throw(v) = self;
+        write!(f, "Throw({})", v.repr())
+    }
+}
+
 pub type R<T> = Result<T, Flow>;
 
 pub const MAX_DEPTH: usize = 2500;

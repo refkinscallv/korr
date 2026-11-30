@@ -12,9 +12,12 @@ pub mod json;
 pub mod log;
 pub mod methods;
 pub mod misc;
+pub mod multipart;
 #[cfg(feature = "regex")]
 pub mod re;
+pub mod session;
 pub mod sys;
+pub mod validate;
 
 use std::io::{BufRead, Write};
 use std::rc::Rc;
@@ -319,6 +322,7 @@ pub fn builtins() -> Vec<(&'static str, Value)> {
                 Ok(Value::Null)
             }),
         ),
+        ("validate", Value::native("validate", |_, args| validate::validate(&args))),
         (
             "clock",
             Value::native("clock", |it, _| {

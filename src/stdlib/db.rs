@@ -754,6 +754,15 @@ fn connection(conn: Conn) -> Value {
             }
         }),
     );
+    let c = shared.clone();
+    mm.set(
+        "migrate",
+        Value::native("conn.migrate", move |_, args| {
+            arity("migrate", &args, 1, 1)?;
+            let dir = str_arg("migrate", &args, 0)?;
+            with_conn(&c, |conn| migrate(conn, &dir))
+        }),
+    );
     let c = shared;
     mm.set(
         "close",
@@ -764,6 +773,65 @@ fn connection(conn: Conn) -> Value {
     );
     drop(mm);
     map
+}
+
+/// Applies the `*.sql` files in `dir` that have not run yet, in file-name order,
+/// each in its own transaction together with its row in `korr_migrations`.
+/// Returns the names of the files it applied.
+///
+/// MySQL commits schema statements (CREATE, ALTER, DROP) immediately, so a
+/// failed MySQL migration may be half applied; SQLite and PostgreSQL roll the
+/// whole file back.
+fn migrate(conn: &mut Conn, dir: &str) -> R<Value> {
+    let mut files: Vec<String> = std::fs::read_dir(dir)
+        .map_err(|e| rt("IOError", format!("Cannot read migrations folder '{}': {}", dir, e)))?
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().to_string();
+            (name.ends_with(".sql") && e.path().is_file()).then_some(name)
+        })
+        .collect();
+    files.sort();
+    let kind = conn.kind();
+    conn.exec(
+        "CREATE TABLE IF NOT EXISTS korr_migrations (name VARCHAR(255) PRIMARY KEY, applied_at VARCHAR(40) NOT NULL)",
+        Vec::new(),
+    )
+    .map_err(db_err)?;
+    let (_, rows) = conn.query("SELECT name FROM korr_migrations", Vec::new()).map_err(db_err)?;
+    let done: Vec<String> = rows
+        .into_iter()
+        .filter_map(|r| match r.into_iter().next() {
+            Some(DbVal::Text(s)) => Some(s),
+            _ => None,
+        })
+        .collect();
+    let begin = if kind == Kind::Mysql { "START TRANSACTION" } else { "BEGIN" };
+    let mut applied = Vec::new();
+    for name in files.into_iter().filter(|f| !done.contains(f)) {
+        let path = std::path::Path::new(dir).join(&name);
+        let script = std::fs::read_to_string(&path)
+            .map_err(|e| rt("IOError", format!("Cannot read migration '{}': {}", path.display(), e)))?;
+        conn.exec(begin, Vec::new()).map_err(db_err)?;
+        let when = super::sys::format_time("%Y-%m-%dT%H:%M:%SZ", now_ms(), 0);
+        let record = prepare_sql(
+            "INSERT INTO korr_migrations (name, applied_at) VALUES (?, ?)",
+            kind,
+            &Value::array(vec![Value::str(&name), Value::string(when)]),
+        )?;
+        let result = conn.exec(&script, Vec::new()).and_then(|_| conn.exec(&record.0, record.1));
+        if let Err(e) = result {
+            let _ = conn.exec("ROLLBACK", Vec::new());
+            return Err(db_err(format!("Migration {} failed: {}", name, e)));
+        }
+        conn.exec("COMMIT", Vec::new()).map_err(db_err)?;
+        applied.push(Value::string(name));
+    }
+    Ok(Value::array(applied))
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
 }
 
 #[allow(unused_mut, clippy::vec_init_then_push)]

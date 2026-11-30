@@ -10,6 +10,8 @@
 //! Secure defaults: request size limits, socket timeouts, safe static file
 //! serving (no path traversal), security headers on every response, and
 //! internal error details are logged but never sent to the client.
+//! File uploads are parsed in `multipart.rs`, cookie sessions and CSRF checks
+//! live in `session.rs`.
 
 use std::cell::RefCell;
 use std::io::{Read, Write};
@@ -21,6 +23,7 @@ use std::time::{Duration, Instant};
 use super::json::{decode as json_decode, encode_value};
 use super::sys::{http_date, url_decode};
 use super::{arity, fn_arg, int_arg, make_module, opt_int, opt_str, str_arg};
+use super::{multipart, session};
 use crate::runtime::interp::{Flow, Interp, R, korr_error_from_value, rt, rt_hint, type_error};
 use crate::runtime::value::{Map, Value};
 
@@ -48,6 +51,7 @@ struct AppState {
     statics: Vec<(String, PathBuf)>,
     max_body: usize,
     log: bool,
+    sessions: Option<session::Config>,
 }
 
 struct RawReq {
@@ -251,6 +255,7 @@ fn make_app() -> Value {
         statics: Vec::new(),
         max_body: DEFAULT_MAX_BODY,
         log: true,
+        sessions: None,
     }));
     let mut m = Map::new();
     for method in ["get", "post", "put", "patch", "delete", "any"] {
@@ -325,6 +330,15 @@ fn make_app() -> Value {
     );
     let st = state.clone();
     m.set(
+        "sessions",
+        Value::native("app.sessions", move |_, args| {
+            arity("app.sessions", &args, 1, 2)?;
+            st.borrow_mut().sessions = Some(session::configure(&args)?);
+            Ok(Value::Null)
+        }),
+    );
+    let st = state.clone();
+    m.set(
         "logging",
         Value::native("app.logging", move |_, args| {
             st.borrow_mut().log = args.first().is_some_and(|v| v.truthy());
@@ -348,7 +362,32 @@ fn make_app() -> Value {
                         headers.push((k.to_lowercase(), v.to_display()));
                     }
                 }
-                if let Some(j) = opts.get("json") {
+                if let Some(Value::Map(files)) = opts.get("files") {
+                    // multipart body: { files: { field: { filename, content_type, content } }, form: {...} }
+                    let fields: Vec<(String, String)> = match opts.get("form") {
+                        Some(Value::Map(f)) => {
+                            f.borrow().iter().map(|(k, v)| (k.to_string(), v.to_display())).collect()
+                        }
+                        _ => Vec::new(),
+                    };
+                    let mut parts = Vec::new();
+                    for (field, spec) in files.borrow().iter() {
+                        let Value::Map(spec) = spec else {
+                            return Err(type_error("app.request files: each file is a map { filename, content }"));
+                        };
+                        let spec = spec.borrow();
+                        let get = |k: &str| spec.get(k).map(|v| v.to_display());
+                        parts.push((
+                            field.to_string(),
+                            get("filename").unwrap_or_else(|| "upload.bin".into()),
+                            get("content_type").unwrap_or_else(|| "application/octet-stream".into()),
+                            get("content").unwrap_or_default().into_bytes(),
+                        ));
+                    }
+                    let (ct, b) = multipart::encode(&fields, &parts);
+                    body = b;
+                    headers.push(("content-type".into(), ct));
+                } else if let Some(j) = opts.get("json") {
                     body = encode_value(j)?.into_bytes();
                     headers.push(("content-type".into(), "application/json".into()));
                 } else if let Some(Value::Map(form)) = opts.get("form") {
@@ -506,7 +545,9 @@ fn parse_query(q: &str) -> Map {
     m
 }
 
-fn build_request(raw: &RawReq) -> (Value, String) {
+/// The request map handed to handlers, the decoded path and the content type;
+/// an error response for a body that cannot be parsed.
+fn build_request(raw: &RawReq) -> Result<(Value, String, String), Resp> {
     let (raw_path, query) = raw.target.split_once('?').unwrap_or((&raw.target, ""));
     let path = url_decode(raw_path, false);
     let mut req = Map::new();
@@ -515,10 +556,12 @@ fn build_request(raw: &RawReq) -> (Value, String) {
     req.set("query", Value::map(parse_query(query)));
     let mut headers = Map::new();
     let mut content_type = String::new();
+    let mut content_type_raw = String::new();
     let mut cookies = Map::new();
     for (k, v) in &raw.headers {
         if k == "content-type" {
             content_type = v.to_lowercase();
+            content_type_raw = v.clone();
         }
         if k == "cookie" {
             for c in v.split(';') {
@@ -532,9 +575,15 @@ fn build_request(raw: &RawReq) -> (Value, String) {
     req.set("headers", Value::map(headers));
     req.set("cookies", Value::map(cookies));
     let body = String::from_utf8_lossy(&raw.body).to_string();
-    let form =
-        if content_type.starts_with("application/x-www-form-urlencoded") { parse_query(&body) } else { Map::new() };
+    let (form, files) = if content_type.starts_with("application/x-www-form-urlencoded") {
+        (parse_query(&body), Map::new())
+    } else if let Some(b) = multipart::boundary(&content_type_raw) {
+        multipart::parse(&raw.body, &b).map_err(|_| plain(400, "Malformed multipart/form-data body"))?
+    } else {
+        (Map::new(), Map::new())
+    };
     req.set("form", Value::map(form));
+    req.set("files", Value::map(files));
     let json = if content_type.starts_with("application/json") {
         json_decode(&body).unwrap_or(Value::Null)
     } else {
@@ -544,7 +593,7 @@ fn build_request(raw: &RawReq) -> (Value, String) {
     req.set("body", Value::string(body));
     req.set("params", Value::map(Map::new()));
     req.set("ip", Value::str(&raw.peer));
-    (Value::map(req), path)
+    Ok((Value::map(req), path, content_type))
 }
 
 fn plain(status: u16, msg: &str) -> Resp {
@@ -564,7 +613,69 @@ fn error_page(status: u16, title: &str) -> Resp {
 }
 
 fn handle(it: &mut Interp, state: &Rc<RefCell<AppState>>, raw: RawReq) -> Resp {
-    let (req, path) = build_request(&raw);
+    let (req, path, content_type) = match build_request(&raw) {
+        Ok(r) => r,
+        Err(resp) => return resp,
+    };
+    let sessions = state.borrow().sessions.clone();
+    let Some(cfg) = sessions else { return route(it, state, &raw, req, path) };
+
+    // Sessions: load the cookie, check the CSRF token, run the request, save.
+    let cookie = match &req {
+        Value::Map(m) => match m.borrow().get("cookies") {
+            Some(Value::Map(c)) => c.borrow().get(&cfg.cookie).map(|v| v.to_display()),
+            _ => None,
+        },
+        _ => None,
+    };
+    let loaded = match session::load(&cfg, cookie.as_deref()) {
+        Ok(l) => l,
+        Err(e) => return handler_error(it, e, &format!("{} {}", raw.method, path)),
+    };
+    if let Value::Map(m) = &req {
+        let mut m = m.borrow_mut();
+        m.set("session", loaded.data.clone());
+        if cfg.csrf {
+            m.set("csrf_token", Value::string(loaded.csrf.clone()));
+            m.set(
+                "csrf_field",
+                Value::Html(std::rc::Rc::from(format!(
+                    "<input type=\"hidden\" name=\"_csrf\" value=\"{}\">",
+                    loaded.csrf
+                ))),
+            );
+        }
+    }
+    if cfg.csrf && session::needs_csrf(&raw.method, &content_type) {
+        let sent = match &req {
+            Value::Map(m) => {
+                let m = m.borrow();
+                let from_form = match m.get("form") {
+                    Some(Value::Map(f)) => f.borrow().get("_csrf").map(|v| v.to_display()),
+                    _ => None,
+                };
+                from_form.or_else(|| match m.get("headers") {
+                    Some(Value::Map(h)) => h.borrow().get("x-csrf-token").map(|v| v.to_display()),
+                    _ => None,
+                })
+            }
+            _ => None,
+        };
+        if !session::token_matches(&loaded.csrf, sent.as_deref()) {
+            return error_page(403, "Forbidden: invalid or missing CSRF token");
+        }
+    }
+    let mut resp = route(it, state, &raw, req, path.clone());
+    match session::save(&cfg, &loaded) {
+        Ok(Some(set_cookie)) => resp.headers.push(("set-cookie".into(), set_cookie)),
+        Ok(None) => {}
+        Err(e) => return handler_error(it, e, &format!("{} {}", raw.method, path)),
+    }
+    resp
+}
+
+/// Runs `before` hooks, the matching route, static files or the 404 handler.
+fn route(it: &mut Interp, state: &Rc<RefCell<AppState>>, raw: &RawReq, req: Value, path: String) -> Resp {
     let method = raw.method.as_str();
     let ctx = format!("{} {}", method, path);
 

@@ -126,3 +126,26 @@ fn test_raw_strings()
     assert_eq('C:\Users\korr', "C:\\Users\\korr")
     assert_eq('{"a": 1}', "{{\"a\": 1}}")
     assert_eq('it\'s', "it's")
+
+fn test_migrations()
+    let c = db.open("sqlite::memory:")
+    assert_eq(c.migrate("{__dir__}/fixtures/migrations"), ["001_users.sql", "002_posts.sql"])
+    assert_eq(c.migrate("{__dir__}/fixtures/migrations"), [])
+    c.exec("INSERT INTO users (email) VALUES (?)", ["a@b.c"])
+    assert_eq(c.value("SELECT count(*) FROM korr_migrations"), 2)
+    // a failing migration is rolled back and reported with its file name
+    let dir = "{__dir__}/fixtures/tmp_migrations"
+    fs.mkdir(dir)
+    fs.write("{dir}/001_ok.sql", "CREATE TABLE a (x INTEGER);")
+    fs.write("{dir}/002_bad.sql", "CREATE TABLE b (y INTEGER); THIS IS NOT SQL;")
+    let c2 = db.open("sqlite::memory:")
+    try
+        c2.migrate(dir)
+        assert(false, "expected an error")
+    catch e
+        assert(e.message.contains("002_bad.sql"))
+    assert_eq(c2.value("SELECT count(*) FROM sqlite_master WHERE name = 'b'"), 0)
+    assert_eq(c2.value("SELECT name FROM korr_migrations"), "001_ok.sql")
+    fs.remove("{dir}/001_ok.sql")
+    fs.remove("{dir}/002_bad.sql")
+    fs.remove(dir)

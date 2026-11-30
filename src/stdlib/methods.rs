@@ -75,8 +75,10 @@ const ARRAY_METHODS: &[&str] = &[
     "skip",
     "group_by",
 ];
-const MAP_METHODS: &[&str] =
-    &["len", "keys", "values", "entries", "has", "get", "set", "remove", "merge", "is_empty", "copy", "each", "filter"];
+const MAP_METHODS: &[&str] = &[
+    "len", "clear", "keys", "values", "entries", "has", "get", "set", "remove", "merge", "is_empty", "copy", "each",
+    "filter",
+];
 const NUM_METHODS: &[&str] = &["abs", "round", "floor", "ceil", "fixed", "clamp"];
 
 fn no_method(v: &Value, name: &str, list: &[&str]) -> crate::runtime::interp::Flow {
@@ -532,6 +534,11 @@ fn map_method(it: &mut Interp, m: Rc<RefCell<Map>>, obj: &Value, name: &str, arg
     match name {
         "len" => Ok(Value::Int(m.borrow().len() as i64)),
         "is_empty" => Ok(Value::Bool(m.borrow().len() == 0)),
+        "clear" => {
+            arity(n, &args, 0, 0)?;
+            *m.borrow_mut() = Map::new();
+            Ok(Value::Null)
+        }
         "keys" => Ok(Value::array(m.borrow().keys().iter().map(|k| Value::Str(k.clone())).collect())),
         "values" => Ok(Value::array(m.borrow().values().to_vec())),
         "entries" => Ok(Value::array(

@@ -64,3 +64,91 @@ fn test_redirects_cookies_404()
     let nf = app.request("GET", "/missing")
     assert_eq(nf.status, 404)
     assert_eq(json.decode(nf.body).error, "no route for /missing")
+
+// ---------- uploads ----------
+
+fn upload_app()
+    let app = http.app()
+    app.logging(false)
+    app.post("/upload", fn(req)
+        let f = req.files.doc
+        return { title: req.form.title, name: f.filename, original: f.original_filename, size: f.size, type: f.content_type, text: f.text() })
+    app.post("/save", fn(req) => req.files.doc.save("{__dir__}/fixtures/tmp_upload/{req.files.doc.filename}"))
+    return app
+
+fn test_file_uploads()
+    let app = upload_app()
+    let res = app.request("POST", "/upload", { form: { title: "Report" }, files: { doc: { filename: "../../evil sh.txt", content_type: "text/plain", content: "hello\nworld" } } })
+    assert_eq(res.status, 200)
+    assert_eq(json.decode(res.body), { title: "Report", name: "evil_sh.txt", original: "../../evil sh.txt", size: 11, type: "text/plain", text: "hello\nworld" })
+    let saved = app.request("POST", "/save", { files: { doc: { filename: "a.txt", content: "data" } } })
+    assert_eq(saved.body, "4")
+    let path = "{__dir__}/fixtures/tmp_upload/a.txt"
+    assert_eq(fs.read(path), "data")
+    fs.remove(path)
+    fs.remove("{__dir__}/fixtures/tmp_upload")
+
+fn test_malformed_multipart_is_400()
+    let app = upload_app()
+    let res = app.request("POST", "/upload", { headers: { "content-type": "multipart/form-data; boundary=x" }, body: "garbage" })
+    assert_eq(res.status, 400)
+
+// ---------- sessions and CSRF ----------
+
+const SECRET = "test-secret-0123456789-abcdefghijklmnop"
+
+fn cookie_of(res) => res.headers["set-cookie"].split(";")[0]
+
+fn session_app(options)
+    let app = http.app()
+    app.logging(false)
+    app.sessions(SECRET, options)
+    app.post("/login", fn(req)
+        req.session.user = req.form.user ?? req.json?.user
+        return "ok")
+    app.get("/me", fn(req) => req.session.user ?? "anonymous")
+    app.post("/logout", fn(req)
+        req.session.clear()
+        return "bye")
+    app.get("/form", fn(req) => req.csrf_token)
+    app.get("/field", fn(req) => html"<form>{req.csrf_field}</form>")
+    return app
+
+fn test_sessions_round_trip()
+    let app = session_app({ csrf: false })
+    let login = app.request("POST", "/login", { form: { user: "ana" } })
+    assert(login.headers["set-cookie"].contains("HttpOnly"))
+    let cookie = cookie_of(login)
+    assert_eq(app.request("GET", "/me", { headers: { cookie: cookie } }).body, "ana")
+    assert_eq(app.request("GET", "/me").body, "anonymous")
+    // a modified cookie is ignored
+    let forged = cookie.replace(".", "x.")
+    assert_eq(app.request("GET", "/me", { headers: { cookie: forged } }).body, "anonymous")
+    // logging out deletes the cookie
+    let out = app.request("POST", "/logout", { headers: { cookie: cookie } })
+    assert(out.headers["set-cookie"].contains("Max-Age=0"))
+
+fn test_csrf_protection()
+    let app = session_app({})
+    let page = app.request("GET", "/form")
+    let token = page.body
+    let cookie = cookie_of(page)
+    assert_eq(len(token), 64)
+    // no token: rejected
+    assert_eq(app.request("POST", "/login", { headers: { cookie: cookie }, form: { user: "x" } }).status, 403)
+    // wrong token: rejected
+    assert_eq(app.request("POST", "/login", { headers: { cookie: cookie }, form: { user: "x", _csrf: "nope" } }).status, 403)
+    // right token in the form or in the header: accepted
+    assert_eq(app.request("POST", "/login", { headers: { cookie: cookie }, form: { user: "x", _csrf: token } }).status, 200)
+    assert_eq(app.request("POST", "/login", { headers: { cookie: cookie, "x-csrf-token": token }, form: { user: "x" } }).status, 200)
+    // JSON requests rely on SameSite cookies and CORS
+    assert_eq(app.request("POST", "/login", { headers: { cookie: cookie }, json: { user: "x" } }).status, 200)
+    assert(app.request("GET", "/field", { headers: { cookie: cookie } }).body.contains("name=\"_csrf\" value=\"{token}\""))
+
+fn test_session_secret_must_be_long()
+    let app = http.app()
+    try
+        app.sessions("short")
+        assert(false, "expected an error")
+    catch e
+        assert_eq(e.kind, "ValueError")
