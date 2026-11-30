@@ -43,7 +43,7 @@ The binary is `target/release/korr` (`target\release\korr.exe` on Windows): abou
 8 MB with every feature, about 1.4 MB with none. Check it:
 
 ```bash
-./target/release/korr version          # korr 0.8.0
+./target/release/korr version          # korr 0.8.1
 ./target/release/korr -e 'print("ok")'
 ```
 

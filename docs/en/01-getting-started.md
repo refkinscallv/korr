@@ -30,7 +30,7 @@ Text, Vim, Neovim — syntax highlighting, file icon, autocomplete with docs), a
 then `korr` is ready to use. Open a new terminal and restart your editor.
 
 ```bash
-korr version          # korr 0.8.0
+korr version          # korr 0.8.1
 ```
 
 **From source** (needs Rust 1.85+, full guide: [Compiling the Korr binary](06-building.md)):
