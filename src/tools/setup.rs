@@ -95,7 +95,7 @@ pub fn main(args: &[String], pause: bool) -> i32 {
             "--uninstall" => o.uninstall = true,
             "-h" | "--help" => {
                 println!(
-                    "korr setup — install korr on your PATH and add editor support\n\n  \
+                    "korr setup: install korr on your PATH and add editor support\n\n  \
                      korr setup                    binary + editors (VS Code, VSCodium, Cursor, Windsurf, Sublime Text, Vim, Neovim)\n  \
                      korr setup --prefix <dir>     put the binary in <dir>/bin\n  \
                      korr setup --no-editors       binary only\n  \
@@ -333,7 +333,7 @@ fn add_to_path(dir: &Path) {
         );
         match Command::new("powershell").args(["-NoProfile", "-NonInteractive", "-Command", &script]).status() {
             Ok(s) if s.success() => ok(format!("added {} to your PATH (open a new terminal)", shown)),
-            _ => println!("  ! add {} to your PATH (Settings → Environment variables)", shown),
+            _ => println!("  ! add {} to your PATH (Settings > Environment variables)", shown),
         }
         return;
     }

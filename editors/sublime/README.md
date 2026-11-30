@@ -5,7 +5,7 @@ Syntax highlighting, completions for every built-in function, module and method,
 
 Installed automatically by `./install.sh` from the repository root. To install by
 hand, copy this folder to your Sublime Text `Packages` directory as `Korr`
-(*Preferences → Browse Packages…*):
+(*Preferences > Browse Packages...*):
 
 ```bash
 cp -r editors/sublime ~/.config/sublime-text/Packages/Korr          # Linux

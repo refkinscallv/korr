@@ -1,6 +1,6 @@
 # Deployment
 
-[← Docs index](README.md)
+[Docs index](README.md)
 
 This guide takes a Korr program from your machine to a server: building one
 executable, configuring it, running it as a service, putting HTTPS in front,
@@ -12,7 +12,7 @@ scaling, Docker, logs and updates. Examples use a web app made with
 ```bash
 cd myapp
 korr test                       # make sure the tests pass
-korr build main.krr -o myapp    # → ./myapp (Windows: myapp.exe)
+korr build main.krr -o myapp    # creates ./myapp (Windows: myapp.exe)
 ```
 
 `korr build` compiles every `.krr` file your program imports (including
@@ -24,7 +24,7 @@ korr build main.krr -o myapp    # → ./myapp (Windows: myapp.exe)
 * fails to build if any module has a syntax or name error, so a broken file never
   reaches production.
 
-**Not inside the executable:** files your program reads at run time — `public/`
+**Not inside the executable:** files your program reads at run time: `public/`
 (static files), `.env`, uploaded files, a SQLite database. Keep them **next to the
 executable**. Inside a built program, `__dir__` is the executable's folder, so
 `app.static("/public", "{__dir__}/public")` works wherever the program is started
@@ -32,26 +32,32 @@ from.
 
 ```text
 /srv/myapp/
-├── myapp          # the executable
-├── public/        # static files
-└── .env           # configuration (optional)
+    myapp          # the executable
+    public/        # static files
+    .env           # configuration (optional)
 ```
 
 ### Building for another system
 
 The executable contains the runtime it was built with, so build on the same
-operating system and CPU as the server — or pass another platform's `korr` with
+operating system and CPU as the server, or pass another platform's `korr` with
 `--runtime`. Release archives contain exactly that runtime:
 
 ```bash
 # On a Mac, build a Linux server binary:
-curl -fsSLO https://github.com/refkinscallv/korr/releases/latest/download/korr-linux-x86_64-musl.tar.gz
-tar -xzf korr-linux-x86_64-musl.tar.gz
+curl -fsSLO https://github.com/refkinscallv/korr/releases/latest/download/korr-linux-x86_64.tar.gz
+tar -xzf korr-linux-x86_64.tar.gz
 korr build main.krr --runtime ./korr -o myapp-linux
 ```
 
-Use the `-musl` runtime for Linux servers: it is fully static and runs on any
-distribution, including Alpine and older releases.
+Which Linux runtime to use:
+
+* `korr-linux-*.tar.gz` (glibc): the fastest; needs glibc 2.34 or newer
+  (Ubuntu 22.04+, Debian 12+, RHEL 9+).
+* `korr-linux-*-musl.tar.gz` (static): runs on any distribution, including
+  Alpine and older releases, but code that allocates a lot (strings, maps,
+  objects) runs up to about 1.7x slower because of musl's memory allocator.
+  Loops and arithmetic run at the same speed.
 
 ## 2. Configuration
 
@@ -198,10 +204,10 @@ Once HTTPS works, create cookies with `secure: true`
 ## Scaling
 
 Because one Korr process serves one request at a time, scale by running several
-processes and letting the proxy balance between them — roughly one per CPU core.
+processes and letting the proxy balance between them, roughly one per CPU core.
 
 ```ini
-# /etc/systemd/system/myapp@.service — one instance per port
+# /etc/systemd/system/myapp@.service: one instance per port
 [Service]
 User=myapp
 WorkingDirectory=/srv/myapp
@@ -234,22 +240,23 @@ heavier write loads or several machines use PostgreSQL or MySQL.
 
 ## 5. Docker
 
-Use the static Linux runtime, so the image needs no build tools:
+A Debian-based image runs the fast glibc build and needs no build tools:
 
 ```dockerfile
 # Dockerfile
-FROM alpine:3.20 AS build
+FROM debian:bookworm-slim AS build
 ARG KORR_VERSION=latest
-RUN apk add --no-cache curl \
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
  && if [ "$KORR_VERSION" = latest ]; then base=https://github.com/refkinscallv/korr/releases/latest/download; \
     else base=https://github.com/refkinscallv/korr/releases/download/$KORR_VERSION; fi \
- && curl -fsSL "$base/korr-linux-$(uname -m)-musl.tar.gz" | tar -xz -C /usr/local/bin korr
+ && curl -fsSL "$base/korr-linux-$(uname -m).tar.gz" | tar -xz -C /usr/local/bin korr
 WORKDIR /app
 COPY . .
 RUN korr test && korr build main.krr -o /app/server
 
-FROM alpine:3.20
-RUN apk add --no-cache ca-certificates && adduser -D -H app
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+ && rm -rf /var/lib/apt/lists/* && useradd --system --no-create-home app
 WORKDIR /app
 COPY --from=build /app/server /app/server
 COPY --from=build /app/public /app/public
@@ -258,6 +265,9 @@ ENV PORT=8080
 EXPOSE 8080
 CMD ["/app/server"]
 ```
+
+For a smaller Alpine image, use `alpine:3.20` and the `korr-linux-$(uname -m)-musl.tar.gz`
+runtime (see the speed note in [Building for another system](#building-for-another-system)).
 
 Inside a container the app must listen on all interfaces, so start the server with
 `app.listen(port, "0.0.0.0")` (for example when `os.env("IN_DOCKER")` is set).
@@ -284,9 +294,9 @@ app.get("/health", fn(req) => { ok: true })
 
 * **SQLite:** back up with the `sqlite3` tool (`sqlite3 app.db ".backup backup.db"`)
   or by copying the file while the app is stopped.
-* **Schema changes:** keep numbered SQL files (`migrations/001_users.sql`, ...) and
-  apply the ones that have not run yet at start-up, recording them in a
-  `schema_migrations` table — inside `conn.transaction(...)`.
+* **Schema changes:** keep numbered SQL files in `migrations/` and apply them at
+  start-up with `conn.migrate("{__dir__}/migrations")` (see
+  [Migrations](07-databases.md#migrations)); ship the folder next to the executable.
 * Use a database user with only the rights the app needs.
 
 See [Databases](07-databases.md) for the API.
@@ -308,7 +318,9 @@ executables include the latest fixes.
 - [ ] HTTPS through a reverse proxy; the app listens on `127.0.0.1`
 - [ ] Several instances if traffic needs it ([scaling](#scaling)), shared state in the database
 - [ ] Secrets in environment variables or a `chmod 600` `.env`, never in Git
-- [ ] Cookies with `secure: true`; passwords with `crypto.hash_password`
+- [ ] Sessions with a secret from the environment and `secure: true`; `req.csrf_field` in every form
+- [ ] Input checked with `validate(...)`; passwords hashed with `crypto.hash_password`
+- [ ] Uploads saved under `f.filename` in their own folder, with size and type checks
 - [ ] Request body limit set with `app.limit(...)` and the proxy's body limit
 - [ ] Service runs as its own non-root user, writes only its own folder
 - [ ] Logs collected; `/health` endpoint monitored
@@ -319,4 +331,4 @@ See also the [Security model](11-security.md).
 
 ---
 
-[← Packages](09-packages.md) · [Docs index](README.md) · [Security model →](11-security.md)
+Previous: [Packages](09-packages.md) | [Docs index](README.md) | Next: [Security model](11-security.md)

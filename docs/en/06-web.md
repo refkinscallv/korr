@@ -1,6 +1,6 @@
 # Full-stack web with Korr
 
-[← Docs index](README.md)
+[Docs index](README.md)
 
 Korr ships an HTTP/1.1 server, router, templates, JSON, cookies and a request
 simulator. No framework, no packages.
@@ -26,7 +26,7 @@ korr server.krr
 ```korr
 let app = http.app()
 app.get("/users/:id", fn(req) => { id: req.params.id })        // /users/42
-app.get("/files/*", fn(req) => req.params["*"])                // /files/a/b.txt → "a/b.txt"
+app.get("/files/*", fn(req) => req.params["*"])                // /files/a/b.txt gives "a/b.txt"
 app.post("/users", create_user)
 app.put("/users/:id", update_user)
 app.delete("/users/:id", fn(req) => null)                      // 204 No Content
@@ -54,10 +54,13 @@ A handler receives one argument, `req`, a map with:
 | `req.cookies` | `{ sid: "..." }` |
 | `req.body` | raw body text |
 | `req.json` | parsed body when `Content-Type: application/json` (else `null`) |
-| `req.form` | fields of an HTML form post (`application/x-www-form-urlencoded`) |
+| `req.form` | fields of an HTML form post (urlencoded or `multipart/form-data`) |
+| `req.files` | uploaded files by field name (see [File uploads](#file-uploads)) |
+| `req.session` | the session map, when `app.sessions` is on (see [Sessions](#sessions-and-csrf-protection)) |
+| `req.csrf_token`, `req.csrf_field` | the CSRF token, and a hidden `<input>` with it for forms |
 | `req.ip` | client address |
 
-Path and query values are always strings — convert explicitly:
+Path and query values are always strings; convert explicitly:
 `int(req.query.page, 1)`.
 
 ## Responses
@@ -84,7 +87,7 @@ fn show(req)
 fn find_user(id) => id == 1 ? { id: 1, name: "Ana" } : null
 ```
 
-Headers: pass a map as the last argument —
+Headers: pass a map as the last argument , 
 `http.text("hi", 200, { "cache-control": "no-store" })`. A header value that is an
 array sends the header several times (useful for multiple `set-cookie`).
 
@@ -104,54 +107,134 @@ fn layout(title, body)
         """
 
 fn product_list(products)
-    let rows = [html"<li>{p.name} — Rp{p.price}</li>" for p in products]
+    let rows = [html"<li>{p.name}, Rp{p.price}</li>" for p in products]
     return layout("Products", html"<ul>{rows}</ul>")
 ```
 
 * An `html` value inserted into another `html` template is **not** escaped again,
-  and arrays of `html` values are joined — so components compose naturally.
+  and arrays of `html` values are joined, so components compose naturally.
 * `html.raw(trusted)` inserts HTML you fully control (never user input).
 * Put templates in their own module (`views.krr`) and import them.
 
-## Forms, JSON APIs and validation
+## Validation
+
+`validate(data, rules)` checks input and converts form strings to real types. It
+returns `{ ok, errors, data }`; `data` holds only the fields you listed, so extra
+fields a client sends (`is_admin=true`) never reach your database.
 
 ```korr
 fn signup(req)
-    let data = req.json ?? req.form          // accept JSON or a form post
-    let email = str(data.email ?? "").trim().lower()
-    let password = str(data.password ?? "")
-    let errors = []
-    if not email.contains("@")
-        errors.push("email is invalid")
-    if len(password) < 8
-        errors.push("password must have at least 8 characters")
-    if len(errors) > 0
-        return http.json({ errors }, 422)
-    let hash = crypto.hash_password(password)
-    // save { email, hash } ...
+    let v = validate(req.json ?? req.form, {
+        email: "email max:254",
+        password: "str min:8 max:200",
+        age: "int min:13 max:150 optional",
+        plan: "in:free,pro default:free",
+        newsletter: "bool",
+    })
+    if not v.ok
+        return http.json({ errors: v.errors }, 422)
+    let hash = crypto.hash_password(v.data.password)
+    // save v.data.email, hash, v.data.plan ...
     return http.json({ ok: true }, 201)
 ```
 
-## Cookies and sessions
+| Rule | Meaning |
+|---|---|
+| `str` (default), `int`, `float`, `bool`, `email`, `url`, `date`, `array`, `map`, `any` | the type; strings from forms are converted (`"34"` becomes `34`, `"on"` becomes `true`) |
+| `optional` | the field may be missing or empty (gives `null`) |
+| `default:VALUE` | value when missing (implies `optional`) |
+| `min:N`, `max:N` | length for strings and arrays, value for numbers |
+| `in:a,b,c` | one of the listed values |
+| `raw` | keep spaces around strings (trimmed otherwise) |
+
+Fields are **required** unless marked `optional` or given a `default`. A missing
+`bool` is `false` (an unchecked checkbox sends nothing). Error messages are short
+phrases for the field: `{ email: "must be a valid email address", age: "must be at
+least 13" }`. A misspelled rule (`"strng"`) raises a `TypeError` at once.
+
+## File uploads
+
+Forms with `enctype="multipart/form-data"` put their files in `req.files` and the
+other fields in `req.form`:
 
 ```korr
-let sessions = {}
-
-fn login(req)
-    let sid = crypto.token()
-    sessions[sid] = { user: "ana" }
-    let cookie = http.cookie("sid", sid, { max_age: 86400, secure: true })
-    return http.redirect("/dashboard") |> with_header("set-cookie", cookie)
-
-fn with_header(res, name, value)
-    res.headers[name] = value
-    return res
-
-fn current_user(req) => sessions[req.cookies.sid ?? ""]?.user
+// no-check
+fn upload(req)
+    let f = req.files.avatar
+    if f == null
+        return http.json({ error: "choose a file" }, 422)
+    if f.size > 2_000_000 or not f.content_type.starts_with("image/")
+        return http.json({ error: "images up to 2 MB" }, 422)
+    let name = "{crypto.uuid()}-{f.filename}"
+    f.save("{__dir__}/uploads/{name}")
+    return { saved: name }
 ```
 
-`http.cookie` defaults to `HttpOnly` and `SameSite=Lax`; add `secure: true` when
-serving over HTTPS.
+* `f.filename` is made safe for paths (`../../x.sh` becomes `x.sh`); never use
+  `f.original_filename` in a path.
+* `f.content_type` is what the browser claims; check the file itself if it matters.
+* The whole request, files included, is limited by `app.limit(bytes)` (10 MB by
+  default) before anything is parsed.
+* Several files in one field (`<input type="file" multiple>`) arrive as an array.
+* Serve uploads from their own folder (`app.static("/uploads", ...)`), never from
+  a folder that contains code.
+
+In tests: `app.request("POST", "/upload", { files: { avatar: { filename: "a.png",
+content_type: "image/png", content: "..." } } })`.
+
+## Sessions and CSRF protection
+
+Turn sessions on once, with a long random secret from the environment:
+
+```korr
+// no-check
+let app = http.app()
+app.sessions(os.env("SESSION_SECRET"), { secure: true })   // secure: HTTPS only
+
+app.post("/login", fn(req)
+    let user = check_password(req.form.email, req.form.password)
+    if user == null
+        return http.redirect("/login?failed=1")
+    req.session.user_id = user.id
+    return http.redirect("/dashboard"))
+
+app.get("/dashboard", fn(req) => req.session.user_id == null ? http.redirect("/login") : views.dashboard(req))
+
+app.post("/logout", fn(req)
+    req.session.clear()
+    return http.redirect("/"))
+```
+
+* `req.session` is a map; change it and Korr sends the updated cookie.
+* The cookie is **signed** with the secret (HMAC-SHA256), `HttpOnly` and
+  `SameSite=Lax`, and expires after `max_age` (default 7 days). Clients cannot
+  change it, but they can read it: store ids, not secrets. The cookie holds about
+  4 KB at most.
+* Generate the secret once (`korr -e 'print(crypto.token())'`) and keep it in an
+  environment variable; changing it logs everyone out.
+
+**CSRF protection** is on with sessions. Every POST, PUT, PATCH and DELETE that is
+not JSON must carry the session's token, or Korr answers `403`. Put
+`req.csrf_field` in every form:
+
+```korr
+// no-check
+fn login_form(req) => html"""
+<form method="post" action="/login">
+    {req.csrf_field}
+    <input name="email"> <input name="password" type="password">
+    <button>Log in</button>
+</form>"""
+```
+
+JavaScript can send the token in an `x-csrf-token` header instead
+(`req.csrf_token`). JSON requests do not need it: browsers cannot send JSON to
+another site without its permission. Turn the check off with
+`app.sessions(secret, { csrf: false })` only for apps that have no forms.
+
+Without `app.sessions`, cookies are still available: `req.cookies` to read,
+`http.cookie(name, value, options)` to build a `Set-Cookie` header (defaults
+`HttpOnly`, `SameSite=Lax`).
 
 ## Middleware with `before`
 
@@ -167,7 +250,7 @@ request with that response.
 
 ```korr
 let app = http.app()
-app.static("/public", "{__dir__}/public")    // /public/style.css → ./public/style.css
+app.static("/public", "{__dir__}/public")    // /public/style.css gives ./public/style.css
 ```
 
 Static serving refuses `..`, encoded traversal, backslashes and hidden files such
@@ -221,11 +304,11 @@ app.get("/weather/:city", fn(req)
 
 ```text
 myapp/
-├── main.krr        # create_app() + routes; starts the server when run directly
-├── views.krr       # html templates
-├── app_test.krr    # tests with app.request()
-└── public/
-    └── style.css
+    main.krr        # create_app() + routes; starts the server when run directly
+    views.krr       # html templates
+    app_test.krr    # tests with app.request()
+    public/
+        style.css
 ```
 
 The `if os.is_main()` guard at the bottom of `main.krr` lets tests import the app
@@ -240,9 +323,9 @@ korr build main.krr -o myapp        # one executable with all your modules
 Copy it to the server with the `public/` folder next to it, run it as a service
 and put a reverse proxy in front for HTTPS. The built-in server handles one request
 at a time, so production sites run behind Caddy or Nginx, often as several
-instances. Step by step — systemd, launchd, Windows services, Caddy, Nginx,
-scaling, Docker, logs and a checklist — in [Deployment](10-deployment.md).
+instances. Step by step (systemd, launchd, Windows services, Caddy, Nginx,
+scaling, Docker, logs and a checklist) in [Deployment](10-deployment.md).
 
 ---
 
-[← Standard library](05-standard-library.md) · [Docs index](README.md) · [Databases →](07-databases.md)
+Previous: [Standard library](05-standard-library.md) | [Docs index](README.md) | Next: [Databases](07-databases.md)

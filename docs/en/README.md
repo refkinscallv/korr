@@ -38,8 +38,10 @@ Read the first three pages in order; after that, jump to what you need.
 | [12. Building from source](12-building-from-source.md) | Compiling Korr, feature flags, cross-compiling, release automation, source layout |
 | [13. Extending Korr with Rust](13-extending-with-rust.md) | Writing native functions and modules |
 
-Project documents: [Roadmap](../../ROADMAP.md) · [Contributing](../../CONTRIBUTING.md) ·
-[Security policy](../../SECURITY.md) · [Changelog](../../CHANGELOG.md)
+How Korr works inside (for contributors and the curious): [Korr internals](../internals/README.md).
+
+Project documents: [Roadmap](../../ROADMAP.md) | [Contributing](../../CONTRIBUTING.md) |
+[Security policy](../../SECURITY.md) | [Changelog](../../CHANGELOG.md)
 
 ## Cheat sheet
 

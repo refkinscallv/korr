@@ -11,7 +11,7 @@ fn needs_more(line: &str) -> bool {
 }
 
 pub(super) fn repl() -> i32 {
-    println!("Korr {} REPL — 'exit' to quit. End a multi-line block with an empty line.", VERSION);
+    println!("Korr {} REPL. Type 'exit' to quit; end a multi-line block with an empty line.", VERSION);
     let mut it = Interp::new(Vec::new());
     let mut resolver = it.new_resolver();
     resolver.repl = true;

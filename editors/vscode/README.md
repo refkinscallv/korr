@@ -10,20 +10,20 @@ VSCodium, Cursor and Windsurf.
   signature and what it does.
 * **Your own code too:** functions (with the `//` comment above them as their
   documentation), structs (fields, methods, static methods), variables, constants
-  and imported modules (`import "./lib.krr" as lib` → `lib.` lists its functions).
+  and imported modules (`import "./lib.krr" as lib`, then `lib.` lists its functions).
 * **Smart member lists:** `math.` shows the math module, `p.` shows the fields and
   methods of `Point` when `let p = Point(...)`, `self.` works inside `impl`, and
   `name.` shows str methods when `let name = "..."`.
 * **Parameter hints** while you type arguments (`Ctrl+Shift+Space`), and
   **hover** documentation on any built-in or function.
-* **Syntax highlighting** — keywords, types, string interpolation `{...}`,
+* **Syntax highlighting**: keywords, types, string interpolation `{...}`,
   `html"..."` templates (with HTML colouring), raw `'single-quoted'` strings,
   numbers, operators (`|>`, `??`, `?.`, `..=`), built-in modules.
 * **File icon** for `.krr` files.
-* **Editor behaviour** — `//` and `/* */` comments, bracket and quote
+* **Editor behaviour**: `//` and `/* */` comments, bracket and quote
   auto-closing, automatic indentation after block headers, indentation-based
   folding.
-* **Snippets** — `fn`, `fna`, `lam`, `if`, `ife`, `for`, `forr`, `while`,
+* **Snippets**: `fn`, `fna`, `lam`, `if`, `ife`, `for`, `forr`, `while`,
   `match`, `struct`, `try`, `import`, `app`, `route`, `dbopen`, `test`.
 
 ## Install
@@ -39,14 +39,14 @@ Then **quit the editor completely and start it again**.
 By hand (Linux / macOS):
 
 ```bash
-mkdir -p ~/.vscode/extensions/korr.korr-lang-0.8.0
-cp -r editors/vscode/. ~/.vscode/extensions/korr.korr-lang-0.8.0/
+mkdir -p ~/.vscode/extensions/korr.korr-lang-0.9.0
+cp -r editors/vscode/. ~/.vscode/extensions/korr.korr-lang-0.9.0/
 ```
 
 Windows (PowerShell):
 
 ```powershell
-$dst = "$env:USERPROFILE\.vscode\extensions\korr.korr-lang-0.8.0"
+$dst = "$env:USERPROFILE\.vscode\extensions\korr.korr-lang-0.9.0"
 New-Item -ItemType Directory -Force $dst
 Copy-Item -Recurse -Force editors\vscode\* $dst
 ```
@@ -72,7 +72,7 @@ with the docs.
 ```bash
 cd editors/vscode
 npx @vscode/vsce package --allow-missing-repository
-code --install-extension korr-lang-0.8.0.vsix
+code --install-extension korr-lang-0.9.0.vsix
 ```
 
 ### File icon with other icon themes
@@ -83,7 +83,7 @@ point it at the Korr icon in `settings.json`:
 
 ```json
 "material-icon-theme.files.associations": {
-    "*.krr": "../../korr.korr-lang-0.8.0/icons/krr-file"
+    "*.krr": "../../korr.korr-lang-0.9.0/icons/krr-file"
 }
 ```
 

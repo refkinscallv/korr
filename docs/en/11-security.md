@@ -1,6 +1,6 @@
 # Security model
 
-[← Docs index](README.md)
+[Docs index](README.md)
 
 Security is a design priority in Korr: the safe way is the default way, and unsafe
 shortcuts either do not exist or must be written explicitly.
@@ -14,7 +14,7 @@ shortcuts either do not exist or must be written explicitly.
 | Type-juggling bugs (`"1" + 1`, `"abc" == 0`) | No implicit conversions; mixing types in `+` is a `TypeError`; `==` never converts. |
 | Integer overflow | 64-bit integers are checked; overflow raises `OverflowError`. |
 | Out-of-bounds reads/writes | Indexing is bounds-checked (`IndexError`); `get()` gives a safe default. |
-| Runaway recursion / deep nesting | Call depth is limited (2,500) → `RecursionError`; JSON nesting is limited (256). |
+| Runaway recursion / deep nesting | Call depth is limited (2,500), then `RecursionError`; JSON nesting is limited (256). |
 | Wrong data shapes | Optional runtime-checked type annotations on variables, parameters, return values and struct fields. |
 | Memory safety | The interpreter is written in safe Rust (the only `unsafe` block in Korr's own code is the Windows OS call for secure random bytes). The optional database and HTTPS features link well-known libraries, including SQLite (C) and `ring` (TLS crypto). |
 | Regular-expression denial of service (ReDoS) | The `re` module uses a linear-time engine: no pattern or input can make matching hang. |
@@ -29,7 +29,11 @@ shortcuts either do not exist or must be written explicitly.
 | Leaking internals | Uncaught handler errors return a generic 500 page; details go to server logs only (opt-in `KORR_DEBUG=1` for development). |
 | Clickjacking / MIME sniffing | Every response gets `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN` and `Referrer-Policy: strict-origin-when-cross-origin` (override per response if needed). |
 | Oversized / slow requests | 64 KB header limit, 100 headers max, 10 MB body limit (`app.limit()`), 15-second socket timeouts; chunked request bodies are rejected. |
-| Cookie theft | `http.cookie` defaults to `HttpOnly` and `SameSite=Lax`; add `secure: true` on HTTPS. |
+| Cookie theft | `http.cookie` and session cookies default to `HttpOnly` and `SameSite=Lax`; add `secure: true` on HTTPS. |
+| Forged or edited sessions | `app.sessions` signs the session cookie with HMAC-SHA256; a cookie with a wrong signature or a past expiry is ignored. |
+| Cross-site request forgery (CSRF) | With sessions on, every non-JSON POST, PUT, PATCH and DELETE must carry the session's token (`req.csrf_field` in forms); others get `403`. |
+| Malicious upload names | `req.files.x.filename` keeps only safe characters and the last path part (`../../x.sh` becomes `x.sh`); uploads count toward the body limit. |
+| Mass assignment | `validate(data, rules)` returns only the fields listed in the rules, so extra input (`is_admin=true`) is dropped. |
 | Network exposure | `app.listen` binds to `127.0.0.1` unless you pass `"0.0.0.0"`. |
 
 ## Database and network protections
@@ -45,7 +49,7 @@ shortcuts either do not exist or must be written explicitly.
 
 | Need | Use |
 |---|---|
-| Session IDs, CSRF tokens, API keys | `crypto.token()` (OS randomness) — never `math.random()` |
+| Session IDs, CSRF tokens, API keys | `crypto.token()` (OS randomness), never `math.random()` |
 | Password storage | `crypto.hash_password()` (PBKDF2-HMAC-SHA256, 600,000 iterations, random salt) and `crypto.verify_password()` |
 | Signing data | `crypto.hmac_sha256(secret, data)` |
 | Comparing secrets | `crypto.equal(a, b)` (constant time) |
@@ -55,20 +59,18 @@ shortcuts either do not exist or must be written explicitly.
 
 * `os.exec(program, args)` never uses a shell, so arguments cannot inject commands.
 * There is no `eval`: programs cannot execute strings as code.
-* Imports only load `.krr` files; bundled executables can only import modules that
-  were inside the project when it was built.
+* Imports only load `.krr` files and installed packages; bundled executables can
+  only import modules and packages that were inside the project when it was built.
 
 ## What Korr does *not* do for you (yet)
 
-* **HTTPS/TLS for the built-in server** — terminate TLS in a reverse proxy (Caddy, Nginx).
-* **TLS to PostgreSQL/MySQL** — connect over a trusted network or a local Unix socket.
-* **CSRF protection** — generate a token with `crypto.token()`, store it in the
-  session, include it in forms and compare with `crypto.equal()`.
-* **Rate limiting and concurrency** — the built-in server is sequential; put a proxy
+* **HTTPS/TLS for the built-in server**: terminate TLS in a reverse proxy (Caddy, Nginx).
+* **TLS to PostgreSQL/MySQL**: connect over a trusted network or a local Unix socket.
+* **Rate limiting and concurrency**: the built-in server is sequential; put a proxy
   in front for public, high-traffic sites.
-* **Content Security Policy** — add a `content-security-policy` header suited to
+* **Content Security Policy**: add a `content-security-policy` header suited to
   your site.
-* **Sandboxing** — a Korr program has the same file and process access as the user
+* **Sandboxing**: a Korr program has the same file and process access as the user
   running it.
 
 ## Supply chain
@@ -79,6 +81,10 @@ widely used set for the optional features: `rusqlite` (SQLite), `postgres`, `mys
 updates like your own code, and build with `--no-default-features` (plus only the
 features you need) to shrink the dependency tree.
 
+Korr [packages](09-packages.md) run with your program's permissions, like npm,
+Composer or pip packages. `korr.lock` pins each one to an exact commit, so code only
+changes when you run `korr add` again; review what you add.
+
 ---
 
-[← Deployment](10-deployment.md) · [Docs index](README.md) · [Building Korr from source →](12-building-from-source.md)
+Previous: [Deployment](10-deployment.md) | [Docs index](README.md) | Next: [Building Korr from source](12-building-from-source.md)

@@ -1,6 +1,6 @@
 # Building Korr from source
 
-[← Docs index](README.md)
+[Docs index](README.md)
 
 Korr is written in Rust. The core language has **no third-party dependencies**;
 the database drivers, regex engine and HTTPS client are optional
@@ -11,7 +11,7 @@ the database drivers, regex engine and HTTPS client are optional
 The easiest way is to let the installer handle everything: inside a clone,
 `./install.sh` installs or updates Rust, installs a C compiler and Git when they
 are missing (after asking), builds Korr and installs it. See
-[Installation](02-installation.md#option-5--from-source).
+[Installation](02-installation.md#option-5-from-source).
 
 To do it by hand:
 
@@ -66,7 +66,7 @@ The release profile in `Cargo.toml` is already tuned:
 opt-level = 3        # maximum optimisation
 lto = "fat"          # whole-program link-time optimisation
 codegen-units = 1    # better optimisation, slower compile
-strip = true         # remove symbols → smaller binary
+strip = true         # remove symbols for a smaller binary
 ```
 
 A debug build (`cargo build`) compiles faster but runs Korr programs much more
@@ -76,10 +76,10 @@ slowly; use it only while working on the interpreter itself.
 
 | Feature | Adds | Extra build requirement |
 |---|---|---|
-| `sqlite` | `db.open("sqlite:...")` | C compiler (SQLite is compiled in — nothing to install at runtime) |
-| `postgres` | `db.open("postgres://...")` | — |
-| `mysql` | `db.open("mysql://...")` / `mariadb://` | — |
-| `regex` | the `re` module | — |
+| `sqlite` | `db.open("sqlite:...")` | C compiler (SQLite is compiled in, nothing to install at runtime) |
+| `postgres` | `db.open("postgres://...")` | none |
+| `mysql` | `db.open("mysql://...")` / `mariadb://` | none |
+| `regex` | the `re` module | none |
 | `http-client` | `http.get/post/fetch` with HTTPS (rustls) | C compiler (for the `ring` crypto library) |
 
 All are enabled by default. Pick only what you need:
@@ -139,7 +139,7 @@ file target/x86_64-unknown-linux-musl/release/korr   # "statically linked"
 sudo apt install mingw-w64
 rustup target add x86_64-pc-windows-gnu
 cargo build --release --target x86_64-pc-windows-gnu
-# → target/x86_64-pc-windows-gnu/release/korr.exe
+# creates target/x86_64-pc-windows-gnu/release/korr.exe
 ```
 
 **Linux ARM64 from x86-64:**
@@ -188,10 +188,10 @@ korr build app.krr --runtime target/aarch64-unknown-linux-gnu/release/korr -o ap
 
 Two workflows ship with the repository:
 
-* [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) — on every push to
+* [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml): on every push to
   `main` and every pull request: `cargo test`, the Korr test suites and a minimal
   build, on Linux, macOS and Windows.
-* [`.github/workflows/release.yml`](../../.github/workflows/release.yml) — on a tag
+* [`.github/workflows/release.yml`](../../.github/workflows/release.yml): on a tag
   `v*`: builds Linux (x86_64, ARM64), macOS (Apple Silicon, Intel) and Windows
   (x64), runs a smoke test, packages archives plus `korr-setup-*` installers,
   writes `SHA256SUMS.txt` and publishes the GitHub release with the notes from
@@ -218,20 +218,20 @@ git push origin v0.8.0
 
 ## 9. Source layout
 
-| File | Responsibility |
+| Folder | Responsibility |
 |---|---|
-| `src/main.rs` | CLI: run, repl, check, test, build, new |
-| `src/lexer.rs` | text → tokens (indentation, strings, interpolation) |
-| `src/parser.rs` | tokens → syntax tree |
-| `src/ast.rs` | syntax tree types |
-| `src/resolver.rs` | compile-time name resolution and checks |
-| `src/compiler.rs` | syntax tree → register bytecode (specialised instructions for hot patterns) |
-| `src/vm.rs` | the bytecode virtual machine (instructions, call frames, `try` handlers) |
-| `src/interp.rs` | runtime services: errors, calls from Rust, operators, fields, imports |
-| `src/value.rs` | runtime values |
+| `src/main.rs` | entry point |
+| `src/cli/` | the `korr` command: run, REPL, `korr test`, `korr build`, `korr new` |
+| `src/syntax/` | lexer, parser, syntax tree types |
+| `src/compiler/` | name resolution and checks (`resolver.rs`), bytecode compiler |
+| `src/runtime/` | virtual machine (`vm.rs`), values (`value.rs`), runtime services (`interp.rs`) |
+| `src/stdlib/` | built-in functions and modules (`http`, `db`, `json`, `crypto`, ...) |
+| `src/tools/` | package manager (`pkg.rs`), `korr setup` (`setup.rs`) |
 | `src/error.rs` | error reporting |
-| `src/stdlib/` | built-in functions and modules (`http`, `json`, `crypto`, `fs`, ...) |
+
+How these parts work together is explained in the
+[internals documentation](../internals/README.md).
 
 ---
 
-[← Security model](11-security.md) · [Docs index](README.md) · [Extending Korr with Rust →](13-extending-with-rust.md)
+Previous: [Security model](11-security.md) | [Docs index](README.md) | Next: [Extending Korr with Rust](13-extending-with-rust.md)

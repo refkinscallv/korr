@@ -11,8 +11,8 @@ Korr is a calm, modern language for **full-stack websites and command-line tools
 It takes the friendliness of Python, the web-first spirit of PHP and the everyday
 ergonomics of JavaScript, then adds Rust's discipline: typos in variable names are
 caught *before* your program starts, integers never overflow silently, and HTML
-templates escape user input by default. Batteries are included — web server,
-SQLite/PostgreSQL/MySQL, HTTP client, regex, logging — and your app ships as a
+templates escape user input by default. Batteries are included (web server,
+SQLite/PostgreSQL/MySQL, HTTP client, regex, logging) and your app ships as a
 single executable.
 
 
@@ -37,9 +37,9 @@ app.listen(8080)
 |---|---|
 | **Easy to learn** | Indentation-based blocks, one obvious way to do things, and error messages that point at the line, explain the problem and suggest a fix (`did you mean 'total'?`). |
 | **Safe by default** | No silent type coercion (`"1" + 1` is an error, not `"11"`), checked integer overflow, bounds-checked indexing, XSS-safe `html"..."` templates, safe static file serving, secure HTTP headers, constant-time comparisons, PBKDF2 password hashing. The interpreter itself is written in safe Rust. |
-| **Fast** | Compiled to bytecode for a register VM written in safe Rust: loops and arithmetic run on par with PHP 8.4 and ~6× faster than Python 3.12 (see the [benchmarks](docs/en/14-comparison.md#performance)). One native binary that starts in milliseconds. |
+| **Fast** | Compiled to bytecode for a register VM written in safe Rust: loops and arithmetic run on par with PHP 8.4 and ~6x faster than Python 3.12 (see the [benchmarks](docs/en/14-comparison.md#performance)). One native binary that starts in milliseconds. |
 | **Databases built in** | SQLite, PostgreSQL and MySQL/MariaDB through one API, with bound parameters by default (no SQL injection through values) and transactions. |
-| **Full-stack out of the box** | HTTP server and router, HTTP client, JSON, cookies, form/JSON bodies, static files, templates, logging, regex, CSV, `.env` files, a request simulator for tests — no framework or package needed. |
+| **Full-stack out of the box** | HTTP server and router, HTTP client, JSON, cookies, form/JSON bodies, static files, templates, logging, regex, CSV, `.env` files, a request simulator for tests, no framework or package needed. |
 | **Great for the command line** | `os.args()`, `input()`, `fs`, `os.exec` (no shell injection), exit codes, and `korr build` turns any script into a standalone executable. |
 | **Rust-powered** | `struct` + `impl`, `match` with ranges/guards/array patterns, `..` / `..=` ranges, `->` return types, and native modules are plain Rust closures. |
 
@@ -105,26 +105,29 @@ catch err
 
 | Start here | Guides | Reference & operations |
 |---|---|---|
-| [Introduction](docs/en/01-introduction.md) — what Korr is, strengths, limits | [Language guide](docs/en/04-language-guide.md) | [Standard library (API)](docs/en/05-standard-library.md) |
-| [Installation](docs/en/02-installation.md) — every OS, every option | [Full-stack web](docs/en/06-web.md) | [Deployment](docs/en/10-deployment.md) |
-| [Getting started](docs/en/03-getting-started.md) — first program and web app | [Databases](docs/en/07-databases.md) | [Security model](docs/en/11-security.md) |
+| [Introduction](docs/en/01-introduction.md): what Korr is, strengths, limits | [Language guide](docs/en/04-language-guide.md) | [Standard library (API)](docs/en/05-standard-library.md) |
+| [Installation](docs/en/02-installation.md): every OS, every option | [Full-stack web](docs/en/06-web.md) | [Deployment](docs/en/10-deployment.md) |
+| [Getting started](docs/en/03-getting-started.md): first program and web app | [Databases](docs/en/07-databases.md) | [Security model](docs/en/11-security.md) |
 | | [CLI apps & the `korr` command](docs/en/08-cli.md) | [Building from source](docs/en/12-building-from-source.md) |
 | | [Packages](docs/en/09-packages.md) | [Extending Korr with Rust](docs/en/13-extending-with-rust.md) |
 | | | [Node.js vs PHP vs Python vs Korr](docs/en/14-comparison.md) |
+
+How Korr works inside, for contributors and anyone learning how languages are
+built: **[Korr internals](docs/internals/README.md)**.
 
 ## Status
 
 Korr 0.8 is young: the language, standard library, web server and tooling in the
 docs are implemented and tested on Linux, macOS and Windows. It is a good fit for
 APIs, websites and internal tools with modest traffic, and for CLI tools. Know the
-limits before you choose it — the built-in server handles one request at a time,
+limits before you choose it: the built-in server handles one request at a time,
 types are checked at run time, and there are no WebSockets yet: see
-[Introduction → Limitations](docs/en/01-introduction.md#limitations-today) and the
+[Introduction: Limitations](docs/en/01-introduction.md#limitations-today) and the
 [roadmap](ROADMAP.md).
 
 ## Contributing
 
-Contributions are welcome — bug reports, docs, examples, packages and code. See
+Contributions are welcome: bug reports, docs, examples, packages and code. See
 what is planned in the [roadmap](ROADMAP.md), then read
 [CONTRIBUTING.md](CONTRIBUTING.md) to get started, and follow the
 [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as

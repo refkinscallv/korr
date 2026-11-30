@@ -26,6 +26,9 @@ use crate::syntax::ast::{Stmt, StmtKind};
 use crate::tools::{pkg, setup};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// Codename of the current minor release (rocks and minerals, A to Z); see
+/// docs/internals/09-releases.md.
+pub const CODENAME: &str = "Agate";
 
 /// Runs the `korr` command line; returns the process exit code.
 pub fn run() -> i32 {
@@ -43,7 +46,7 @@ pub fn run() -> i32 {
             0
         }
         Some("version") | Some("-v") | Some("--version") => {
-            println!("korr {}", VERSION);
+            println!("korr {} ({})", VERSION, CODENAME);
             0
         }
         Some("run") => match args.get(2) {
@@ -69,7 +72,7 @@ pub fn run() -> i32 {
         },
         Some(f) if f.ends_with(".krr") => run_file(f, args[2..].to_vec()),
         Some(other) => {
-            eprintln!("Unknown command or file '{}'. Korr scripts must end with .krr — run 'korr help'.", other);
+            eprintln!("Unknown command or file '{}'. Korr scripts must end with .krr; run 'korr help'.", other);
             2
         }
     }
@@ -82,7 +85,7 @@ fn usage_error(usage: &str) -> i32 {
 
 fn print_help() {
     println!(
-        "Korr {VERSION} — simple to write, safe to run, fast to ship.
+        "Korr {VERSION} ({CODENAME}): simple to write, safe to run, ready to ship.
 
 USAGE
   korr <file.krr> [args...]      Run a script (same as 'korr run')

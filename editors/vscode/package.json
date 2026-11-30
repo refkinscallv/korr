@@ -2,7 +2,7 @@
   "name": "korr-lang",
   "displayName": "Korr Language",
   "description": "Syntax highlighting, autocomplete with docs, parameter hints, hover, file icon and snippets for the Korr programming language (.krr).",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "publisher": "korr",
   "license": "MIT",
   "icon": "icons/korr.png",

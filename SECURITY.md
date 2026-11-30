@@ -12,8 +12,8 @@ Korr is young; security fixes are made for the latest release only.
 
 | Version | Supported |
 |---|---|
-| latest release | ✅ |
-| older releases | ❌ — please upgrade |
+| latest release | Yes: |
+| older releases | No, please upgrade |
 
 ## Reporting a vulnerability
 
@@ -22,7 +22,7 @@ discussions.**
 
 Report them privately through GitHub:
 **[Report a vulnerability](https://github.com/refkinscallv/korr/security/advisories/new)**
-(the *Security* tab → *Report a vulnerability*).
+(the *Security* tab, then *Report a vulnerability*).
 
 Please include:
 
@@ -43,9 +43,9 @@ publicly.
 
 ## Scope
 
-In scope: the `korr` binary — the interpreter, the virtual machine, the standard
-library (HTTP server and client, database drivers, crypto, file and process
-APIs), `korr build` bundles, `korr setup` and the package manager — plus the
+In scope: the `korr` binary (the interpreter, the virtual machine, the standard
+library with its HTTP server and client, database drivers, crypto, file and process
+APIs, `korr build` bundles, `korr setup` and the package manager), plus the
 install scripts and the editor extensions in this repository.
 
 Out of scope:

@@ -1,6 +1,6 @@
 # Packages
 
-[← Docs index](README.md)
+[Docs index](README.md)
 
 Korr packages are Git repositories. `korr add` downloads one into
 `korr_modules/`, records it in `korr.json`, pins the exact commit in `korr.lock`,
@@ -29,10 +29,10 @@ import "dates" as d           // explicit alias
 print(slug.make("Hello World"))
 ```
 
-* **Sources:** `github:user/repo`, `https://…`, or `file:///…`, optionally followed
-  by `@version` — a tag, branch or commit (`@v1.2.0`, `@main`, `@3f2a9c1`).
+* **Sources:** `github:user/repo`, `https://...`, or `file:///...`, optionally followed
+  by `@version`: a tag, branch or commit (`@v1.2.0`, `@main`, `@3f2a9c1`).
 * **Names:** lowercase letters, digits, `-` and `_`. The default name is the
-  repository name without a `korr-` prefix (`korr-slug` → `slug`).
+  repository name without a `korr-` prefix (`korr-slug` becomes `slug`).
 * **Reproducible installs:** `korr.lock` stores the commit of every package.
   `korr install` checks out exactly those commits, so commit `korr.json` and
   `korr.lock` and let others run `korr install`. `korr_modules/` is added to
@@ -72,11 +72,11 @@ A package is a folder of `.krr` files in a Git repository. Add a `korr.json`:
 
 ## Security
 
-A package is code that runs with the same permissions as your program — the same
+A package is code that runs with the same permissions as your program, the same
 as npm, Composer or pip packages. Add packages you trust, pin versions with tags,
 and review changes when you update. The lock file makes sure nobody silently gets
 different code: a package changes only when you run `korr add` again.
 
 ---
 
-[← CLI apps and the `korr` command](08-cli.md) · [Docs index](README.md) · [Deployment →](10-deployment.md)
+Previous: [CLI apps and the `korr` command](08-cli.md) | [Docs index](README.md) | Next: [Deployment](10-deployment.md)

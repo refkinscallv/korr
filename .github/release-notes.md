@@ -1,3 +1,5 @@
+Korr {{VERSION}} "{{CODENAME}}". See [CHANGELOG.md](https://github.com/refkinscallv/korr/blob/main/CHANGELOG.md) for what changed.
+
 ## Install
 
 **Linux / macOS** (no Rust needed):
@@ -12,7 +14,7 @@ curl -fsSL https://raw.githubusercontent.com/refkinscallv/korr/main/install.sh |
 irm https://raw.githubusercontent.com/refkinscallv/korr/main/install.ps1 | iex
 ```
 
-**Or download an installer below and run it** — it puts `korr` on your PATH and
+**Or download an installer below and run it**: it puts `korr` on your PATH and
 installs editor support (VS Code, VSCodium, Cursor, Windsurf, Sublime Text, Vim,
 Neovim) for the editors it finds:
 
@@ -30,7 +32,7 @@ with a browser on macOS is quarantined: run
 above). The archives contain the plain `korr` binary; run `./korr setup` to install it.
 
 Windows SmartScreen may warn because the binaries are not code-signed: choose
-*More info → Run anyway*. Verify downloads with `SHA256SUMS.txt`.
+*More info > Run anyway*. Verify downloads with `SHA256SUMS.txt`.
 
 After installing, open a new terminal:
 

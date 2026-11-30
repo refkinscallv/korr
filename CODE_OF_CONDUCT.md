@@ -35,8 +35,8 @@ Examples of unacceptable behaviour:
 
 ## Scope
 
-This Code of Conduct applies within all project spaces — the repository, issues,
-pull requests, discussions and any other channel run by the project — and when an
+This Code of Conduct applies within all project spaces (the repository, issues,
+pull requests, discussions and any other channel run by the project) and when an
 individual officially represents the project in public spaces.
 
 ## Enforcement responsibilities
@@ -58,15 +58,15 @@ fairly, and the privacy and safety of the reporter are respected.
 
 ## Enforcement guidelines
 
-1. **Correction** — for inappropriate language or other unprofessional
+1. **Correction**: for inappropriate language or other unprofessional
    behaviour: a private, written warning explaining the problem. A public apology
    may be requested.
-2. **Warning** — for a single serious incident or a series of actions: a warning
+2. **Warning**: for a single serious incident or a series of actions: a warning
    with consequences for continued behaviour, including no interaction with the
    people involved for a specified period.
-3. **Temporary ban** — for a serious violation or sustained inappropriate
+3. **Temporary ban**: for a serious violation or sustained inappropriate
    behaviour: a temporary ban from any interaction with the community.
-4. **Permanent ban** — for a pattern of violations, harassment of an individual,
+4. **Permanent ban**: for a pattern of violations, harassment of an individual,
    or aggression toward or disparagement of groups of people: a permanent ban.
 
 ## Attribution

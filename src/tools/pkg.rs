@@ -226,7 +226,7 @@ fn project_root() -> Result<PathBuf, String> {
         }
         dir = d.parent();
     }
-    Err("no korr.json here or in a parent folder — run 'korr init' first".into())
+    Err("no korr.json here or in a parent folder; run 'korr init' first".into())
 }
 
 pub fn main(cmd: &str, args: &[String]) -> i32 {

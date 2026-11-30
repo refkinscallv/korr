@@ -256,7 +256,7 @@ function memberItems(receiver, syms, document, position) {
     const items = [];
     for (const { e, types } of byName.values()) {
         const it = apiItem(e, "", K.Method);
-        it.detail = e.name + e.sigs[0] + "  — " + types.join(", ");
+        it.detail = e.name + e.sigs[0] + "  (" + types.join(", ") + ")";
         it.sortText = "1" + e.name;
         items.push(it);
     }

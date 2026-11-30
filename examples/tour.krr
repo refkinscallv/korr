@@ -1,4 +1,4 @@
-// Korr — quick tour. Run: korr examples/tour.krr
+// A quick tour of Korr. Run: korr examples/tour.krr
 
 // Recursive Fibonacci
 fn fib(n: int) -> int
@@ -25,7 +25,7 @@ struct Product
 
 impl Product
     fn label(self)
-        return "{self.name} — Rp{self.price}"
+        return "{self.name}: Rp{self.price}"
 
 // Pattern matching
 fn shipping(weight_kg)

@@ -1,18 +1,18 @@
 # Node.js vs PHP vs Python vs Korr
 
-[← Docs index](README.md)
+[Docs index](README.md)
 
 This guide lists the everyday features of **Node.js (JavaScript)**, **PHP 8** and
 **Python 3**, shows how each one writes them, which approach Korr adopted and why,
-what Korr adds that the others do not have built in, and — honestly — what Korr does
+what Korr adds that the others do not have built in, and, honestly, what Korr does
 not have yet.
 
-**Legend:** ✅ built in · ⚠️ partial / needs care · ❌ not built in (library or nothing)
+**Legend:** Yes: built in. Partial: possible but limited or needs care. No: not built in (needs a library or not possible).
 
-**Contents:** [Summary matrix](#summary-matrix) ·
-[Feature-by-feature](#feature-by-feature) ·
-[What only Korr has built in](#what-korr-adds) ·
-[Not in Korr yet](#not-in-korr-yet) · [Performance](#performance)
+**Contents:** [Summary matrix](#summary-matrix) |
+[Feature-by-feature](#feature-by-feature) |
+[What only Korr has built in](#what-korr-adds) |
+[Not in Korr yet](#not-in-korr-yet) | [Performance](#performance)
 
 ---
 
@@ -20,59 +20,59 @@ not have yet.
 
 | # | Feature | Node.js | PHP | Python | Korr |
 |---|---|---|---|---|---|
-| 1 | Variables / constants | ✅ `let` `const` | ✅ `$x`, `const` | ⚠️ no real constants | ✅ `let` `const` (checked at compile time) |
-| 2 | Undefined names caught before running | ❌ | ❌ | ❌ | ✅ |
-| 3 | String interpolation | ✅ `` `${x}` `` | ⚠️ `"$x"`, `"{$x}"` (vars only) | ✅ `f"{x}"` | ✅ `"{x}"` (any expression) |
-| 4 | Multi-line strings with auto-dedent | ❌ | ✅ heredoc | ❌ (`textwrap.dedent`) | ✅ `"""..."""` |
-| 5 | Strict types (no `"1" + 1`) | ❌ | ❌ | ✅ | ✅ |
-| 6 | Integer overflow safety | ❌ loses precision | ❌ silently becomes float | ✅ big ints | ✅ raises `OverflowError` |
-| 7 | Arrays / lists | ✅ | ✅ | ✅ | ✅ |
-| 8 | Ordered maps / dicts | ✅ objects/Map | ✅ arrays | ✅ dict | ✅ map |
-| 9 | Destructuring | ✅ | ✅ `[$a, $b] =` | ⚠️ sequences only | ✅ arrays + maps |
-| 10 | Spread / rest | ✅ `...` | ✅ `...` | ✅ `*` `**` | ✅ `...` |
-| 11 | List comprehensions | ❌ | ❌ | ✅ | ✅ |
-| 12 | Slicing with negative indexes | ⚠️ `.slice()` | ⚠️ `array_slice` | ✅ `a[1:3]` | ✅ `a[1..3]`, `a[-2..]` |
-| 13 | Null coalescing `??` | ✅ | ✅ | ❌ | ✅ |
-| 14 | Optional chaining `?.` | ✅ | ✅ `?->` | ❌ | ✅ |
-| 15 | Ternary | ✅ | ✅ | ✅ `a if c else b` | ✅ `c ? a : b` |
-| 16 | Pattern matching | ❌ | ⚠️ `match` (values only) | ✅ `match` (3.10+) | ✅ `match` (values, ranges, guards, arrays) |
-| 17 | Pipe operator | ❌ | ✅ `\|>` (8.5+) | ❌ | ✅ `\|>` |
-| 18 | Default parameters | ✅ | ✅ | ✅ | ✅ |
-| 19 | Named arguments | ❌ | ✅ | ✅ | ✅ |
-| 20 | Variadic parameters | ✅ | ✅ | ✅ | ✅ |
-| 21 | Closures / lambdas | ✅ | ✅ | ⚠️ one-expression `lambda` | ✅ |
-| 22 | Classes / structs | ✅ class | ✅ class | ✅ class | ✅ `struct` + `impl` |
-| 23 | Inheritance / interfaces | ✅ | ✅ | ✅ | ❌ (composition; traits planned) |
-| 24 | Exceptions with finally | ✅ | ✅ | ✅ | ✅ |
-| 25 | Modules | ✅ ESM | ⚠️ `require` + namespaces | ✅ | ✅ `import "./x.krr" as x` |
-| 26 | Type hints enforced at runtime | ❌ (TypeScript is compile-only) | ✅ | ❌ (not enforced) | ✅ optional |
-| 27 | JSON | ✅ | ✅ | ✅ | ✅ |
-| 28 | File system | ✅ | ✅ | ✅ | ✅ |
-| 29 | HTTP server with routing | ⚠️ server only (Express for routing) | ⚠️ needs Apache/Nginx+FPM (`php -S` is dev-only) | ⚠️ `http.server`, no routing (Flask/FastAPI) | ✅ built in |
-| 30 | Auto-escaping HTML templates | ❌ (framework) | ❌ (Twig/Blade) | ❌ (Jinja2) | ✅ `html"..."` |
-| 31 | Secure response headers by default | ❌ (helmet) | ❌ | ❌ | ✅ |
-| 32 | CLI args / env / exit codes | ✅ | ✅ | ✅ | ✅ |
-| 33 | Shell-free subprocess by default | ⚠️ `execFile` (but `exec` uses a shell) | ❌ `exec` uses a shell | ✅ `subprocess.run([...])` | ✅ only shell-free |
-| 34 | Password hashing API | ⚠️ `crypto.scrypt` | ✅ `password_hash` | ⚠️ `hashlib.pbkdf2_hmac` | ✅ `crypto.hash_password` |
-| 35 | Built-in test runner | ✅ `node:test` | ❌ (PHPUnit) | ✅ `unittest` | ✅ `korr test` |
-| 36 | Single-file executable | ⚠️ SEA (multi-step) | ❌ | ❌ (PyInstaller) | ✅ `korr build` |
-| 37 | REPL | ✅ | ✅ `php -a` | ✅ | ✅ |
-| 38 | async / await | ✅ | ⚠️ Fibers | ✅ asyncio | ❌ planned |
-| 39 | Generators / `yield` | ✅ | ✅ | ✅ | ❌ planned |
-| 40 | Regular expressions | ✅ | ✅ | ✅ | ✅ `re` (linear time) |
-| 41 | Database access | ⚠️ `node:sqlite` | ✅ PDO | ✅ `sqlite3` | ✅ `db`: SQLite, PostgreSQL, MySQL |
-| 42 | Package manager | ✅ npm | ✅ Composer | ✅ pip | ✅ `korr add` (Git-based, lock file; no central registry) |
-| 43 | HTTP client | ✅ `fetch` | ✅ curl | ✅ urllib | ✅ `http.get/post/fetch` |
-| 44 | Threads / parallelism | ✅ workers | ⚠️ | ✅ | ❌ |
-| 45 | Structured logging | ⚠️ `console` (pino/winston) | ⚠️ `error_log` (Monolog) | ✅ `logging` | ✅ `log` (text/JSON) |
-| 46 | CSV | ❌ (csv-parse) | ✅ `fgetcsv` | ✅ `csv` | ✅ `csv` |
-| 47 | `.env` files | ✅ `--env-file` | ❌ (vlucas/phpdotenv) | ❌ (python-dotenv) | ✅ `os.load_env()` |
+| 1 | Variables / constants | Yes: `let` `const` | Yes: `$x`, `const` | Partial: no real constants | Yes: `let` `const` (checked at compile time) |
+| 2 | Undefined names caught before running | No: | No: | No: | Yes: |
+| 3 | String interpolation | Yes: `` `${x}` `` | Partial: `"$x"`, `"{$x}"` (vars only) | Yes: `f"{x}"` | Yes: `"{x}"` (any expression) |
+| 4 | Multi-line strings with auto-dedent | No: | Yes: heredoc | No: (`textwrap.dedent`) | Yes: `"""..."""` |
+| 5 | Strict types (no `"1" + 1`) | No: | No: | Yes: | Yes: |
+| 6 | Integer overflow safety | No: loses precision | No: silently becomes float | Yes: big ints | Yes: raises `OverflowError` |
+| 7 | Arrays / lists | Yes: | Yes: | Yes: | Yes: |
+| 8 | Ordered maps / dicts | Yes: objects/Map | Yes: arrays | Yes: dict | Yes: map |
+| 9 | Destructuring | Yes: | Yes: `[$a, $b] =` | Partial: sequences only | Yes: arrays + maps |
+| 10 | Spread / rest | Yes: `...` | Yes: `...` | Yes: `*` `**` | Yes: `...` |
+| 11 | List comprehensions | No: | No: | Yes: | Yes: |
+| 12 | Slicing with negative indexes | Partial: `.slice()` | Partial: `array_slice` | Yes: `a[1:3]` | Yes: `a[1..3]`, `a[-2..]` |
+| 13 | Null coalescing `??` | Yes: | Yes: | No: | Yes: |
+| 14 | Optional chaining `?.` | Yes: | Yes: `?->` | No: | Yes: |
+| 15 | Ternary | Yes: | Yes: | Yes: `a if c else b` | Yes: `c ? a : b` |
+| 16 | Pattern matching | No: | Partial: `match` (values only) | Yes: `match` (3.10+) | Yes: `match` (values, ranges, guards, arrays) |
+| 17 | Pipe operator | No: | Yes: `\|>` (8.5+) | No: | Yes: `\|>` |
+| 18 | Default parameters | Yes: | Yes: | Yes: | Yes: |
+| 19 | Named arguments | No: | Yes: | Yes: | Yes: |
+| 20 | Variadic parameters | Yes: | Yes: | Yes: | Yes: |
+| 21 | Closures / lambdas | Yes: | Yes: | Partial: one-expression `lambda` | Yes: |
+| 22 | Classes / structs | Yes: class | Yes: class | Yes: class | Yes: `struct` + `impl` |
+| 23 | Inheritance / interfaces | Yes: | Yes: | Yes: | No: (composition; traits planned) |
+| 24 | Exceptions with finally | Yes: | Yes: | Yes: | Yes: |
+| 25 | Modules | Yes: ESM | Partial: `require` + namespaces | Yes: | Yes: `import "./x.krr" as x` |
+| 26 | Type hints enforced at runtime | No: (TypeScript is compile-only) | Yes: | No: (not enforced) | Yes: optional |
+| 27 | JSON | Yes: | Yes: | Yes: | Yes: |
+| 28 | File system | Yes: | Yes: | Yes: | Yes: |
+| 29 | HTTP server with routing | Partial: server only (Express for routing) | Partial: needs Apache/Nginx+FPM (`php -S` is dev-only) | Partial: `http.server`, no routing (Flask/FastAPI) | Yes: built in |
+| 30 | Auto-escaping HTML templates | No: (framework) | No: (Twig/Blade) | No: (Jinja2) | Yes: `html"..."` |
+| 31 | Secure response headers by default | No: (helmet) | No: | No: | Yes: |
+| 32 | CLI args / env / exit codes | Yes: | Yes: | Yes: | Yes: |
+| 33 | Shell-free subprocess by default | Partial: `execFile` (but `exec` uses a shell) | No: `exec` uses a shell | Yes: `subprocess.run([...])` | Yes: only shell-free |
+| 34 | Password hashing API | Partial: `crypto.scrypt` | Yes: `password_hash` | Partial: `hashlib.pbkdf2_hmac` | Yes: `crypto.hash_password` |
+| 35 | Built-in test runner | Yes: `node:test` | No: (PHPUnit) | Yes: `unittest` | Yes: `korr test` |
+| 36 | Single-file executable | Partial: SEA (multi-step) | No: | No: (PyInstaller) | Yes: `korr build` |
+| 37 | REPL | Yes: | Yes: `php -a` | Yes: | Yes: |
+| 38 | async / await | Yes: | Partial: Fibers | Yes: asyncio | No: planned |
+| 39 | Generators / `yield` | Yes: | Yes: | Yes: | No: planned |
+| 40 | Regular expressions | Yes: | Yes: | Yes: | Yes: `re` (linear time) |
+| 41 | Database access | Partial: `node:sqlite` | Yes: PDO | Yes: `sqlite3` | Yes: `db`: SQLite, PostgreSQL, MySQL |
+| 42 | Package manager | Yes: npm | Yes: Composer | Yes: pip | Yes: `korr add` (Git-based, lock file; no central registry) |
+| 43 | HTTP client | Yes: `fetch` | Yes: curl | Yes: urllib | Yes: `http.get/post/fetch` |
+| 44 | Threads / parallelism | Yes: workers | Partial: | Yes: | No: |
+| 45 | Structured logging | Partial: `console` (pino/winston) | Partial: `error_log` (Monolog) | Yes: `logging` | Yes: `log` (text/JSON) |
+| 46 | CSV | No: (csv-parse) | Yes: `fgetcsv` | Yes: `csv` | Yes: `csv` |
+| 47 | `.env` files | Yes: `--env-file` | No: (vlucas/phpdotenv) | No: (python-dotenv) | Yes: `os.load_env()` |
 
 ---
 
 ## Feature-by-feature
 
-Each section shows the four languages, then **Korr's choice** — the approach Korr
+Each section shows the four languages, then **Korr's choice**: the approach Korr
 judged clearest and safest.
 
 ### 1. Variables and constants
@@ -92,7 +92,7 @@ const MAX = 10;
 ```python
 # Python
 count = 0
-MAX = 10   # only a naming convention — it can still be changed
+MAX = 10   # only a naming convention; it can still be changed
 ```
 
 ```korr
@@ -134,7 +134,7 @@ let block = """
     """
 ```
 
-**Korr's choice:** Python's f-strings without the `f` prefix — every double-quoted
+**Korr's choice:** Python's f-strings without the `f` prefix: every double-quoted
 string can interpolate **any expression**; single quotes are literal. Multi-line
 strings dedent automatically like PHP's flexible heredoc.
 
@@ -163,11 +163,11 @@ unlimited integers remain the gold standard here; Korr may add big integers late
 | `0 == ""` | `true` | `false` | `False` | `false` |
 | `[1, 2] == [1, 2]` | `false` (reference) | `true` | `True` | `true` |
 | `int("42")` | `parseInt("42")` | `(int) "42"` | `int("42")` | `int("42")` |
-| `int("abc")` | `NaN` | `0` | `ValueError` | `ValueError`, or `int("abc", 0)` → `0` |
+| `int("abc")` | `NaN` | `0` | `ValueError` | `ValueError`, or `int("abc", 0)` gives `0` |
 
 **Korr's choice:** Python's strictness (no implicit conversion, structural `==`),
-plus an explicit default for conversions that may fail — the most common real-world
-need when reading user input.
+plus an explicit default for conversions that may fail (the most common real-world
+need when reading user input).
 
 ### 5. Arrays / lists
 
@@ -242,7 +242,7 @@ let city = user.address?.city ?? "unknown"
 ```
 
 **Korr's choice:** JavaScript's literal syntax and dot access, Python's ordered
-dict semantics and methods, and `?.` / `??` from JS/PHP — the shortest safe way to
+dict semantics and methods, and `?.` / `??` from JS/PHP: the shortest safe way to
 read nested, possibly-missing data such as JSON requests.
 
 ### 7. Destructuring and spread
@@ -250,7 +250,7 @@ read nested, possibly-missing data such as JSON requests.
 | | Node.js | PHP | Python | Korr |
 |---|---|---|---|---|
 | array | `const [a, b, ...rest] = xs` | `[$a, $b] = $xs` | `a, b, *rest = xs` | `let [a, b, ...rest] = xs` |
-| object/map | `const { name, age: years } = u` | `['name' => $name] = $u` | ❌ | `let { name, age: years } = u` |
+| object/map | `const { name, age: years } = u` | `['name' => $name] = $u` | No: | `let { name, age: years } = u` |
 | spread into array | `[...a, ...b]` | `[...$a, ...$b]` | `[*a, *b]` | `[...a, ...b]` |
 | spread into map | `{ ...a, x: 1 }` | `[...$a, 'x' => 1]` | `{**a, "x": 1}` | `{ ...a, x: 1 }` |
 | spread into call | `f(...args)` | `f(...$args)` | `f(*args)` | `f(...args)` |
@@ -307,9 +307,9 @@ let name = input_value ?? "guest"
 | index + value | `xs.forEach((x, i) => ...)` | `foreach ($xs as $i => $x)` | `for i, x in enumerate(xs):` | `for i, x in xs` |
 | map entries | `for (const [k, v] of Object.entries(m))` | `foreach ($m as $k => $v)` | `for k, v in m.items():` | `for k, v in m` |
 | while | `while (c) {}` | `while ($c) {}` | `while c:` | `while c` |
-| break / continue | ✅ | ✅ | ✅ | ✅ |
+| break / continue | Yes: | Yes: | Yes: | Yes: |
 
-**Korr's choice:** Rust's ranges (`0..5`, `1..=5` — the end is visible in the code)
+**Korr's choice:** Rust's ranges (`0..5`, `1..=5`: the end is visible in the code)
 and PHP's `foreach ($m as $k => $v)` convenience as `for k, v in m`. There is no
 C-style `for(;;)`, which is the source of most off-by-one errors.
 
@@ -482,7 +482,7 @@ line number, a call trace, and a fix-it hint for built-in errors.
 |---|---|---|---|---|
 | import | `import { add } from "./math.js"` | `require "math.php";` | `from math_utils import add` | `import "./math.krr" as math` |
 | export | `export function add` | everything global | everything | everything not starting with `_` |
-| run only when main | `require.main === module` (CommonJS) | ❌ | `if __name__ == "__main__":` | `if os.is_main()` |
+| run only when main | `require.main === module` (CommonJS) | No: | `if __name__ == "__main__":` | `if os.is_main()` |
 | file's directory | `import.meta.dirname` | `__DIR__` | `Path(__file__).parent` | `__dir__` |
 
 **Korr's choice:** explicit relative paths (no search-path surprises), one namespace
@@ -494,7 +494,7 @@ per module, Python's `_private` convention and a readable `os.is_main()`.
 |---|---|---|---|---|
 | syntax | (TypeScript) `x: number` | `int $x` | `x: int` | `x: int` |
 | nullable | `x?: number` | `?int $x` | `Optional[int]` / `int \| None` | `?int` |
-| enforced at runtime | ❌ | ✅ | ❌ | ✅ |
+| enforced at runtime | No: | Yes: | No: | Yes: |
 
 **Korr's choice:** Python's `name: type` syntax with PHP's runtime enforcement.
 Annotations are optional, so scripts stay short and larger apps get safety where
@@ -556,8 +556,8 @@ Escaping user input in HTML:
 
 **Korr's choice:** Express-style routing (`:id` parameters) and Flask's "return a
 dict to get JSON", built into the language with secure defaults (escaping, headers,
-limits, safe static files). This is PHP's original promise — write a page and serve
-it — without PHP's footguns.
+limits, safe static files). This is PHP's original promise (write a page and serve
+it) without PHP's footguns.
 
 ### 18. Passwords and security helpers
 
@@ -568,7 +568,7 @@ it — without PHP's footguns.
 | random token | `crypto.randomBytes(32).toString("hex")` | `bin2hex(random_bytes(32))` | `secrets.token_hex(32)` | `crypto.token()` |
 | constant-time compare | `crypto.timingSafeEqual` | `hash_equals` | `hmac.compare_digest` | `crypto.equal` |
 
-**Korr's choice:** PHP's excellent hash/verify pair API — the salt and parameters
+**Korr's choice:** PHP's excellent hash/verify pair API: the salt and parameters
 are stored inside the hash string, so there is nothing to get wrong.
 
 ### 19. Testing and shipping
@@ -578,32 +578,32 @@ are stored inside the hash string, so there is nothing to get wrong.
 | test runner | `node --test` | PHPUnit (Composer) | `python -m unittest` / pytest | `korr test` |
 | assertion | `assert.strictEqual(a, b)` | `$this->assertSame($b, $a)` | `self.assertEqual(a, b)` / `assert` | `assert_eq(a, b)` |
 | simulate HTTP request in tests | supertest (npm) | framework tools | Flask test client | `app.request("GET", "/")` |
-| one-file executable | SEA: config + `postject` | ❌ | PyInstaller | `korr build app.krr` |
+| one-file executable | SEA: config + `postject` | No: | PyInstaller | `korr build app.krr` |
 
 ---
 
 ## What Korr adds
 
-Features that none — or only one — of Node.js, PHP and Python provide **out of the
+Features that none, or only one, of Node.js, PHP and Python provide **out of the
 box**:
 
-1. **Compile-time name checking** — typos and undeclared variables are reported
+1. **Compile-time name checking**: typos and undeclared variables are reported
    before any line runs, with "did you mean" suggestions.
 2. **Auto-escaping `html"..."` templates** that compose without double escaping.
 3. **A built-in web router** with secure headers, request limits, timeouts and
-   traversal-proof static files — no framework.
-4. **`app.request()`** — test any route without opening a port.
-5. **`korr build`** — any script becomes one self-contained executable, with
+   traversal-proof static files, no framework.
+4. **`app.request()`**: test any route without opening a port.
+5. **`korr build`**: any script becomes one self-contained executable, with
    cross-platform bundling via `--runtime`.
-6. **Checked integer overflow** — never wraps, never silently becomes a float.
-7. **Default values for conversions** — `int(text, 0)` instead of try/catch.
+6. **Checked integer overflow**: never wraps, never silently becomes a float.
+7. **Default values for conversions**: `int(text, 0)` instead of try/catch.
 8. **Range patterns, guards and array patterns in `match`**, as an expression.
 9. **Errors with hints and call traces**, printed with the source line.
-10. **Shell-free process execution only** — command injection is not possible
+10. **Shell-free process execution only**: command injection is not possible
     through `os.exec`.
-11. **Fluent line continuation** — lines starting with `.method()` or `|>` continue
+11. **Fluent line continuation**: lines starting with `.method()` or `|>` continue
     the expression, without backslashes or wrapping parentheses.
-12. **Batteries included, one binary** — web server, databases, HTTP client,
+12. **Batteries included, one binary**: web server, databases, HTTP client,
     regex and logging ship inside one ~8 MB executable; there is no
     `node_modules`, `vendor` or virtualenv to audit (and `--no-default-features`
     builds a zero-dependency Korr).
@@ -626,7 +626,7 @@ Being honest about gaps helps you choose the right tool. The
 | Big integers / decimals | floats, or integer cents for money |
 | Named time zones with daylight saving (IANA, e.g. `Europe/Berlin`) | fixed UTC offsets: `time.format(fmt, ms, 420)` |
 | Threads / workers | separate processes with `os.exec` |
-| WebSockets, streaming responses | — |
+| WebSockets, streaming responses | none yet |
 
 ## Performance
 
@@ -643,7 +643,7 @@ The numbers below are from one laptop (Intel Core 7 240H, Korr 0.8.0, PHP 8.4,
 Node.js 24, Python 3.12); your numbers will differ. Every program first does 50 ms
 of work so the CPU is at full clock speed, and times itself (start-up excluded).
 
-Loop benchmark — `total += i` for `i` in `0..n`, inside a function, best of 3 runs.
+Loop benchmark: `total += i` for `i` in `0..n`, inside a function, best of 3 runs.
 Reproduce with `bench/run.sh`.
 
 | Iterations | Korr | PHP | Python | Node.js |
@@ -652,7 +652,7 @@ Reproduce with `bench/run.sh`.
 | 10 M | 39 ms | 40 ms | 242 ms | 5.3 ms |
 | 100 M | 392 ms | 398 ms | 2,428 ms | 53 ms |
 
-Everyday workloads — best of 3 runs, in ms (lower is better). Reproduce with
+Everyday workloads: best of 3 runs, in ms (lower is better). Reproduce with
 `bench/suite.sh`; the programs are `bench/suite.{krr,php,js,py}`.
 
 | Workload | Korr | PHP | Python | Node.js |
@@ -669,16 +669,16 @@ Everyday workloads — best of 3 runs, in ms (lower is better). Reproduce with
 What this means today:
 
 * **Loops and arithmetic:** Korr matches PHP 8.4 (slightly ahead on the loop
-  benchmark) and is about 6× faster than CPython; float maths is 3× faster than
+  benchmark) and is about 6x faster than CPython; float maths is 3x faster than
   CPython.
-* **Arrays and maps:** 2–2.5× faster than CPython on indexing and iteration, on par
-  with it on string-keyed maps, about 1.7–2.7× behind PHP.
-* **Function calls, objects and strings:** still 1.2–1.5× behind CPython and about
-  3× behind PHP. A call costs roughly 25–30 ns; this is the next target.
+* **Arrays and maps:** 2 to 2.5x faster than CPython on indexing and iteration, on par
+  with it on string-keyed maps, about 1.7 to 2.7x behind PHP.
+* **Function calls, objects and strings:** still 1.2 to 1.5x behind CPython and about
+  3x behind PHP. A call costs roughly 25 to 30 ns; this is the next target.
 * **Node.js** compiles hot code to machine code with a JIT; an interpreter (Korr,
   CPython, PHP without JIT) cannot match that on tight numeric loops.
-* For typical web and CLI work — parsing JSON, rendering templates, reading files,
-  querying databases, waiting on the network — interpreter speed is rarely the
+* For typical web and CLI work (parsing JSON, rendering templates, reading files,
+  querying databases, waiting on the network), interpreter speed is rarely the
   bottleneck.
 * Map keys use std's randomly keyed SipHash on purpose: it is a little slower than
   a simple hash but protects servers against hash-flooding attacks from crafted
@@ -686,4 +686,4 @@ What this means today:
 
 ---
 
-[← Extending Korr with Rust](13-extending-with-rust.md) · [Docs index](README.md)
+Previous: [Extending Korr with Rust](13-extending-with-rust.md) | [Docs index](README.md)

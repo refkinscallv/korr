@@ -1,27 +1,27 @@
 # Language guide
 
-[← Docs index](README.md)
+[Docs index](README.md)
 
 This is the complete reference for Korr's syntax and semantics.
 
 **Contents:**
-[Layout](#1-layout-and-comments) ·
-[Variables](#2-variables-and-constants) ·
-[Types](#3-types) ·
-[Numbers](#4-numbers) ·
-[Strings](#5-strings) ·
-[Arrays](#6-arrays) ·
-[Maps](#7-maps) ·
-[Ranges & slicing](#8-ranges-and-slicing) ·
-[Operators](#9-operators) ·
-[Conditions](#10-conditions) ·
-[Loops](#11-loops) ·
-[match](#12-pattern-matching-with-match) ·
-[Functions](#13-functions) ·
-[Structs](#14-structs-and-methods) ·
-[Errors](#15-errors) ·
-[Modules](#16-modules) ·
-[Type annotations](#17-type-annotations) ·
+[Layout](#1-layout-and-comments) |
+[Variables](#2-variables-and-constants) |
+[Types](#3-types) |
+[Numbers](#4-numbers) |
+[Strings](#5-strings) |
+[Arrays](#6-arrays) |
+[Maps](#7-maps) |
+[Ranges & slicing](#8-ranges-and-slicing) |
+[Operators](#9-operators) |
+[Conditions](#10-conditions) |
+[Loops](#11-loops) |
+[match](#12-pattern-matching-with-match) |
+[Functions](#13-functions) |
+[Structs](#14-structs-and-methods) |
+[Errors](#15-errors) |
+[Modules](#16-modules) |
+[Type annotations](#17-type-annotations) |
 [Keywords](#18-keywords)
 
 ---
@@ -109,10 +109,10 @@ An array pattern without `...rest` must match the length exactly.
 ## 4. Numbers
 
 ```korr
-print(7 / 2)        // 3.5   — '/' always gives a float
-print(math.div(7, 2))  // 3  — floor division for ints
-print(7 % 3)        // 1     — remainder (sign follows the left side)
-print(2 ** 10)      // 1024  — power (right-associative, -2 ** 2 == -4)
+print(7 / 2)        // 3.5   ('/' always gives a float)
+print(math.div(7, 2))  // 3  (floor division for ints)
+print(7 % 3)        // 1     (remainder; the sign follows the left side)
+print(2 ** 10)      // 1024  (power; right-associative, -2 ** 2 == -4)
 print(0.1 + 0.2)    // 0.30000000000000004
 print(3.14159.round(2), 2.7.floor(), (-5).abs(), 9.5.fixed(2))
 ```
@@ -128,7 +128,7 @@ print(3.14159.round(2), 2.7.floor(), (-5).abs(), 9.5.fixed(2))
 let name = "Korr"
 let s1 = "Hello, {name}!"            // interpolation with {expression}
 let s2 = "1 + 1 = {1 + 1}"
-let s3 = "literal braces: {{ and }}"  // {{ → {   }} → }
+let s3 = "literal braces: {{ and }}"  // {{ gives {, }} gives }
 let s4 = 'raw: no {interpolation}, no escapes: C:\Users\korr'
 let s5 = "tab\t newline\n quote\" unicode \u{1F600}"
 ```
@@ -139,7 +139,7 @@ let s5 = "tab\t newline\n quote\" unicode \u{1F600}"
   quote). Use them for regular expressions `'\d{4}-\d{2}'`, JSON `'{"a": 1}'` and
   Windows paths `'C:\temp'`.
 * Strings are immutable UTF-8. `len("héllo")` is `5` (characters, not bytes).
-* `+` joins two strings only. `"a" + 1` is a `TypeError` — use interpolation or
+* `+` joins two strings only. `"a" + 1` is a `TypeError`: use interpolation or
   `str(1)`.
 * `"ab" * 3 == "ababab"`; `"ell" in "hello"` is `true`.
 * Indexing and slicing work on characters: `"hello"[0]`, `"hello"[-1]`,
@@ -160,7 +160,7 @@ fn email(name)
 The first newline and the common indentation are removed. `'''...'''` is the
 raw version.
 
-**HTML templates** — prefix a double-quoted string with `html` and every `{value}`
+**HTML templates**: prefix a double-quoted string with `html` and every `{value}`
 is HTML-escaped automatically:
 
 ```korr
@@ -231,7 +231,7 @@ print("city" in user, user.keys(), len(user))
 * Reading a missing key gives `null` (combine with `??` for defaults).
 * Keys must be strings: `m[1]` is a `TypeError`.
 * A map whose value is a function can be called like an object method:
-  `api.get("/")` — this is how modules and `http.app()` work.
+  `api.get("/")`: this is how modules and `http.app()` work.
 
 ## 8. Ranges and slicing
 
@@ -245,7 +245,7 @@ let xs = [10, 20, 30, 40, 50]
 print(xs[1..3], xs[2..], xs[..2], xs[-2..])   // [20, 30] [30, 40, 50] [10, 20] [40, 50]
 print("Korr lang"[0..4])                      // Korr
 print(3 in 0..10, (0..5).to_array(), (1..4).map(fn(n) => n * n))
-print(range(0, 10, 3))                        // [0, 3, 6, 9] — with a step
+print(range(0, 10, 3))                        // [0, 3, 6, 9]: with a step
 ```
 
 Slices are clamped (never an error) and always return copies.
@@ -346,7 +346,7 @@ fn describe(value)
 * Arms are tried top to bottom. A name pattern (`n`) matches anything and binds it.
 * An arm body can be one expression/statement after `=>`, or an indented block on
   the following lines. The value of a block arm is its last expression.
-* If no arm matches, a `MatchError` is raised — add `_ =>` as a fallback.
+* If no arm matches, a `MatchError` is raised; add `_ =>` as a fallback.
 
 ```korr
 let status = 404
@@ -380,7 +380,7 @@ print(total(...[5, 5]))                       // spread an array into arguments
 * Functions are values: store them in variables, pass them, return them.
 * Calling with too many/too few arguments, an unknown named argument or the same
   argument twice is a `TypeError`.
-* Top-level and function-level `fn` declarations are **hoisted** — you can call a
+* Top-level and function-level `fn` declarations are **hoisted**: you can call a
   function above the line where it is defined.
 * A function without `return` returns `null`.
 
@@ -398,7 +398,7 @@ fn make_counter()
 
 let next = make_counter()
 next()
-print(next())     // 2 — closures capture variables by reference
+print(next())     // 2 (closures capture variables by reference)
 ```
 
 A lambda with a block body can also be passed as an argument: end the line with
@@ -456,7 +456,7 @@ print(ana)            // User { name: "Ana", email: "ana@example.com", age: 20, 
 ```
 
 * Missing fields without a default, unknown fields and wrong field types are
-  `TypeError`s — at construction and on assignment (`ana.age = "old"`).
+  `TypeError`s, at construction and on assignment (`ana.age = "old"`).
 * Instances compare structurally (`User("a", "b") == User("a", "b")`), convert to
   JSON objects with `json.encode`, and can be spread into maps (`{ ...ana }`).
 * `ana.is_adult` without parentheses is a bound method you can pass around.
@@ -520,7 +520,7 @@ print(money.format(1500))
 * A bare name imports an installed package: `import "slug"` (see
   [Packages](09-packages.md)).
 * `__dir__` and `__file__` are the absolute directory and path of the current file.
-* `os.is_main()` is `true` only in the file passed to `korr` — use it to run code
+* `os.is_main()` is `true` only in the file passed to `korr`: use it to run code
   (like starting a server) only when the file is executed directly, not imported:
 
 ```korr
@@ -568,4 +568,4 @@ Special names: `self` (first parameter of methods), `_` (wildcard pattern),
 
 ---
 
-[← Getting started](03-getting-started.md) · [Docs index](README.md) · [Standard library →](05-standard-library.md)
+Previous: [Getting started](03-getting-started.md) | [Docs index](README.md) | Next: [Standard library](05-standard-library.md)

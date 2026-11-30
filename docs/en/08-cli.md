@@ -1,6 +1,6 @@
 # CLI apps and the `korr` command
 
-[← Docs index](README.md)
+[Docs index](README.md)
 
 ## The `korr` command
 
@@ -27,7 +27,7 @@ error messages in HTTP 500 responses.
 ## Writing a CLI tool
 
 ```korr
-// todo.krr — usage: korr todo.krr add "Buy milk" | list | done 1
+// todo.krr. Usage: korr todo.krr add "Buy milk" | list | done 1
 const FILE = "{__dir__}/todos.json"
 
 fn load()
@@ -107,10 +107,10 @@ $ korr test
 Helper functions must not start with `test_`. Test files can import the code under
 test (`import "./main.krr" as main`); guard server start-up with `os.is_main()`.
 
-## `korr build` — ship a single executable
+## `korr build`: ship a single executable
 
 ```bash
-korr build tool.krr                 # → ./tool   (tool.exe on Windows)
+korr build tool.krr                 # creates ./tool   (tool.exe on Windows)
 korr build tool.krr -o bin/tool
 ./bin/tool add "works without Korr installed"
 ```
@@ -118,7 +118,7 @@ korr build tool.krr -o bin/tool
 The bundle contains the Korr runtime plus the source of the entry file and every
 module it imports (all are compiled first, so a bundle never contains a syntax or
 name error). Imports must stay inside the project folder. Data files you read with
-`fs` and static web folders are not bundled — ship them next to the executable.
+`fs` and static web folders are not bundled; ship them next to the executable.
 
 To build for another operating system, pass that platform's `korr` binary as the
 runtime (see [Building Korr from source](12-building-from-source.md#5-cross-compiling)):
@@ -129,4 +129,4 @@ korr build tool.krr --runtime dist/korr-windows-x86_64.exe -o tool.exe
 
 ---
 
-[← Databases](07-databases.md) · [Docs index](README.md) · [Packages →](09-packages.md)
+Previous: [Databases](07-databases.md) | [Docs index](README.md) | Next: [Packages](09-packages.md)

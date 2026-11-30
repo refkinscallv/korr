@@ -699,7 +699,7 @@ impl Parser {
                 Tok::LBracket => {
                     self.advance();
                     let idx = if matches!(self.peek(), Tok::DotDot | Tok::DotDotEq) {
-                        // `items[..3]` — slice from the start
+                        // `items[..3]`: slice from the start
                         let inclusive = self.advance() == Tok::DotDotEq;
                         let zero = self.mk(ExprKind::Int(0), line);
                         let end = self.additive()?;

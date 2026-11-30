@@ -127,6 +127,14 @@
    "doc": "Raises `AssertionError` showing both values if `a != b`."
   },
   {
+   "name": "validate",
+   "kind": "function",
+   "sigs": [
+    "(data, rules)"
+   ],
+   "doc": "Checks and converts input (`req.form`, `req.json`, ...) against rules such as `\"int min:0 max:150\"`; returns `{ ok, errors, data }`. See [Validation](06-web.md#validation)."
+  },
+  {
    "name": "clock",
    "kind": "function",
    "sigs": [
@@ -309,7 +317,7 @@
     "sigs": [
      "()"
     ],
-    "doc": "float in `[0, 1)` (not for secrets — use `crypto`)"
+    "doc": "float in `[0, 1)` (not for secrets; use `crypto`)"
    },
    {
     "name": "random_int",
@@ -547,7 +555,7 @@
     "sigs": [
      "(fmt, ms?, utc_offset_minutes = 0)"
     ],
-    "doc": "strftime-style text: `time.format(\"%d %B %Y %H:%M\", t, 420)` → `\"28 November 2026 14:30\"`"
+    "doc": "strftime-style text: `time.format(\"%d %B %Y %H:%M\", t, 420)` gives `\"28 November 2026 14:30\"`"
    },
    {
     "name": "parse",
@@ -921,7 +929,7 @@
     "sigs": [
      "(...parts)"
     ],
-    "doc": "`path.join(\"a\", \"b/../c\", \"d.txt\")` → `\"a/c/d.txt\"`"
+    "doc": "`path.join(\"a\", \"b/../c\", \"d.txt\")` gives `\"a/c/d.txt\"`"
    },
    {
     "name": "normalize",
@@ -1610,6 +1618,14 @@
      "()"
     ],
     "doc": "shallow copy"
+   },
+   {
+    "name": "clear",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "remove every key"
    }
   ],
   "number": [
@@ -1752,12 +1768,20 @@
     "doc": "access log on/off (errors are always logged)"
    },
    {
+    "name": "sessions",
+    "kind": "function",
+    "sigs": [
+     "(secret, options?)"
+    ],
+    "doc": "cookie sessions (`req.session`) and CSRF protection; options `cookie`, `max_age` (seconds, default 7 days), `secure`, `csrf` (default `true`). See [Sessions](06-web.md#sessions-and-csrf-protection)."
+   },
+   {
     "name": "request",
     "kind": "function",
     "sigs": [
      "(method, path, options?)"
     ],
-    "doc": "simulate a request (for tests); options: `headers`, `json`, `form`, `body`"
+    "doc": "simulate a request (for tests); options: `headers`, `json`, `form`, `body`, `files`"
    },
    {
     "name": "listen",
@@ -1808,6 +1832,14 @@
      "(fn(tx))"
     ],
     "doc": "commit on success, rollback on error"
+   },
+   {
+    "name": "migrate",
+    "kind": "function",
+    "sigs": [
+     "(dir)"
+    ],
+    "doc": "apply the `*.sql` files in `dir` that have not run yet, in name order; returns the names applied. See [Migrations](07-databases.md#migrations)."
    },
    {
     "name": "close",

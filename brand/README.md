@@ -9,7 +9,7 @@
 
 The mark is a **K built from two parts**: a white **stem** (structure) and a mint
 **chevron** `<` set slightly apart (code). Read together it is both the letter K
-and `|<` — a block and a bracket, the two things every Korr program is made of. The
+and `|<`: a block and a bracket, the two things every Korr program is made of. The
 same detached chevron appears in the lowercase `k` of the wordmark, so the icon
 and the name always rhyme.
 
@@ -22,11 +22,11 @@ and the name always rhyme.
 | `korr-logo.svg` / `korr-logo-dark.svg` | Icon + wordmark, for light / dark backgrounds |
 | `korr-wordmark.svg` / `korr-wordmark-dark.svg` | Name only |
 | `korr-mark.svg` / `korr-mark-dark.svg` | The K without the tile |
-| `korr-mark-mono.svg` | One colour (`currentColor`) — for print, embossing, single-colour UIs |
-| `favicon.ico` | 16–256 px icon for websites |
-| `png/korr-icon-{16…1024}.png` | Raster icons |
+| `korr-mark-mono.svg` | One colour (`currentColor`): for print, embossing, single-colour UIs |
+| `favicon.ico` | 16 to 256 px icon for websites |
+| `png/korr-icon-{16...1024}.png` | Raster icons |
 | `png/korr-logo.png`, `png/korr-logo-dark.png` | Raster lockups (1200 px wide) |
-| `png/korr-social-preview.png` | 1280×640 card for GitHub / Open Graph |
+| `png/korr-social-preview.png` | 1280x640 card for GitHub / Open Graph |
 
 The SVG files are the source of truth; PNGs are exports.
 
@@ -48,5 +48,5 @@ The SVG files are the source of truth; PNGs are exports.
   light ones, and the mono mark on photos or busy backgrounds.
 * **Don't** recolour the chevron and stem the same colour on the violet tile,
   rotate or stretch the mark, add effects (shadows, outlines, gradients), or set
-  the wordmark in another typeface — it is drawn, not typed.
+  the wordmark in another typeface (it is drawn, not typed).
 

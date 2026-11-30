@@ -1,9 +1,9 @@
 [package]
 name = "korr"
-version = "0.8.2"
+version = "0.9.0"
 edition = "2024"
 rust-version = "1.85"
-description = "Korr — simple to write, safe to run, ready to ship."
+description = "Korr: simple to write, safe to run, ready to ship."
 
 [features]
 # Everything is on by default. Build a minimal, zero-dependency Korr with:

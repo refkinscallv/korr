@@ -7,7 +7,36 @@ contain breaking changes).
 
 ## [Unreleased]
 
-## [0.8.2] - 2026-11-30
+## [0.9.0] "Agate" - 2026-11-30
+
+The first release with a codename (rocks and minerals, A to Z).
+
+### Added
+
+- File uploads: `multipart/form-data` bodies fill `req.form` and `req.files`
+  (safe file names, `save(path)`, `text()`); `app.request(..., { files })` in tests.
+- Sessions: `app.sessions(secret, options)` gives `req.session`, stored in an
+  HMAC-signed cookie (`HttpOnly`, `SameSite=Lax`, optional `Secure`).
+- CSRF protection, on with sessions: form submissions must carry the token
+  (`req.csrf_field`, `req.csrf_token`, or an `x-csrf-token` header).
+- `validate(data, rules)`: type conversion, required/optional fields, `min`,
+  `max`, `in`, `email`, `url`, `date`; returns only declared fields.
+- `conn.migrate(dir)`: numbered SQL migrations, each in a transaction.
+- `map.clear()`.
+- `korr version` shows the codename.
+- Developer documentation in `docs/internals/`: architecture, the compilation
+  pipeline, values and memory, standard library, web server, databases, tooling,
+  testing, releases.
+- `scripts/check-docs.py` checks links and code blocks in the documentation.
+
+### Changed
+
+- Source tree reorganised by component: `src/syntax`, `src/compiler`,
+  `src/runtime`, `src/stdlib`, `src/tools`, `src/cli`.
+- Code formatted with rustfmt; CI checks formatting, Clippy (no warnings) and
+  the documentation.
+
+## [0.8.2] - 2026-11-30 (not released separately; included in 0.9.0)
 
 ### Added
 
@@ -47,7 +76,7 @@ contain breaking changes).
 ### Added
 
 - Register-based bytecode virtual machine in safe Rust: loops on par with PHP 8.4
-  and about 6× faster than CPython; faster calls, floats, indexing, strings and
+  and about 6x faster than CPython; faster calls, floats, indexing, strings and
   struct methods.
 - `korr setup`: installs `korr` on the PATH and adds editor support; release
   files named `korr-setup-*` run it on start.
@@ -63,7 +92,7 @@ contain breaking changes).
 - Programs built with `korr build` find files next to the executable
   (`__dir__` is the executable's folder) wherever they are started from.
 
-[Unreleased]: https://github.com/refkinscallv/korr/compare/v0.8.2...HEAD
-[0.8.2]: https://github.com/refkinscallv/korr/releases/tag/v0.8.2
+[Unreleased]: https://github.com/refkinscallv/korr/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/refkinscallv/korr/releases/tag/v0.9.0
 [0.8.1]: https://github.com/refkinscallv/korr/releases/tag/v0.8.1
 [0.8.0]: https://github.com/refkinscallv/korr/releases/tag/v0.8.0

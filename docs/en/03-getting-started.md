@@ -1,6 +1,6 @@
 # Getting started
 
-[← Docs index](README.md)
+[Docs index](README.md)
 
 ## 1. Install
 
@@ -86,7 +86,7 @@ korr new myapp
 cd myapp
 korr main.krr        # open http://localhost:8080
 korr test            # 5 passing tests
-korr build main.krr  # ./main — one file, no Korr install needed to run it
+korr build main.krr  # ./main: one file, no Korr install needed to run it
 ```
 
 The project contains:
@@ -95,7 +95,7 @@ The project contains:
 |---|---|
 | `main.krr` | Routes, data model (`struct Todo`) and the server start |
 | `views.krr` | HTML templates with automatic escaping |
-| `app_test.krr` | Tests using `app.request()` — no network needed |
+| `app_test.krr` | Tests using `app.request()`: no network needed |
 | `public/style.css` | Static files served at `/public/...` |
 
 ## 7. Reading an error
@@ -117,10 +117,10 @@ error[NameError]: Undefined variable 'totl'
 
 ## Next steps
 
-* [Language guide](04-language-guide.md) — every piece of syntax.
-* [Standard library](05-standard-library.md) — built-in functions and modules.
-* [Full-stack web](06-web.md) — routing, JSON, forms, templates, deployment.
+* [Language guide](04-language-guide.md): every piece of syntax.
+* [Standard library](05-standard-library.md): built-in functions and modules.
+* [Full-stack web](06-web.md): routing, JSON, forms, templates, deployment.
 
 ---
 
-[← Installation](02-installation.md) · [Docs index](README.md) · [Language guide →](04-language-guide.md)
+Previous: [Installation](02-installation.md) | [Docs index](README.md) | Next: [Language guide](04-language-guide.md)

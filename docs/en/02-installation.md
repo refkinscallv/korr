@@ -1,6 +1,6 @@
 # Installation
 
-[← Docs index](README.md)
+[Docs index](README.md)
 
 Korr is one executable, `korr`. Every installation method below does the same
 three things:
@@ -37,26 +37,26 @@ TLS library, and the PostgreSQL and MySQL drivers are pure Rust.
 
 | System | Supported | Notes |
 |---|---|---|
-| **Linux** x86_64, ARM64 | any distribution | The regular build needs glibc 2.34+ (Ubuntu 22.04+, Debian 12+, Fedora 35+, RHEL/Rocky/Alma 9+). Older systems and Alpine get the **static build** automatically. |
+| **Linux** x86_64, ARM64 | any distribution | The regular build needs glibc 2.34+ (Ubuntu 22.04+, Debian 12+, Fedora 35+, RHEL/Rocky/Alma 9+). Older systems and Alpine get the **static build** automatically; it runs everywhere but is up to about 1.7x slower on allocation-heavy code. |
 | **macOS** | Apple Silicon (macOS 11+), Intel (macOS 10.12+) | |
 | **Windows** | Windows 10, 11, Server 2016+ (x64) | Windows on ARM runs the x64 build. |
 
-**Optional:** [Git](https://git-scm.com) — only the package manager
+**Optional:** [Git](https://git-scm.com): only the package manager
 (`korr add`, `korr install`) uses it. The installers offer to install it.
 
 ### Building from source
 
 | Requirement | Why | Installed for you by `install.sh` |
 |---|---|---|
-| **Rust, latest stable** (1.85 or newer works) | compiles Korr | yes — installs [rustup](https://rustup.rs), or runs `rustup update stable` before every build |
-| **A C compiler** | the bundled SQLite and the TLS library contain C code | yes — `build-essential` (Debian/Ubuntu), `gcc make` (Fedora/RHEL/openSUSE), `base-devel` (Arch), `build-base` (Alpine), Command Line Tools (macOS) |
+| **Rust, latest stable** (1.85 or newer works) | compiles Korr | yes: installs [rustup](https://rustup.rs), or runs `rustup update stable` before every build |
+| **A C compiler** | the bundled SQLite and the TLS library contain C code | yes: `build-essential` (Debian/Ubuntu), `gcc make` (Fedora/RHEL/openSUSE), `base-devel` (Arch), `build-base` (Alpine), Command Line Tools (macOS) |
 | **Git** | to clone the repository | yes |
-| Internet access on the first build | Cargo downloads the Rust dependencies once | — |
+| Internet access on the first build | Cargo downloads the Rust dependencies once | not needed |
 
 On Windows, building from source needs [rustup-init.exe](https://rustup.rs),
 which also offers to install the Visual Studio C++ Build Tools.
 
-## Option 1 — Install script (Linux, macOS)
+## Option 1: Install script (Linux, macOS)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/refkinscallv/korr/main/install.sh | bash
@@ -85,7 +85,7 @@ Requirements are never installed silently: the script asks first (it reads your
 answer from the terminal, so this works with `curl | bash`). In scripts and CI, add
 `--yes`.
 
-## Option 2 — PowerShell (Windows)
+## Option 2: PowerShell (Windows)
 
 ```powershell
 irm https://raw.githubusercontent.com/refkinscallv/korr/main/install.ps1 | iex
@@ -103,7 +103,7 @@ irm https://raw.githubusercontent.com/refkinscallv/korr/main/install.ps1 -OutFil
 If PowerShell refuses to run scripts, run
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 
-## Option 3 — Download the installer
+## Option 3: Download the installer
 
 Download the file for your system from the
 [latest release](https://github.com/refkinscallv/korr/releases/latest):
@@ -119,7 +119,7 @@ Download the file for your system from the
 The binaries are not code-signed yet:
 
 * **Windows SmartScreen** may say *"Windows protected your PC"*: click
-  **More info → Run anyway**.
+  **More info > Run anyway**.
 * **macOS** blocks files downloaded with a browser. Remove the quarantine flag
   first: `xattr -d com.apple.quarantine korr-setup-macos-*` (or use Option 1,
   which is not affected).
@@ -129,7 +129,7 @@ Verify a download with `SHA256SUMS.txt` from the same release:
 `shasum -a 256 korr-setup-macos-aarch64` (macOS),
 `Get-FileHash korr-setup-windows-x86_64.exe` (Windows).
 
-## Option 4 — Archive (manual)
+## Option 4: Archive (manual)
 
 The release also has archives with just the binary, the license and the README:
 `korr-linux-x86_64.tar.gz`, `korr-linux-x86_64-musl.tar.gz`,
@@ -143,7 +143,7 @@ sudo install -m 755 korr /usr/local/bin/korr
 korr setup --editors-only          # optional: editor support
 ```
 
-## Option 5 — From source
+## Option 5: From source
 
 ```bash
 git clone https://github.com/refkinscallv/korr.git
@@ -156,7 +156,7 @@ Option 1. Without the script:
 
 ```bash
 rustup update stable
-cargo build --release              # → target/release/korr
+cargo build --release              # creates target/release/korr
 ./target/release/korr setup        # install it + editor support
 ```
 
@@ -173,13 +173,13 @@ cross-compiling and troubleshooting compiler errors.
 | Sublime Text | `~/.config/sublime-text/Packages/Korr` | `~/Library/Application Support/Sublime Text/Packages/Korr` | `%APPDATA%\Sublime Text\Packages\Korr` |
 | Vim / Neovim | `~/.vim`, `~/.config/nvim` | same | `~/vimfiles`, `%LOCALAPPDATA%\nvim` |
 
-JetBrains IDEs (IntelliJ, PyCharm, ...) can use the TextMate grammar: *Settings →
-Editor → TextMate Bundles → +* and choose the `editors/vscode` folder of the
+JetBrains IDEs (IntelliJ, PyCharm, ...) can use the TextMate grammar: *Settings >
+Editor > TextMate Bundles > +* and choose the `editors/vscode` folder of the
 repository.
 
 ## `korr setup`
 
-Every `korr` binary can install itself — the installers above call it:
+Every `korr` binary can install itself (the installers above call it):
 
 ```bash
 korr setup                       # binary on the PATH + editor support
@@ -221,8 +221,8 @@ copy it over; then extract it and run `./korr setup`. No other files are needed.
 | No autocomplete or file icon in VS Code | Quit VS Code completely and reopen it. Check that `~/.vscode/extensions/korr.korr-lang-*` exists; run `korr setup --editors-only` if not. |
 | `korr add` says Git is missing | Install Git (`sudo apt install git`, `brew install git`, `winget install Git.Git`). |
 | Behind a corporate proxy | Set `HTTPS_PROXY=http://proxy:port` before running the installer. |
-| Source build fails | See [Building from source → Troubleshooting](12-building-from-source.md#8-troubleshooting). |
+| Source build fails | See [Building from source: Troubleshooting](12-building-from-source.md#8-troubleshooting). |
 
 ---
 
-[← Introduction](01-introduction.md) · [Docs index](README.md) · [Getting started →](03-getting-started.md)
+Previous: [Introduction](01-introduction.md) | [Docs index](README.md) | Next: [Getting started](03-getting-started.md)

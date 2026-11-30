@@ -898,7 +898,7 @@ fn process_string(raw: &str, interpolate: bool, line: u32) -> CResult<Vec<TPart>
                     i += close;
                 }
                 other => return Err(err(format!("Unknown escape sequence '\\{}'", other), cur_line)
-                    .hint("valid escapes: \\n \\t \\r \\0 \\\\ \\\" \\' \\{ \\} \\u{1F600} — for regex or Windows paths use a raw 'single-quoted' string")),
+                    .hint("valid escapes: \\n \\t \\r \\0 \\\\ \\\" \\' \\{ \\} \\u{1F600}; for regex or Windows paths use a raw 'single-quoted' string")),
             }
             i += 1;
             continue;

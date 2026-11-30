@@ -99,7 +99,7 @@ pub(super) fn build(args: &[String]) -> i32 {
                     std::fs::canonicalize(if root.as_os_str().is_empty() { Path::new(".") } else { root.as_path() })
                         .unwrap_or_else(|_| root.clone());
                 let Some(dir) = pkg::find_package(&abs_root.join(&parent), &imp) else {
-                    eprintln!("error: package '{}' (imported in {}) is not installed — run 'korr install'", imp, key);
+                    eprintln!("error: package '{}' (imported in {}) is not installed; run 'korr install'", imp, key);
                     return 1;
                 };
                 let entry = dir.join(pkg::entry_of(&dir));

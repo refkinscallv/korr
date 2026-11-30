@@ -12,7 +12,7 @@
 # your PATH and installs editor support for the editors it finds (VS Code,
 # VSCodium, Cursor, Windsurf, Sublime Text, Vim, Neovim). Missing requirements
 # (Git, and for source builds a C compiler and Rust) are installed with your
-# system's package manager after asking — or without asking with --yes.
+# system's package manager after asking (or without asking, with --yes).
 #
 # Options:
 #   --prefix DIR      install the binary to DIR/bin (e.g. ~/.local: no sudo)
@@ -242,7 +242,7 @@ needs_static() {
     ! version_ge "$v" 2.34
 }
 
-download() {   # download <asset> → $TMP/<asset>
+download() {   # download <asset> to $TMP/<asset>
     local asset=$1 url
     if [ "$VERSION" = latest ]; then
         url="https://github.com/$REPO/releases/latest/download/$asset"
@@ -260,7 +260,7 @@ download_release() {
     case "$(uname -s)" in
         Linux) os=linux ;;
         Darwin) os=macos ;;
-        *) die "unsupported system $(uname -s) — on Windows use install.ps1" ;;
+        *) die "unsupported system $(uname -s); on Windows use install.ps1" ;;
     esac
     case "$(uname -m)" in
         x86_64|amd64) arch=x86_64 ;;
@@ -272,7 +272,7 @@ download_release() {
         note "Using the static Linux build (no glibc 2.34+ found)."
     fi
     local asset="korr-$os-$arch$suffix.tar.gz"
-    download "$asset" || die "download failed — check your connection, or build from source: --source"
+    download "$asset" || die "download failed; check your connection or build from source: --source"
     mkdir -p "$TMP/pkg" && tar -xzf "$TMP/$asset" -C "$TMP/pkg"
     NEW="$TMP/pkg/korr"
     if ! "$NEW" version >/dev/null 2>&1; then
@@ -303,7 +303,7 @@ else
     else
         # System folder: copy the binary with sudo, the rest as you.
         say "Installing the binary to $BIN_DIR (sudo)"
-        have sudo || die "no permission to write $BIN_DIR — use --prefix ~/.local"
+        have sudo || die "no permission to write $BIN_DIR; use --prefix ~/.local"
         sudo mkdir -p "$BIN_DIR"
         sudo install -m 755 "$NEW" "$BIN_DIR/korr"
         echo "  + $BIN_DIR/korr"

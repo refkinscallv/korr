@@ -902,10 +902,10 @@ mod tests {
     #[cfg(feature = "postgres")]
     #[test]
     fn numeric_decoding() {
-        // 1234.5600 → ndigits=2 weight=0 sign=0 dscale=4 digits=[1234, 5600]
+        // 1234.5600 gives ndigits=2 weight=0 sign=0 dscale=4 digits=[1234, 5600]
         let raw = [0, 2, 0, 0, 0, 0, 0, 4, 0x04, 0xD2, 0x15, 0xE0];
         assert_eq!(pg_impl::numeric_str(&raw).unwrap(), "1234.5600");
-        // -0.05 → ndigits=1 weight=-1 sign=0x4000 dscale=2 digits=[500]
+        // -0.05 gives ndigits=1 weight=-1 sign=0x4000 dscale=2 digits=[500]
         let raw = [0, 1, 0xFF, 0xFF, 0x40, 0x00, 0, 2, 0x01, 0xF4];
         assert_eq!(pg_impl::numeric_str(&raw).unwrap(), "-0.05");
     }

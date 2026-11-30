@@ -9,17 +9,17 @@ Security problems go through [SECURITY.md](SECURITY.md), not public issues.
 
 ## Ways to contribute
 
-* **Report a bug** — open an [issue](https://github.com/refkinscallv/korr/issues/new/choose)
+* **Report a bug**: open an [issue](https://github.com/refkinscallv/korr/issues/new/choose)
   with the smallest `.krr` program that shows the problem, what you expected, what
   happened, and the output of `korr version` and your OS.
-* **Suggest a feature** — open an issue first and describe the problem it solves.
+* **Suggest a feature**: open an issue first and describe the problem it solves.
   Korr aims to stay small, safe and easy to learn, so new syntax and built-ins are
   discussed before anyone writes code.
-* **Improve the docs** — typos, unclear explanations and missing examples are
+* **Improve the docs**: typos, unclear explanations and missing examples are
   among the most useful contributions. Docs live in `docs/en/`.
-* **Write a package** — share reusable Korr code as a Git repository; see
+* **Write a package**: share reusable Korr code as a Git repository; see
   [Packages](docs/en/09-packages.md).
-* **Fix an issue** — issues labelled `good first issue` are a good start. Comment
+* **Fix an issue**: issues labelled `good first issue` are a good start. Comment
   on the issue so others know you are working on it.
 
 ## Development setup
@@ -39,15 +39,17 @@ refresh the editor support with `./install.sh --editors-only`.
 
 ## Project layout
 
+The [internals documentation](docs/internals/README.md) explains how every part
+works; the table below is the short version.
+
 | Path | What it is |
 |---|---|
-| `src/lexer.rs`, `src/parser.rs`, `src/ast.rs` | source text → tokens → syntax tree |
-| `src/resolver.rs` | compile-time name resolution and checks |
-| `src/compiler.rs`, `src/vm.rs` | syntax tree → register bytecode, and the virtual machine |
-| `src/interp.rs`, `src/value.rs` | runtime services and values |
+| `src/syntax/` | lexer, parser and syntax tree types |
+| `src/compiler/` | name resolution (`resolver.rs`) and the bytecode compiler |
+| `src/runtime/` | the virtual machine (`vm.rs`), values (`value.rs`), runtime services (`interp.rs`) |
 | `src/stdlib/` | built-in functions and modules (`http`, `db`, `json`, `crypto`, ...) |
-| `src/pkg.rs` | the package manager (`korr add`, `korr install`, ...) |
-| `src/setup.rs` | `korr setup`: installs the binary and editor support |
+| `src/tools/` | the package manager (`pkg.rs`) and `korr setup` (`setup.rs`) |
+| `src/cli/` | the `korr` command: run, REPL, test runner, `korr build`, `korr new` |
 | `tests/` | Korr test suites (`*_test.krr`) and Rust integration tests |
 | `examples/` | example programs and the `korr new` starter project |
 | `editors/` | VS Code, Sublime Text and Vim support; `editors/tools/gen-editors.py` |
@@ -66,7 +68,9 @@ refresh the editor support with `./install.sh --editors-only`.
    cargo test --release                  # Rust unit + integration tests
    ./target/release/korr test tests      # Korr test suites
    ./target/release/korr test examples
-   cargo clippy --release                # no new warnings
+   cargo fmt --check                     # formatting
+   cargo clippy --release --all-targets -- -D warnings
+   python3 scripts/check-docs.py         # links and code blocks in the docs
    ```
 
 5. Commit with a clear message: a short summary line (imperative, under ~70
@@ -76,7 +80,7 @@ refresh the editor support with `./install.sh --editors-only`.
    issue (`Fixes #123`). CI runs the tests on Linux, macOS and Windows.
 
 A maintainer reviews every pull request. Expect questions and requests for
-changes — that is normal and not a rejection. Once CI passes and the review is
+changes; that is normal and not a rejection. Once CI passes and the review is
 approved, the maintainer merges it.
 
 ## Guidelines
@@ -106,7 +110,7 @@ approved, the maintainer merges it.
   `tests/*_test.krr` file. Tests use `assert(...)` and `assert_eq(...)`.
 * CLI behaviour, bundling and anything outside a single program: `tests/cli.rs`.
 * Small Rust units: a `#[cfg(test)] mod tests` block next to the code
-  (see `src/pkg.rs`).
+  (see `src/tools/pkg.rs`).
 * Tests must pass on Linux, macOS and Windows: build paths with `path.join` and
   compare with `path.sep`, never hard-code `/`.
 

@@ -10,7 +10,7 @@ use crate::runtime::value::{Map, Value};
 // ---------- math ----------
 
 pub fn next_random(it: &Interp) -> u64 {
-    // xorshift64* — fast, non-cryptographic. Use crypto.token() for secrets.
+    // xorshift64*: fast, non-cryptographic. Use crypto.token() for secrets.
     let mut x = it.rng.get();
     x ^= x >> 12;
     x ^= x << 25;
@@ -345,7 +345,7 @@ pub fn os_module() -> Value {
             "exec",
             Value::native("os.exec", |_, args| {
                 // Runs a program directly (no shell), so arguments can never be
-                // interpreted as shell syntax — this prevents command injection.
+                // interpreted as shell syntax; this prevents command injection.
                 arity("os.exec", &args, 1, 2)?;
                 let cmd = str_arg("os.exec", &args, 0)?;
                 let mut argv: Vec<String> = Vec::new();
@@ -364,7 +364,7 @@ pub fn os_module() -> Value {
                     rt_hint(
                         "OSError",
                         format!("Cannot run '{}': {}", cmd, e),
-                        "os.exec(\"ls\", [\"-la\"]) — the program must be on PATH",
+                        "os.exec(\"ls\", [\"-la\"]): the program must be on PATH",
                     )
                 })?;
                 let mut m = Map::new();

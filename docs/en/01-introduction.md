@@ -1,6 +1,6 @@
 # Introduction
 
-[← Docs index](README.md)
+[Docs index](README.md)
 
 Korr is a programming language for **web backends, server-rendered full-stack
 websites and command-line tools**. You write `.krr` files with a small, readable
@@ -38,7 +38,7 @@ relates to Rust, the language it is written in. If you just want to start, go to
 | A server-rendered website | `html"..."` templates that escape user input, forms, cookies, static files |
 | A database-backed app | SQLite (built in), PostgreSQL and MySQL/MariaDB with one API, parameters and transactions |
 | A command-line tool | arguments, input, files, environment, `.env`, safe process execution, exit codes |
-| Something to ship | `korr build` → one executable, no Korr or dependencies needed on the target machine |
+| Something to ship | `korr build` makes one executable, no Korr or dependencies needed on the target machine |
 
 Interactive browser code (React-style UIs) is not Korr's job today: Korr runs on
 the server. Pair it with plain JavaScript or htmx in the browser, or see the
@@ -46,24 +46,23 @@ the server. Pair it with plain JavaScript or htmx in the browser, or see the
 
 ## Design goals
 
-1. **Simple to write** — indentation for blocks, string interpolation
+1. **Simple to write**: indentation for blocks, string interpolation
    `"{name}"`, no semicolons, no build configuration.
-2. **Safe to run** — mistakes become clear errors instead of wrong results:
+2. **Safe to run**: mistakes become clear errors instead of wrong results:
    unknown names are reported *before* the program starts, `"1" + 1` is an error,
    integer overflow and out-of-range indexes raise errors, HTML is escaped, SQL
    values are parameters, `os.exec` never uses a shell.
-3. **Ready to ship** — batteries included (web, databases, crypto, logging, regex,
+3. **Ready to ship**: batteries included (web, databases, crypto, logging, regex,
    CSV, HTTP client) and a single executable at the end.
-4. **Fast enough** — a bytecode virtual machine fast enough that the interpreter is
+4. **Fast enough**: a bytecode virtual machine fast enough that the interpreter is
    rarely the bottleneck of a web app or tool.
 
 ## How Korr runs your program
 
-```text
-main.krr ──► lexer ─► parser ─► resolver ─► compiler ─► bytecode VM ─► output
-                                  │
-                                  └─ unknown names, wrong scopes: reported
-                                     before anything runs
+```mermaid
+flowchart LR
+    A["main.krr"] --> B["lexer"] --> C["parser"] --> D["resolver"] --> E["compiler"] --> F["bytecode VM"] --> G["output"]
+    D -- "unknown names, wrong scopes" --> X["error, reported before anything runs"]
 ```
 
 * The **resolver** looks up every name at compile time, so a typo like `totl`
@@ -75,7 +74,7 @@ main.krr ──► lexer ─► parser ─► resolver ─► compiler ─► by
   is no `unsafe` code, every memory access is checked, and a Korr program cannot
   crash the interpreter with a buffer overflow or use-after-free.
 * Values live in reference-counted memory: they are freed as soon as the last
-  reference disappears — no garbage-collector pauses.
+  reference disappears, so there are no garbage-collector pauses.
 
 ## Strengths
 
@@ -87,7 +86,7 @@ main.krr ──► lexer ─► parser ─► resolver ─► compiler ─► by
   hashing, constant-time comparison, request size limits, secure headers.
 * **Helpful errors** with the line, the problem and a hint.
 * **Fast for an interpreter**: tight loops and arithmetic run as fast as PHP 8.4
-  and about 6× faster than CPython ([benchmarks](14-comparison.md#performance)).
+  and about 6x faster than CPython ([benchmarks](14-comparison.md#performance)).
 * **Easy deployment**: `korr build` produces one executable; prebuilt Korr
   releases need nothing installed (no runtime, no system libraries).
 * **Editor support** for VS Code, Cursor, VSCodium, Windsurf, Sublime Text, Vim
@@ -102,7 +101,7 @@ Being honest about these helps you decide whether Korr fits your project. The
 |---|---|
 | **One request at a time** | The built-in HTTP server is single-threaded and there is no `async`/`await` or threads. A slow request (a big query, a slow API call) delays the others. Run several instances behind a reverse proxy ([Deployment](10-deployment.md#scaling)). |
 | **Dynamic typing** | Type annotations (`fn f(n: int)`) are checked when the code runs, not at compile time. Type mistakes are caught early in tests, but not by the compiler. |
-| **Interpreter speed** | Function calls, objects and string building are 1.2–1.5× slower than CPython and about 3× slower than PHP; nothing comes close to Node.js's JIT on numeric code. |
+| **Interpreter speed** | Function calls, objects and string building are 1.2 to 1.5x slower than CPython and about 3x slower than PHP; nothing comes close to Node.js's JIT on numeric code. |
 | **Reference cycles leak** | Memory is reference-counted without a cycle collector: data structures that point to themselves (a parent holding a child that holds the parent) are not freed until the program exits. Avoid long-lived cycles in servers. |
 | **No WebSockets, streaming or HTTPS in the server** | Put Caddy or Nginx in front for HTTPS; real-time features need another service for now. |
 | **Young ecosystem** | Packages are Git repositories (no central registry yet), and there is no code formatter, language server or debugger yet. |
@@ -120,21 +119,21 @@ promises do not all carry over:
 
 | Rust's promise | In Korr today | Why |
 |---|---|---|
-| **Performance** — compiled to machine code, no runtime, no garbage collector | Korr has no garbage collector either, but your code runs on an interpreter, which is 10–100× slower than compiled Rust on tight loops. | Rust compiles ahead of time with full type information; Korr is dynamic and interpreted so that it starts instantly and stays simple. |
-| **Reliability** — memory safety and thread safety proven at compile time | Memory safety: **yes** — Korr programs cannot corrupt memory, because the VM is safe Rust. Compile-time checks: only names and scopes; types are checked at run time. Thread safety: Korr has no threads, so there are no data races — and no parallelism. | A type checker and a concurrency model are large language features that are not built yet. |
-| **Productivity** — great docs, friendly compiler errors, Cargo, editor tooling, formatter | Friendly errors, docs, a built-in test runner, bundler, package manager and editor autocomplete: **yes**. Formatter, language server, debugger and a central registry: **not yet**. | These are planned; see the roadmap. |
+| **Performance**: compiled to machine code, no runtime, no garbage collector | Korr has no garbage collector either, but your code runs on an interpreter, which is 10 to 100x slower than compiled Rust on tight loops. | Rust compiles ahead of time with full type information; Korr is dynamic and interpreted so that it starts instantly and stays simple. |
+| **Reliability**: memory safety and thread safety proven at compile time | Memory safety: **yes**. Korr programs cannot corrupt memory, because the VM is safe Rust. Compile-time checks: only names and scopes; types are checked at run time. Thread safety: Korr has no threads, so there are no data races, and no parallelism. | A type checker and a concurrency model are large language features that are not built yet. |
+| **Productivity**: great docs, friendly compiler errors, Cargo, editor tooling, formatter | Friendly errors, docs, a built-in test runner, bundler, package manager and editor autocomplete: **yes**. Formatter, language server, debugger and a central registry: **not yet**. | These are planned; see the roadmap. |
 
 In short: Korr gives you Rust's **safety of the runtime** (no crashes, no memory
-corruption, no undefined behaviour) with a much **simpler language** — and pays
+corruption, no undefined behaviour) with a much **simpler language**, and pays
 for that simplicity with interpreter speed and fewer compile-time guarantees. The
 roadmap closes the gap step by step: optional static type checking, a concurrent
 server, a formatter and a language server.
 
 ## Next
 
-* [Installation](02-installation.md) — every way to install Korr, and what it needs.
-* [Getting started](03-getting-started.md) — your first program and web project.
+* [Installation](02-installation.md): every way to install Korr, and what it needs.
+* [Getting started](03-getting-started.md): your first program and web project.
 
 ---
 
-[Docs index](README.md) · [Installation →](02-installation.md)
+[Docs index](README.md) | Next: [Installation](02-installation.md)

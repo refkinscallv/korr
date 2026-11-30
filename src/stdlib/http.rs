@@ -349,7 +349,7 @@ fn make_app() -> Value {
     m.set(
         "request",
         Value::native("app.request", move |it, args| {
-            // Simulates a request without opening a socket — ideal for tests.
+            // Simulates a request without opening a socket, ideal for tests.
             arity("app.request", &args, 2, 3)?;
             let method = str_arg("app.request", &args, 0)?.to_uppercase();
             let target = str_arg("app.request", &args, 1)?;

@@ -21,7 +21,7 @@ SIZES=("$@")
 [ ${#SIZES[@]} -eq 0 ] && SIZES=(1000000 10000000 100000000)
 
 if [ "${EUID:-$(id -u)}" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then
-    echo "warning: running under sudo — PATH is reset, so tools installed in your" >&2
+    echo "warning: running under sudo resets PATH, so tools installed in your" >&2
     echo "         home folder (node, php, python, ...) may be missing or different." >&2
     echo "         This benchmark does not need root: run it without sudo." >&2
     echo >&2
@@ -51,7 +51,7 @@ version() {
         Korr)    "$bin" version 2>/dev/null ;;
         PHP)     "$bin" -r '$s = function_exists("opcache_get_status") ? @opcache_get_status(false) : false;
                          $jit = is_array($s) && !empty($s["jit"]["on"]) ? "on" : "off";
-                         $xd = extension_loaded("xdebug") ? ", Xdebug loaded — PHP will be much slower" : "";
+                         $xd = extension_loaded("xdebug") ? ", Xdebug loaded: PHP will be much slower" : "";
                          echo "PHP ", PHP_VERSION, " (JIT ", $jit, $xd, ")\n";' 2>/dev/null ;;
         Node.js) echo "Node.js $("$bin" --version 2>/dev/null)" ;;
         Python)  "$bin" --version 2>/dev/null ;;
@@ -65,7 +65,7 @@ human() {
     else echo "$n"; fi
 }
 
-echo "Loop benchmark — sum of 0..n-1, best of $RUNS run(s), time in ms"
+echo "Loop benchmark: sum of 0..n-1, best of $RUNS run(s), time in ms"
 echo "CPU: $(grep -m1 'model name' /proc/cpuinfo 2>/dev/null | cut -d: -f2 | sed 's/^ //' || uname -m)"
 echo
 

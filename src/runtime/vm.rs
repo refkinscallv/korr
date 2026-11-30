@@ -209,7 +209,7 @@ pub struct Proto {
     pub checks: Vec<TypeCheckInfo>,
     pub structs: Vec<StructInfo>,
     pub impls: Vec<(Rc<str>, Vec<u32>)>,
-    /// (pc of a call, callee variable name) — for "'x' is not a function" errors
+    /// (pc of a call, callee variable name): for "'x' is not a function" errors
     pub callee_names: Vec<(u32, Rc<str>)>,
 }
 

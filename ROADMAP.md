@@ -1,102 +1,109 @@
 # Roadmap
 
 Korr's goal: **one language and one executable for the backend, the frontend and
-everything in between — with built-in features that are safe by default, complete
+everything in between, with built-in features that are safe by default, complete
 enough that you rarely need a package, and fast.**
 
 This roadmap lists what is missing today, in the order we plan to build it. Each
 phase makes Korr usable for a bigger class of projects. Items can move as we learn;
 discussion and help are welcome in
-[issues](https://github.com/refkinscallv/korr/issues) — see
+[issues](https://github.com/refkinscallv/korr/issues); see
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Status: ✅ done · 🚧 in progress · 📋 planned
+Each item is marked **done**, **in progress** or **planned**.
 
-## Done (0.8)
+## Done
 
-* ✅ Register bytecode VM in safe Rust (loops on par with PHP 8.4)
-* ✅ Web server, router, templates, cookies, static files, request simulator
-* ✅ SQLite, PostgreSQL, MySQL/MariaDB; HTTP client with verified HTTPS
-* ✅ Crypto (SHA-256, HMAC, PBKDF2, tokens), logging, regex, CSV, `.env`
-* ✅ `korr build` single executables; installers for Linux, macOS, Windows
-* ✅ Git-based package manager with a lock file
-* ✅ Editor support with autocomplete (VS Code family, Sublime Text, Vim/Neovim)
+In 0.8:
 
-## Phase 1 — Production-ready backend
+* Done: Register bytecode VM in safe Rust (loops on par with PHP 8.4)
+* Done: Web server, router, templates, cookies, static files, request simulator
+* Done: SQLite, PostgreSQL, MySQL/MariaDB; HTTP client with verified HTTPS
+* Done: Crypto (SHA-256, HMAC, PBKDF2, tokens), logging, regex, CSV, `.env`
+* Done: `korr build` single executables; installers for Linux, macOS, Windows
+* Done: Git-based package manager with a lock file
+* Done: Editor support with autocomplete (VS Code family, Sublime Text, Vim/Neovim)
+
+In 0.9 "Agate":
+
+* Done: File uploads (`multipart/form-data`) with safe file names and size limits
+* Done: Cookie sessions signed with HMAC, CSRF protection on by default for forms
+* Done: `validate(data, rules)` for request input
+* Done: Migrations with `conn.migrate(dir)`
+* Done: Source tree organised by component, rustfmt and Clippy in CI, developer documentation
+
+## Phase 1: production-ready backend (0.10 "Basalt" and later)
 
 The biggest limit today is that the server handles one request at a time.
 
-* 📋 **Concurrent HTTP server**: a pool of worker threads, each with its own
+* Planned: **Concurrent HTTP server**: a pool of worker threads, each with its own
   isolated VM (no shared mutable state, so no data races), sized to the CPU cores.
-* 📋 **Database connection pool** (one connection per worker), TLS connections
+* Planned: **Database connection pool** (one connection per worker), TLS connections
   to PostgreSQL/MySQL.
-* 📋 **WebSockets** and **Server-Sent Events**, streaming responses.
-* 📋 **File uploads** (`multipart/form-data`) with size limits.
-* 📋 **Sessions** in signed, encrypted cookies or the database; **CSRF**
-  protection on by default for forms; **CORS** helper; **rate limiting**.
-* 📋 **Validation** module: declare the shape of a request body once, get clear
-  errors (`validate(req.json, { email: "email", age: "int 0..150" })`).
-* 📋 **Migrations**: `korr migrate` with numbered SQL files and a history table.
-* 📋 Response compression, `ETag`/caching headers, HTTP range requests.
-* 📋 JWT and OAuth 2 / OpenID Connect login helpers.
-* 📋 Email (SMTP with TLS), background jobs and a scheduler (cron syntax),
+* Planned: **WebSockets** and **Server-Sent Events**, streaming responses.
+* Planned: **CORS** helper and **rate limiting**; sessions stored in the database for
+  data that must not be readable by the client.
+* Planned: `korr migrate` command (migrations run from the CLI, with rollback files).
+* Planned: Response compression, `ETag`/caching headers, HTTP range requests.
+* Planned: JWT and OAuth 2 / OpenID Connect login helpers.
+* Planned: Email (SMTP with TLS), background jobs and a scheduler (cron syntax),
   an in-memory cache with expiry.
-* 📋 HTTPS in the built-in server (automatic certificates) for small deployments
+* Planned: HTTPS in the built-in server (automatic certificates) for small deployments
   without a proxy.
 
-## Phase 2 — Frontend and full-stack
+## Phase 2: frontend and full-stack
 
-* 📋 **Components and layouts** for `html"..."` templates (slots, partials),
+* Planned: **Components and layouts** for `html"..."` templates (slots, partials),
   so pages are built from reusable pieces.
-* 📋 **Interactive pages without writing JavaScript**: htmx-style attributes and
+* Planned: **Interactive pages without writing JavaScript**: htmx-style attributes and
   helpers for partial page updates, built on Phase 1's WebSockets/SSE for live
   updates.
-* 📋 **Korr in the browser**: the VM compiled to WebAssembly, so the same Korr
+* Planned: **Korr in the browser**: the VM compiled to WebAssembly, so the same Korr
   code (for example validation rules or formatting) runs on the server and in the
   browser.
-* 📋 `korr dev`: development server with file watching and live reload.
-* 📋 Asset handling: fingerprinted file names, cache headers, optional bundling
+* Planned: `korr dev`: development server with file watching and live reload.
+* Planned: Asset handling: fingerprinted file names, cache headers, optional bundling
   and minification of CSS/JS.
 
-## Phase 3 — A safer language
+## Phase 3: a safer language
 
 Moving closer to Rust's promise of catching bugs before the program runs:
 
-* 📋 **Optional static type checking** (`korr check --types`): use the existing
+* Planned: **Optional static type checking** (`korr check --types`): use the existing
   annotations (`fn f(n: int) -> str`) to report type errors at compile time,
   and infer types where annotations are missing.
-* 📋 **Enums with data** (sum types) and exhaustive `match`.
-* 📋 **Interfaces / traits** for structs.
-* 📋 **Cycle collection**, so data structures that reference themselves are
+* Planned: **Enums with data** (sum types) and exhaustive `match`.
+* Planned: **Interfaces / traits** for structs.
+* Planned: **Cycle collection**, so data structures that reference themselves are
   freed (today they live until the program exits).
-* 📋 Structured concurrency for programs: `spawn` tasks and channels, with the
+* Planned: Structured concurrency for programs: `spawn` tasks and channels, with the
   same isolation rules as the concurrent server.
 
-## Phase 4 — Tooling
+## Phase 4: tooling
 
-* 📋 **`korr fmt`**: one official code style.
-* 📋 **Language server (LSP)**: errors as you type, go to definition, rename,
-  type information on hover — in every editor that speaks LSP.
-* 📋 Debugger (breakpoints, stepping) and test coverage (`korr test --coverage`).
-* 📋 `korr doc`: documentation pages from `//` comments.
-* 📋 **Package registry** with `korr publish` and version ranges.
-* 📋 Signed releases (Windows Authenticode, macOS notarisation) and packages for
+* Planned: **`korr fmt`**: one official code style.
+* Planned: **Language server (LSP)**: errors as you type, go to definition, rename,
+  type information on hover, in every editor that speaks LSP.
+* Planned: Debugger (breakpoints, stepping) and test coverage (`korr test --coverage`).
+* Planned: `korr doc`: documentation pages from `//` comments.
+* Planned: **Package registry** with `korr publish` and version ranges.
+* Planned: Signed releases (Windows Authenticode, macOS notarisation) and packages for
   Homebrew, Scoop, winget, apt and Docker Hub.
 
-## Phase 5 — Speed
+## Phase 5: speed
 
 Always in safe Rust; every change is measured with `bench/run.sh` and
 `bench/suite.sh`.
 
-* 📋 Cheaper function and method calls (today ~25–30 ns): inline caches for
+* Planned: Cheaper function and method calls (today ~25 to 30 ns): inline caches for
   method and field lookups, callbacks (`map`, `filter`) that run inside the VM
   instead of re-entering it.
-* 📋 Faster strings and maps (interned keys, fewer copies).
-* 📋 Ahead-of-time compilation of hot functions to machine code (for example
+* Planned: Faster strings and maps (interned keys, fewer copies).
+* Planned: Ahead-of-time compilation of hot functions to machine code (for example
   with Cranelift) for numeric code.
 
 ## Not planned
 
 * Manual memory management or `unsafe` in Korr programs.
-* Implicit type coercion (`"1" + 1`) — errors stay errors.
+* Implicit type coercion (`"1" + 1`): errors stay errors.
 * A shell inside `os.exec`.

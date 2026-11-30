@@ -1,4 +1,4 @@
-//! `re` module: regular expressions (Rust's `regex` engine — matching is
+//! `re` module: regular expressions (Rust's `regex` engine, matching is
 //! always linear time, so a hostile pattern or input cannot hang the
 //! program, unlike backtracking engines).
 //!

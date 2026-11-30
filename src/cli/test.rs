@@ -78,7 +78,7 @@ pub(super) fn test(target: &str) -> i32 {
                 Err(Flow::Throw(v)) => {
                     failed += 1;
                     let e = korr_error_from_value(&v, &path);
-                    println!("  {} {} — {}: {} (line {})", fail_s, name, e.kind, e.message, e.line);
+                    println!("  {} {} - {}: {} (line {})", fail_s, name, e.kind, e.message, e.line);
                 }
             }
         }

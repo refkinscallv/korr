@@ -1,16 +1,16 @@
 # Standard library
 
-[← Docs index](README.md)
+[Docs index](README.md)
 
-Everything here is built in — no imports needed.
+Everything here is built in; no imports needed.
 
-**Contents:** [Global functions](#global-functions) ·
-[str methods](#str-methods) · [array methods](#array-methods) ·
-[map methods](#map-methods) · [number methods](#number-methods) ·
-[range methods](#range-methods) · [math](#math) · [json](#json) · [fs](#fs) ·
-[os](#os) · [time](#time) · [encoding](#encoding) · [crypto](#crypto) ·
-[html](#html) · [http](#http) · [http client](#http-client) · [db](#db) ·
-[log](#log) · [re](#re) · [path](#path) · [csv](#csv)
+**Contents:** [Global functions](#global-functions) |
+[str methods](#str-methods) | [array methods](#array-methods) |
+[map methods](#map-methods) | [number methods](#number-methods) |
+[range methods](#range-methods) | [math](#math) | [json](#json) | [fs](#fs) |
+[os](#os) | [time](#time) | [encoding](#encoding) | [crypto](#crypto) |
+[html](#html) | [http](#http) | [http client](#http-client) | [db](#db) |
+[log](#log) | [re](#re) | [path](#path) | [csv](#csv)
 
 ## Global functions
 
@@ -28,6 +28,7 @@ Everything here is built in — no imports needed.
 | `error(message, kind?)` | Creates an error value to `throw`. |
 | `assert(cond, message?)` | Raises `AssertionError` if `cond` is falsy. |
 | `assert_eq(a, b, message?)` | Raises `AssertionError` showing both values if `a != b`. |
+| `validate(data, rules)` | Checks and converts input (`req.form`, `req.json`, ...) against rules such as `"int min:0 max:150"`; returns `{ ok, errors, data }`. See [Validation](06-web.md#validation). |
 | `clock()` | Milliseconds since the program started (float). |
 
 ## str methods
@@ -96,6 +97,7 @@ Everything here is built in — no imports needed.
 | `m.merge(other, ...)` | new map with later maps winning |
 | `m.filter(fn(key, value))` / `m.each(fn(key, value))` | new map / iteration |
 | `m.copy()` | shallow copy |
+| `m.clear()` | remove every key |
 
 If a map contains a function under a key, `m.key(...)` calls that function first
 (this is how modules and `http.app()` objects work).
@@ -125,7 +127,7 @@ If a map contains a function under a key, `m.key(...)` calls that function first
 | `math.sqrt`, `math.pow`, `math.exp`, `math.log(x, base?)`, `math.log10`, `math.log2` | powers and logs |
 | `math.sin`, `math.cos`, `math.tan`, `math.atan2(y, x)` | trigonometry (radians) |
 | `math.min(...)`, `math.max(...)` | of arguments or of one array |
-| `math.random()` | float in `[0, 1)` (not for secrets — use `crypto`) |
+| `math.random()` | float in `[0, 1)` (not for secrets; use `crypto`) |
 | `math.random_int(lo, hi)` | int in `[lo, hi]` |
 
 ## json
@@ -184,7 +186,7 @@ program, so text like `; rm -rf /` is never interpreted by a shell.
 | `time.sleep(ms)` | pause |
 | `time.date(ms?)` | `{ year, month, day, hour, minute, second, weekday }` in UTC (weekday 0 = Sunday) |
 | `time.iso(ms?)` | ISO-8601 UTC string, e.g. `"2026-11-28T12:00:00Z"` |
-| `time.format(fmt, ms?, utc_offset_minutes = 0)` | strftime-style text: `time.format("%d %B %Y %H:%M", t, 420)` → `"28 November 2026 14:30"` |
+| `time.format(fmt, ms?, utc_offset_minutes = 0)` | strftime-style text: `time.format("%d %B %Y %H:%M", t, 420)` gives `"28 November 2026 14:30"` |
 | `time.parse(text)` | milliseconds from ISO-8601: `"2026-11-28"`, `"2026-11-28 14:30:00"`, `"2026-11-28T14:30:00.250+07:00"` (no offset = UTC); `ValueError` if invalid |
 
 Format codes: `%Y` year, `%y` 2-digit year, `%m` month, `%d` day, `%e` day without
@@ -250,8 +252,20 @@ App methods:
 | `app.not_found(fn(req))` | custom 404 |
 | `app.limit(bytes)` | maximum request body (default 10 MB) |
 | `app.logging(bool)` | access log on/off (errors are always logged) |
-| `app.request(method, path, options?)` | simulate a request (for tests); options: `headers`, `json`, `form`, `body` |
+| `app.sessions(secret, options?)` | cookie sessions (`req.session`) and CSRF protection; options `cookie`, `max_age` (seconds, default 7 days), `secure`, `csrf` (default `true`). See [Sessions](06-web.md#sessions-and-csrf-protection). |
+| `app.request(method, path, options?)` | simulate a request (for tests); options: `headers`, `json`, `form`, `body`, `files` |
 | `app.listen(port, host = "127.0.0.1")` | start serving (blocks) |
+
+Uploaded files (`req.files.<field>`, see [File uploads](06-web.md#file-uploads)):
+
+| Field | Description |
+|---|---|
+| `f.filename` | safe file name: last path part, only letters, digits, `.`, `-`, `_` |
+| `f.original_filename` | the name the browser sent (do not use it in paths) |
+| `f.content_type` | type the browser sent, e.g. `"image/png"` (not verified) |
+| `f.size` | size in bytes |
+| `f.save(path)` | write the file (creates missing folders); returns the size |
+| `f.text()` | the content as text (UTF-8) |
 
 ## http client
 
@@ -267,7 +281,7 @@ Options: `headers` (map), `query` (map, appended to the URL), `json` (sends JSON
 `form` (sends a URL-encoded form), `body` (raw text), `timeout` (ms, default
 30000).
 
-The result is `{ status, ok, headers, body, json }` — `ok` is `true` for 2xx,
+The result is `{ status, ok, headers, body, json }`: `ok` is `true` for 2xx,
 `json` is the decoded body when the response is JSON (else `null`). A status such as
 404 or 500 is **not** an error (check `ok`); network failures, timeouts and invalid
 certificates raise `HTTPError`. Responses are limited to 50 MB.
@@ -283,7 +297,7 @@ print(created.status)
 
 ## db
 
-SQLite, PostgreSQL and MySQL/MariaDB with one API — see the
+SQLite, PostgreSQL and MySQL/MariaDB with one API; see the
 [database guide](07-databases.md).
 
 | Function | Description |
@@ -293,6 +307,7 @@ SQLite, PostgreSQL and MySQL/MariaDB with one API — see the
 | `conn.exec(sql, params?)` | `{ affected, last_id }` |
 | `conn.query(sql, params?)` / `conn.one(...)` / `conn.value(...)` | rows / first row / first value |
 | `conn.transaction(fn(tx))` | commit on success, rollback on error |
+| `conn.migrate(dir)` | apply the `*.sql` files in `dir` that have not run yet, in name order; returns the names applied. See [Migrations](07-databases.md#migrations). |
 | `conn.close()` | close |
 
 ## log
@@ -347,7 +362,7 @@ print(re.replace('\s+', "  too   many   spaces ", " ").trim())   // too many spa
 
 | Function | Example |
 |---|---|
-| `path.join(...parts)` | `path.join("a", "b/../c", "d.txt")` → `"a/c/d.txt"` |
+| `path.join(...parts)` | `path.join("a", "b/../c", "d.txt")` gives `"a/c/d.txt"` |
 | `path.normalize(p)` | removes `.` and `..` |
 | `path.abs(p)` | absolute, normalised path |
 | `path.is_abs(p)` | `bool` |
@@ -372,4 +387,4 @@ print(csv.encode([{ name: "Budi", city: "Jakarta, ID" }]))
 
 ---
 
-[← Language guide](04-language-guide.md) · [Docs index](README.md) · [Full-stack web with Korr →](06-web.md)
+Previous: [Language guide](04-language-guide.md) | [Docs index](README.md) | Next: [Full-stack web with Korr](06-web.md)

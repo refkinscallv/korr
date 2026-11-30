@@ -1,10 +1,10 @@
 # Databases
 
-[← Docs index](README.md)
+[Docs index](README.md)
 
 The built-in `db` module talks to **SQLite**, **PostgreSQL** and **MySQL /
-MariaDB** through one API. Values are always sent as bound parameters — never
-pasted into the SQL text — so SQL injection through values cannot happen.
+MariaDB** through one API. Values are always sent as bound parameters, never
+pasted into the SQL text, so SQL injection through values cannot happen.
 
 ## Connecting
 
@@ -36,7 +36,7 @@ locked.
 let conn = db.open("sqlite::memory:")
 conn.exec("CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT NOT NULL, age INT)")
 
-// exec: INSERT / UPDATE / DELETE / DDL → { affected, last_id }
+// exec: INSERT / UPDATE / DELETE / DDL: returns { affected, last_id }
 let r = conn.exec("INSERT INTO users (email, age) VALUES (?, ?)", ["ana@example.com", 20])
 print(r.affected, r.last_id)                                   // 1 1
 
@@ -51,8 +51,8 @@ print(all, adult.email, count)
 
 | Method | Returns |
 |---|---|
-| `conn.exec(sql, params?)` | `{ affected, last_id }` (`last_id` is `null` on PostgreSQL — use `RETURNING id` with `query`) |
-| `conn.query(sql, params?)` | array of maps (column → value) |
+| `conn.exec(sql, params?)` | `{ affected, last_id }` (`last_id` is `null` on PostgreSQL; use `RETURNING id` with `query`) |
+| `conn.query(sql, params?)` | array of maps (column to value) |
 | `conn.one(sql, params?)` | first row as a map, or `null` |
 | `conn.value(sql, params?)` | first column of the first row, or `null` |
 | `conn.transaction(fn(tx))` | the function's result; commits on success, rolls back if it throws |
@@ -92,18 +92,50 @@ catch err
 print(conn.query("SELECT * FROM accounts"))
 ```
 
+## Migrations
+
+Keep schema changes as numbered SQL files next to your code:
+
+```text
+migrations/
+    001_users.sql
+    002_posts.sql
+    003_posts_add_published.sql
+```
+
+and apply them when the app starts:
+
+```korr
+// no-check
+let conn = db.open(os.env("DATABASE_URL", "sqlite:{__dir__}/app.db"))
+let applied = conn.migrate("{__dir__}/migrations")
+if len(applied) > 0
+    log.info("migrations applied", { files: applied.join(", ") })
+```
+
+* Files run in name order; each file runs **once**. Korr records them in a
+  `korr_migrations` table (`name`, `applied_at`).
+* Each file runs in its own transaction together with its record. If a statement
+  fails, the file is rolled back, nothing is recorded, and `migrate` raises a
+  `DatabaseError` that names the file. Fix the file and start again.
+* Never edit a file that has already run in production; add a new one.
+* One file may contain several statements.
+* MySQL and MariaDB commit `CREATE`, `ALTER` and `DROP` immediately, so a failed
+  MySQL migration can be half applied; keep MySQL migrations to one schema change
+  per file. SQLite and PostgreSQL roll the whole file back.
+
 ## Type mapping
 
-| Korr → database | |
+| Korr to database | |
 |---|---|
 | `null`, `bool`, `int`, `float`, `str` | the matching SQL value (`bool` is `1`/`0` on SQLite and MySQL) |
-| `array`, `map`, struct instance | JSON text — store it in a `TEXT`/`JSON`/`JSONB` column |
+| `array`, `map`, struct instance | JSON text; store it in a `TEXT`/`JSON`/`JSONB` column |
 
-| Database → Korr | |
+| Database to Korr | |
 |---|---|
 | integers | `int` |
 | floating point | `float` |
-| `DECIMAL` / `NUMERIC` | `str` (exact — convert with `float()` if you accept rounding) |
+| `DECIMAL` / `NUMERIC` | `str` (exact; convert with `float()` if you accept rounding) |
 | `BOOLEAN` | `bool` on PostgreSQL; `int` (`0`/`1`) on SQLite and MySQL, which have no real boolean type |
 | `DATE`, `TIME`, `TIMESTAMP`, `DATETIME` | `str` such as `"2026-11-28 14:30:00"`; `TIMESTAMPTZ` becomes `"2026-11-28T07:30:00Z"` (use `time.parse()` to get milliseconds) |
 | `JSON` / `JSONB` | decoded into maps/arrays |
@@ -157,4 +189,4 @@ app.listen(8080)
 
 ---
 
-[← Full-stack web with Korr](06-web.md) · [Docs index](README.md) · [CLI apps and the `korr` command →](08-cli.md)
+Previous: [Full-stack web with Korr](06-web.md) | [Docs index](README.md) | Next: [CLI apps and the `korr` command](08-cli.md)

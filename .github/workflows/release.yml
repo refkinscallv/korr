@@ -81,5 +81,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          sed "s/{{VERSION}}/$TAG/g" .github/release-notes.md > notes.md
-          gh release create "$TAG" dist/* --title "Korr $TAG" --notes-file notes.md
+          CODENAME=$(sed -n 's/.*CODENAME: &str = "\(.*\)";/\1/p' src/cli/mod.rs)
+          sed "s/{{VERSION}}/$TAG/g; s/{{CODENAME}}/$CODENAME/g" .github/release-notes.md > notes.md
+          gh release create "$TAG" dist/* --title "Korr $TAG $CODENAME" --notes-file notes.md

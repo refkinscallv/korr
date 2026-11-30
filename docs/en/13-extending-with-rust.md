@@ -1,9 +1,9 @@
 # Extending Korr with Rust
 
-[← Docs index](README.md)
+[Docs index](README.md)
 
 Korr is implemented in Rust, and every built-in function is an ordinary Rust
-closure. Adding your own fast, native functions takes a few lines — and you get the
+closure. Adding your own fast, native functions takes a few lines, and you get the
 whole Rust ecosystem (crates for databases, regex, image processing, ...) behind a
 simple Korr API.
 
@@ -118,7 +118,7 @@ Errors you return become normal Korr errors: they can be caught with
 
 Korr's built-in `db`, `re` and HTTP client modules are themselves thin wrappers
 around crates (see `src/stdlib/db.rs`, `re.rs`, `fetch.rs`) behind Cargo feature
-flags. Your fork can add any crate the same way — for example, splitting text into
+flags. Your fork can add any crate the same way; for example, splitting text into
 user-perceived characters:
 
 ```toml
@@ -136,7 +136,7 @@ unicode-segmentation = "1"
 })),
 ```
 
-Every dependency you add becomes part of your supply chain — review it like your
+Every dependency you add becomes part of your supply chain; review it like your
 own code.
 
 ## Native state
@@ -185,4 +185,4 @@ You also get Rust's ideas without writing Rust:
 
 ---
 
-[← Building Korr from source](12-building-from-source.md) · [Docs index](README.md) · [Node.js vs PHP vs Python vs Korr →](14-comparison.md)
+Previous: [Building Korr from source](12-building-from-source.md) | [Docs index](README.md) | Next: [Node.js vs PHP vs Python vs Korr](14-comparison.md)
