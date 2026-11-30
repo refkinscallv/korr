@@ -1,7 +1,7 @@
 {
   "name": "korr-lang",
   "displayName": "Korr Language",
-  "description": "Syntax highlighting, autocomplete with docs, parameter hints, hover, file icon and snippets for the Korr programming language (.krr).",
+  "description": "Autocomplete with types and docs, parameter hints, hover, go to definition, references, rename, outline, formatting, error checking, file icon and snippets for the Korr programming language (.krr).",
   "version": "0.9.0",
   "publisher": "korr",
   "license": "MIT",
@@ -58,6 +58,21 @@
         "language": "korr",
         "path": "./snippets/korr.json"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "Korr",
+      "properties": {
+        "korr.path": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the korr program, used for formatting and error checking. Empty: korr on the PATH (or %LOCALAPPDATA%\\Programs\\Korr\\korr.exe on Windows)."
+        },
+        "korr.diagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check .krr files with `korr check` as you type and show errors in the Problems panel."
+        }
+      }
+    }
   }
 }
