@@ -7,12 +7,14 @@
 //!   module's global table; the rest stay in registers and are copied to the
 //!   global table at the end of the module so they can be exported.
 
+pub mod resolver;
+
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use crate::ast::*;
-use crate::value::Value;
-use crate::vm::*;
+use crate::syntax::ast::*;
+use crate::runtime::value::Value;
+use crate::runtime::vm::*;
 
 struct LoopCtx {
     breaks: Vec<usize>,

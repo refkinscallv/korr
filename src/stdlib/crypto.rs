@@ -3,8 +3,8 @@
 //! no third-party dependencies.
 
 use super::{arity, make_module, opt_int, str_arg};
-use crate::interp::{rt, rt_hint, R};
-use crate::value::Value;
+use crate::runtime::interp::{rt, rt_hint, R};
+use crate::runtime::value::Value;
 
 const K: [u32; 64] = [
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01,

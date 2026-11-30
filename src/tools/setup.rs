@@ -19,7 +19,7 @@ use std::process::Command;
 
 macro_rules! embed {
     ($($path:literal),* $(,)?) => {
-        &[$(($path, include_bytes!(concat!("../editors/", $path)) as &[u8])),*]
+        &[$(($path, include_bytes!(concat!("../../editors/", $path)) as &[u8])),*]
     };
 }
 

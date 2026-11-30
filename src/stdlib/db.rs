@@ -15,8 +15,8 @@ use std::rc::{Rc, Weak};
 
 use super::json::{decode as json_decode, encode_value};
 use super::{arity, fn_arg, make_module, str_arg};
-use crate::interp::{rt, rt_hint, type_error, Flow, Interp, R};
-use crate::value::{Map, Value};
+use crate::runtime::interp::{rt, rt_hint, type_error, Flow, Interp, R};
+use crate::runtime::value::{Map, Value};
 
 /// Driver-neutral value used for parameters and results.
 #[derive(Debug, Clone)]
@@ -37,7 +37,7 @@ impl DbVal {
             DbVal::Null => return None,
             DbVal::Bool(b) => b.to_string(),
             DbVal::Int(n) => n.to_string(),
-            DbVal::Float(f) => crate::value::fmt_float(*f),
+            DbVal::Float(f) => crate::runtime::value::fmt_float(*f),
             DbVal::Text(s) | DbVal::Json(s) => s.clone(),
         })
     }

@@ -4,8 +4,8 @@ use std::io::Write;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use super::{arity, int_arg, make_module, num_arg, opt_int, str_arg, to_int};
-use crate::interp::{rt, rt_hint, type_error, Interp};
-use crate::value::{Map, Value};
+use crate::runtime::interp::{rt, rt_hint, type_error, Interp};
+use crate::runtime::value::{Map, Value};
 
 // ---------- math ----------
 
@@ -38,7 +38,7 @@ fn minmax(name: &'static str, want_max: bool) -> Value {
         }
         let mut best = items[0].clone();
         for v in &items[1..] {
-            let o = crate::interp::compare(v, &best).ok_or_else(|| type_error(format!("{}() needs numbers", name)))?;
+            let o = crate::runtime::interp::compare(v, &best).ok_or_else(|| type_error(format!("{}() needs numbers", name)))?;
             if (want_max && o == std::cmp::Ordering::Greater) || (!want_max && o == std::cmp::Ordering::Less) {
                 best = v.clone();
             }
@@ -99,7 +99,7 @@ pub fn math_module() -> Value {
         })),
         ("pow", Value::native("math.pow", |it, args| {
             arity("math.pow", &args, 2, 2)?;
-            it.binary(crate::ast::BinOp::Pow, args[0].clone(), args[1].clone())
+            it.binary(crate::syntax::ast::BinOp::Pow, args[0].clone(), args[1].clone())
         })),
         ("atan2", Value::native("math.atan2", |_, args| {
             arity("math.atan2", &args, 2, 2)?;
@@ -123,7 +123,7 @@ pub fn math_module() -> Value {
 
 // ---------- fs ----------
 
-fn io_err(op: &str, path: &str, e: std::io::Error) -> crate::interp::Flow {
+fn io_err(op: &str, path: &str, e: std::io::Error) -> crate::runtime::interp::Flow {
     rt("IOError", format!("{} '{}': {}", op, path, e))
 }
 

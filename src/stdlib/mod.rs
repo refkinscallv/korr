@@ -19,8 +19,8 @@ pub mod sys;
 use std::io::{BufRead, Write};
 use std::rc::Rc;
 
-use crate::interp::{make_error, rt, rt_hint, type_error, Flow, Interp, R};
-use crate::value::{values_equal, Map, Value};
+use crate::runtime::interp::{make_error, rt, rt_hint, type_error, Flow, Interp, R};
+use crate::runtime::value::{values_equal, Map, Value};
 
 pub fn html_escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 8);
@@ -124,7 +124,7 @@ pub fn to_int(v: &Value) -> R<i64> {
         Value::Int(n) => Ok(*n),
         Value::Float(f) => {
             if !f.is_finite() || f.abs() >= 9.2e18 {
-                return Err(rt("ValueError", format!("Cannot convert {} to int", crate::value::fmt_float(*f))));
+                return Err(rt("ValueError", format!("Cannot convert {} to int", crate::runtime::value::fmt_float(*f))));
             }
             Ok(f.trunc() as i64)
         }

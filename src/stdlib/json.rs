@@ -3,8 +3,8 @@
 use std::rc::Rc;
 
 use super::{arity, make_module, str_arg};
-use crate::interp::{rt, type_error, R};
-use crate::value::{Map, Value};
+use crate::runtime::interp::{rt, type_error, R};
+use crate::runtime::value::{Map, Value};
 
 const MAX_DEPTH: usize = 256;
 
@@ -78,7 +78,7 @@ fn encode(v: &Value, pretty: bool, depth: usize, out: &mut String) -> R<()> {
             if !f.is_finite() {
                 return Err(rt("ValueError", "json.encode: NaN and infinity are not valid JSON"));
             }
-            out.push_str(&crate::value::fmt_float(*f));
+            out.push_str(&crate::runtime::value::fmt_float(*f));
         }
         Value::Str(s) | Value::Html(s) => encode_str(s, out),
         Value::Array(a) => {
@@ -163,7 +163,7 @@ struct JsonParser<'a> {
 }
 
 impl JsonParser<'_> {
-    fn err(&self, msg: &str) -> crate::interp::Flow {
+    fn err(&self, msg: &str) -> crate::runtime::interp::Flow {
         rt("JSONError", format!("Invalid JSON at position {}: {}", self.i, msg))
     }
     fn ws(&mut self) {

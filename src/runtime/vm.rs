@@ -10,9 +10,9 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::ast::{BinOp, StructDecl, TypeAnn};
-use crate::interp::{int_fast, make_error, norm_index, push_html, rt, rt_hint, type_error, Flow, Interp, R, MAX_DEPTH};
-use crate::value::*;
+use crate::syntax::ast::{BinOp, StructDecl, TypeAnn};
+use crate::runtime::interp::{int_fast, make_error, norm_index, push_html, rt, rt_hint, type_error, Flow, Interp, R, MAX_DEPTH};
+use crate::runtime::value::*;
 
 /// Copies the value at place `$src` into the register slot `$slot`.
 ///
@@ -1469,8 +1469,8 @@ impl Interp {
             Op::RangeTest(s, lo, hi, inclusive, t) => {
                 let v = &r!(s);
                 let ok = matches!(v, Value::Int(_) | Value::Float(_) | Value::Str(_)) && {
-                    let above = crate::interp::compare(v, &r!(lo)).is_some_and(|o| o != std::cmp::Ordering::Less);
-                    let below = crate::interp::compare(v, &r!(hi)).is_some_and(|o| {
+                    let above = crate::runtime::interp::compare(v, &r!(lo)).is_some_and(|o| o != std::cmp::Ordering::Less);
+                    let below = crate::runtime::interp::compare(v, &r!(hi)).is_some_and(|o| {
                         if inclusive { o != std::cmp::Ordering::Greater } else { o == std::cmp::Ordering::Less }
                     });
                     above && below

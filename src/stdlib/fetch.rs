@@ -16,8 +16,8 @@ use std::time::Duration;
 use super::json::{decode as json_decode, encode_value};
 use super::sys::url_encode;
 use super::{arity, str_arg};
-use crate::interp::{rt, rt_hint, type_error, R};
-use crate::value::{Map, Value};
+use crate::runtime::interp::{rt, rt_hint, type_error, R};
+use crate::runtime::value::{Map, Value};
 
 const MAX_RESPONSE: u64 = 50 * 1024 * 1024;
 

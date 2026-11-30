@@ -2,9 +2,9 @@
 
 use std::rc::Rc;
 
-use crate::ast::*;
+use crate::syntax::ast::*;
 use crate::error::{CResult, KorrError};
-use crate::lexer::{tokenize_expr, TPart, Tok, Token};
+use crate::syntax::lexer::{tokenize_expr, TPart, Tok, Token};
 
 pub struct Parser {
     toks: Vec<Token>,

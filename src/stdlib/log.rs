@@ -18,8 +18,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use super::json::encode_value;
 use super::sys::date_parts;
 use super::{arity, make_module, str_arg};
-use crate::interp::{rt, rt_hint, type_error, R};
-use crate::value::{quote, Map, Value};
+use crate::runtime::interp::{rt, rt_hint, type_error, R};
+use crate::runtime::value::{quote, Map, Value};
 
 const LEVELS: [(&str, u8); 5] = [("debug", 10), ("info", 20), ("warn", 30), ("error", 40), ("off", 100)];
 

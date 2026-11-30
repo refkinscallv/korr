@@ -27,7 +27,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::stdlib::json;
-use crate::value::{Map, Value};
+use crate::runtime::value::{Map, Value};
 
 pub const MODULES_DIR: &str = "korr_modules";
 const MANIFEST: &str = "korr.json";

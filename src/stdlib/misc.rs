@@ -3,8 +3,8 @@
 use std::path::{Component, Path, PathBuf};
 
 use super::{arity, make_module, str_arg};
-use crate::interp::{rt, type_error, R};
-use crate::value::{Map, Value};
+use crate::runtime::interp::{rt, type_error, R};
+use crate::runtime::value::{Map, Value};
 
 // ---------- path ----------
 

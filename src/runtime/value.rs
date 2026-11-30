@@ -5,9 +5,9 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::rc::Rc;
 
-use crate::ast::StructDecl;
-use crate::vm::{IterState, Proto};
-use crate::interp::{Interp, R};
+use crate::syntax::ast::StructDecl;
+use crate::runtime::vm::{IterState, Proto};
+use crate::runtime::interp::{Interp, R};
 
 /// A module's global variables. Slots are assigned by the resolver.
 pub struct Env {

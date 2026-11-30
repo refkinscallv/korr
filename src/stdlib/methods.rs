@@ -6,8 +6,8 @@ use std::rc::Rc;
 
 use super::{arity, call_cb, fn_arg, int_arg, num_arg, opt_int, opt_str, str_arg};
 use crate::error::suggest;
-use crate::interp::{compare, norm_index, rt, rt_hint, slice_bounds, type_error, Interp, R};
-use crate::value::{fmt_float, values_equal, Map, Value};
+use crate::runtime::interp::{compare, norm_index, rt, rt_hint, slice_bounds, type_error, Interp, R};
+use crate::runtime::value::{fmt_float, values_equal, Map, Value};
 
 const STR_METHODS: &[&str] = &[
     "len", "upper", "lower", "trim", "trim_start", "trim_end", "split", "lines", "chars", "contains", "starts_with",
@@ -25,7 +25,7 @@ const MAP_METHODS: &[&str] = &[
 ];
 const NUM_METHODS: &[&str] = &["abs", "round", "floor", "ceil", "fixed", "clamp"];
 
-fn no_method(v: &Value, name: &str, list: &[&str]) -> crate::interp::Flow {
+fn no_method(v: &Value, name: &str, list: &[&str]) -> crate::runtime::interp::Flow {
     let mut msg = format!("{} has no method '{}'", v.type_name(), name);
     if let Some(s) = suggest(name, list.iter().copied()) {
         msg.push_str(&format!(" (did you mean '{}'?)", s));
@@ -354,7 +354,7 @@ fn array_method(it: &mut Interp, arr: Rc<RefCell<Vec<Value>>>, obj: &Value, name
                 if !matches!(v, Value::Int(_) | Value::Float(_)) {
                     return Err(type_error(format!("sum() needs numbers, found {}", v.type_name())));
                 }
-                acc = it.binary(crate::ast::BinOp::Add, acc, v)?;
+                acc = it.binary(crate::syntax::ast::BinOp::Add, acc, v)?;
             }
             Ok(acc)
         }

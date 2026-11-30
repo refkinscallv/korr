@@ -1,0 +1,168 @@
+//! The `korr` command: argument dispatch, running scripts, `korr check`, and
+//! the help text. Larger commands live in their own files:
+//! `repl.rs`, `test.rs` (`korr test`), `bundle.rs` (`korr build` and running
+//! bundled executables) and `project.rs` (`korr new`).
+
+mod bundle;
+mod project;
+mod repl;
+mod test;
+
+pub use bundle::PKG_KEY;
+use bundle::{build, read_bundle, run_bundle};
+use project::new_project;
+use repl::repl;
+use test::test;
+
+
+use std::collections::HashMap;
+use std::io::{BufRead, Read, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+use crate::error;
+use crate::runtime::interp::{korr_error_from_value, normalize_path, Flow, Interp};
+use crate::runtime::value::{Env, Value};
+use crate::syntax::ast::{Stmt, StmtKind};
+use crate::tools::{pkg, setup};
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+
+/// Runs the `korr` command line; returns the process exit code.
+pub fn run() -> i32 {
+    if let Some((main_key, files)) = read_bundle() {
+        let args: Vec<String> = std::env::args().skip(1).collect();
+        return run_bundle(main_key, files, args);
+    }
+    if setup::is_setup_download() {
+        return setup::main(&[], true);
+    }
+    let args: Vec<String> = std::env::args().collect();
+    match args.get(1).map(String::as_str) {
+        None | Some("help") | Some("-h") | Some("--help") => {
+            print_help();
+            0
+        }
+        Some("version") | Some("-v") | Some("--version") => {
+            println!("korr {}", VERSION);
+            0
+        }
+        Some("run") => match args.get(2) {
+            Some(f) => run_file(f, args[3..].to_vec()),
+            None => usage_error("korr run <file.krr> [args...]"),
+        },
+        Some("-e") => match args.get(2) {
+            Some(code) => run_source(code, "<inline>", args[3..].to_vec()),
+            None => usage_error("korr -e \"print(1 + 2)\""),
+        },
+        Some("repl") => repl(),
+        Some("setup") => setup::main(&args[2..], false),
+        Some(cmd @ ("init" | "add" | "install" | "remove" | "list")) => pkg::main(cmd, &args[2..]),
+        Some("check") => match args.get(2) {
+            Some(f) => check(f),
+            None => usage_error("korr check <file.krr>"),
+        },
+        Some("test") => test(args.get(2).map(String::as_str).unwrap_or(".")),
+        Some("build") => build(&args[2..]),
+        Some("new") => match args.get(2) {
+            Some(name) => new_project(name),
+            None => usage_error("korr new <project-name>"),
+        },
+        Some(f) if f.ends_with(".krr") => run_file(f, args[2..].to_vec()),
+        Some(other) => {
+            eprintln!("Unknown command or file '{}'. Korr scripts must end with .krr — run 'korr help'.", other);
+            2
+        }
+    }
+}
+
+fn usage_error(usage: &str) -> i32 {
+    eprintln!("usage: {}", usage);
+    2
+}
+
+fn print_help() {
+    println!(
+        "Korr {VERSION} — simple to write, safe to run, fast to ship.
+
+USAGE
+  korr <file.krr> [args...]      Run a script (same as 'korr run')
+  korr run <file.krr> [args...]  Run a script
+  korr -e \"<code>\"               Run inline code
+  korr repl                      Interactive shell
+  korr check <file.krr>          Check syntax and names without running
+  korr test [path]               Run test_* functions in *_test.krr files
+  korr build <file.krr> [-o out] [--runtime <korr binary>]
+                                 Bundle a program into a standalone executable
+  korr new <name>                Create a new full-stack project
+  korr setup [--help]            Install korr on your PATH + editor support
+  korr version                   Show the version
+  korr help                      Show this help
+
+PACKAGES (Git repositories, imported with: import \"name\")
+  korr init                      Create korr.json in this folder
+  korr add <source> [--name n]   Add + install: github:user/repo[@version] or https://...git
+  korr install                   Install everything in korr.json (exact commits from korr.lock)
+  korr remove <name>             Remove a dependency
+  korr list                      Show installed packages
+
+Docs: docs/en/README.md"
+    );
+}
+
+pub(crate) fn report(it: &Interp, e: &error::KorrError) {
+    let src = e.file.as_ref().and_then(|f| it.sources.get(f)).map(|s| s.to_string());
+    eprint!("{}", e.render(src.as_deref()));
+}
+
+pub(crate) fn read_source(path: &str) -> Result<String, i32> {
+    if !path.ends_with(".krr") {
+        eprintln!("error: Korr source files must have a '.krr' extension (got '{}')", path);
+        return Err(2);
+    }
+    std::fs::read_to_string(path).map_err(|e| {
+        eprintln!("error: cannot read '{}': {}", path, e);
+        2
+    })
+}
+
+fn run_file(path: &str, script_args: Vec<String>) -> i32 {
+    match read_source(path) {
+        Ok(src) => run_source(&src, path, script_args),
+        Err(code) => code,
+    }
+}
+
+pub(crate) fn run_source(src: &str, file: &str, script_args: Vec<String>) -> i32 {
+    let mut it = Interp::new(script_args);
+    match it.run_main(src, file) {
+        Ok(_) => 0,
+        Err(e) => {
+            report(&it, &e);
+            1
+        }
+    }
+}
+
+fn check(path: &str) -> i32 {
+    let src = match read_source(path) {
+        Ok(s) => s,
+        Err(c) => return c,
+    };
+    let it = Interp::new(Vec::new());
+    let mut resolver = it.new_resolver();
+    match it.compile(&src, &mut resolver) {
+        Ok(_) => {
+            println!("ok: {} has no syntax or name errors", path);
+            0
+        }
+        Err(mut e) => {
+            e.file = Some(path.to_string());
+            eprint!("{}", e.render(Some(&src)));
+            1
+        }
+    }
+}
+
+// ---------- REPL ----------

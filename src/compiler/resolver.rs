@@ -11,7 +11,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::ast::*;
+use crate::syntax::ast::*;
 use crate::error::{suggest, CResult, KorrError};
 
 #[derive(Clone)]

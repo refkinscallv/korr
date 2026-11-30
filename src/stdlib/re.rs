@@ -17,8 +17,8 @@ use std::rc::Rc;
 use regex::Regex;
 
 use super::{arity, make_module, str_arg};
-use crate::interp::{rt_hint, Interp, R};
-use crate::value::{Map, Value};
+use crate::runtime::interp::{rt_hint, Interp, R};
+use crate::runtime::value::{Map, Value};
 
 type Cache = Rc<RefCell<HashMap<String, Regex>>>;
 

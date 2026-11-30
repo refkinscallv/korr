@@ -21,8 +21,8 @@ use std::time::{Duration, Instant};
 use super::json::{decode as json_decode, encode_value};
 use super::sys::{http_date, url_decode};
 use super::{arity, fn_arg, int_arg, make_module, opt_int, opt_str, str_arg};
-use crate::interp::{korr_error_from_value, rt, rt_hint, type_error, Flow, Interp, R};
-use crate::value::{Map, Value};
+use crate::runtime::interp::{korr_error_from_value, rt, rt_hint, type_error, Flow, Interp, R};
+use crate::runtime::value::{Map, Value};
 
 const MAX_HEADER_BYTES: usize = 64 * 1024;
 const MAX_HEADERS: usize = 100;
