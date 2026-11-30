@@ -269,7 +269,11 @@ download_release() {
     esac
     if [ $os = linux ] && needs_static; then
         suffix="-musl"
-        note "Using the static Linux build (no glibc 2.34+ found)."
+        if [ $STATIC -eq 1 ]; then
+            note "Using the static Linux build (--static)."
+        else
+            note "Using the static Linux build (no glibc 2.34+ found)."
+        fi
     fi
     local asset="korr-$os-$arch$suffix.tar.gz"
     download "$asset" || die "download failed; check your connection or build from source: --source"
