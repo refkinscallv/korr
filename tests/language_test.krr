@@ -1,0 +1,313 @@
+// Core language tests. Run: korr test tests
+import "./fixtures/mathlib.krr" as mathlib
+
+fn raises(f, kind)
+    try
+        f()
+    catch e
+        return e.kind == kind
+    return false
+
+fn test_variables_and_types()
+    let a = 1
+    let b = 2.5
+    let s = "text"
+    const C = true
+    assert_eq(type(a), "int")
+    assert_eq(type(b), "float")
+    assert_eq(type(s), "str")
+    assert_eq(type(C), "bool")
+    assert_eq(type(null), "null")
+    assert_eq(type([]), "array")
+    assert_eq(type({}), "map")
+    assert_eq(type(fn() => 1), "fn")
+    let typed: int = 5
+    typed = 6
+    assert_eq(typed, 6)
+    assert(raises(fn() => int("x"), "ValueError"))
+
+fn test_arithmetic()
+    assert_eq(7 / 2, 3.5)
+    assert_eq(type(6 / 2), "float")
+    assert_eq(math.div(7, 2), 3)
+    assert_eq(math.div(-7, 2), -4)
+    assert_eq(7 % 3, 1)
+    assert_eq(2 ** 10, 1024)
+    assert_eq(2 ** -1, 0.5)
+    assert_eq(-2 ** 2, -4)
+    assert_eq(1 + 2 * 3, 7)
+    assert_eq((1 + 2) * 3, 9)
+    assert_eq(1_000_000, 1000000)
+    assert_eq(0xff, 255)
+    assert_eq(0b101, 5)
+    assert_eq(1e3, 1000.0)
+    assert_eq(0.1 + 0.2 > 0.3, true)
+    assert(raises(fn() => 1 / 0, "ZeroDivisionError"))
+    assert(raises(fn() => 9223372036854775807 + 1, "OverflowError"))
+    assert(raises(fn() => "a" + 1, "TypeError"))
+
+fn test_strings()
+    let name = "Korr"
+    assert_eq("Hi {name}!", "Hi Korr!")
+    assert_eq("{1 + 2} = three", "3 = three")
+    assert_eq("{{literal}}", '{literal}')
+    assert_eq('raw {name}', "raw {{name}}")
+    assert_eq("tab\tnew\\n", "tab	new\\n")
+    assert_eq("\u{48}i", "Hi")
+    assert_eq(len("héllo"), 5)
+    assert_eq("héllo"[1], "é")
+    assert_eq("hello"[-1], "o")
+    assert_eq("hello"[1..3], "el")
+    assert_eq("ab" * 3, "ababab")
+    assert("ell" in "hello")
+    let block = """
+        line 1
+          line 2
+        """
+    assert_eq(block, "line 1\n  line 2")
+
+fn test_arrays()
+    let a = [1, 2, 3]
+    a.push(4)
+    assert_eq(a, [1, 2, 3, 4])
+    assert_eq(a[-1], 4)
+    assert_eq(a[1..], [2, 3, 4])
+    assert_eq(a[..2], [1, 2])
+    assert_eq(a[-2..], [3, 4])
+    assert_eq(a[1..3], [2, 3])
+    assert_eq(len(a), 4)
+    assert_eq([...a, 5], [1, 2, 3, 4, 5])
+    assert_eq([0] * 3, [0, 0, 0])
+    assert_eq([1, 2] + [3], [1, 2, 3])
+    assert(raises(fn() => a[10], "IndexError"))
+    assert_eq(a.get(10, "none"), "none")
+    a[0] = 100
+    assert_eq(a[0], 100)
+    assert(3 in a)
+    assert(99 not in a)
+
+fn test_maps()
+    let m = { name: "Ana", "full name": "Ana B", age: 20 }
+    assert_eq(m.name, "Ana")
+    assert_eq(m["full name"], "Ana B")
+    assert_eq(m.missing, null)
+    m.city = "Bandung"
+    m["zip"] = "40111"
+    assert_eq(m.keys(), ["name", "full name", "age", "city", "zip"])
+    assert("city" in m)
+    let key = "dyn"
+    let n = { [key]: 1, ...m }
+    assert_eq(n.dyn, 1)
+    assert_eq(n.age, 20)
+    let x = 5
+    assert_eq({ x }, { x: 5 })
+    assert_eq({ a: 1, b: 2 } == { b: 2, a: 1 }, true)
+
+fn test_destructuring()
+    let [a, b, ...rest] = [1, 2, 3, 4]
+    assert_eq([a, b, rest], [1, 2, [3, 4]])
+    let { name, age: years } = { name: "Budi", age: 30 }
+    assert_eq(name, "Budi")
+    assert_eq(years, 30)
+    assert(raises(fn() => bad_destructure(), "ValueError"))
+
+fn bad_destructure()
+    let [p, q] = [1, 2, 3]
+
+fn test_comprehensions_and_ranges()
+    assert_eq([x * x for x in 1..=4], [1, 4, 9, 16])
+    assert_eq([x for x in 0..10 if x % 3 == 0], [0, 3, 6, 9])
+    assert_eq([k for k, v in { a: 1, b: 2 } if v > 1], ["b"])
+    assert_eq([i for i, ch in "abc"], [0, 1, 2])
+    assert_eq(range(0, 10, 3), [0, 3, 6, 9])
+    assert_eq(range(5, 0, -2), [5, 3, 1])
+    assert_eq((1..4).to_array(), [1, 2, 3])
+    assert_eq((0..5).map(fn(x) => x * 2), [0, 2, 4, 6, 8])
+    assert(3 in 0..5)
+
+fn test_control_flow()
+    let out = []
+    for i in 0..10
+        if i == 2
+            continue
+        if i == 5
+            break
+        out.push(i)
+    assert_eq(out, [0, 1, 3, 4])
+    let n = 0
+    while n < 3
+        n += 1
+    assert_eq(n, 3)
+    let grade = 75
+    let label = ""
+    if grade >= 90
+        label = "A"
+    else if grade >= 70
+        label = "B"
+    else
+        label = "C"
+    assert_eq(label, "B")
+    assert_eq(true ? "yes" : "no", "yes")
+    assert_eq(null or "default", "default")
+    assert_eq(0 or 5, 5)
+    assert_eq(1 and 2, 2)
+    assert_eq(not true, false)
+
+fn describe(x)
+    return match x
+        0 => "zero"
+        1 | 2 => "one or two"
+        3..=9 => "small"
+        "hi" => "greeting"
+        [first, ...others] => "array starting with {first} ({len(others)} more)"
+        n if type(n) == "int" and n < 0 => "negative"
+        null => "nothing"
+        _ => "other"
+
+fn test_match()
+    assert_eq(describe(0), "zero")
+    assert_eq(describe(2), "one or two")
+    assert_eq(describe(9), "small")
+    assert_eq(describe("hi"), "greeting")
+    assert_eq(describe([7, 8, 9]), "array starting with 7 (2 more)")
+    assert_eq(describe(-4), "negative")
+    assert_eq(describe(null), "nothing")
+    assert_eq(describe(100), "other")
+    assert(raises(fn() => no_fallback(5), "MatchError"))
+
+fn no_fallback(x)
+    return match x
+        1 => "one"
+
+fn add(a, b = 10)
+    return a + b
+
+fn sum_all(...nums) => nums.sum()
+
+fn make_counter()
+    let count = 0
+    fn next()
+        count += 1
+        return count
+    return next
+
+fn test_functions()
+    assert_eq(add(1), 11)
+    assert_eq(add(1, 2), 3)
+    assert_eq(add(b: 5, a: 1), 6)
+    assert_eq(sum_all(1, 2, 3), 6)
+    assert_eq(sum_all(...[4, 5]), 9)
+    let counter = make_counter()
+    counter()
+    counter()
+    assert_eq(counter(), 3)
+    assert_eq(later_defined(), "hoisted")
+    let twice = fn(f, x) => f(f(x))
+    assert_eq(twice(fn(v) => v + 3, 1), 7)
+    assert_eq([3, 1, 2] |> sorted_desc(), [3, 2, 1])
+    assert_eq("  korr " |> clean(), "KORR")
+    assert(raises(fn() => add(1, 2, 3), "TypeError"))
+    assert(raises(fn() => add(c: 1), "TypeError"))
+
+fn clean(s) => s.trim().upper()
+
+fn sorted_desc(xs) => xs.sort().reverse()
+
+fn later_defined() => "hoisted"
+
+fn typed(n: int, label: ?str = null) -> str
+    return "{label ?? "n"}={n}"
+
+fn test_type_annotations()
+    assert_eq(typed(1), "n=1")
+    assert_eq(typed(2, "x"), "x=2")
+    assert(raises(fn() => typed("1"), "TypeError"))
+    assert(raises(fn() => bad_return(), "TypeError"))
+
+fn bad_return() -> int
+    return "nope"
+
+struct User
+    name: str
+    age: int = 0
+    tags: array = []
+
+impl User
+    fn greet(self)
+        return "Hi, I'm {self.name}"
+    fn birthday(self)
+        self.age += 1
+    fn guest()
+        return User("guest")
+
+fn test_structs()
+    let u = User("Ana", 20)
+    assert_eq(u.greet(), "Hi, I'm Ana")
+    u.birthday()
+    assert_eq(u.age, 21)
+    assert_eq(User.guest().name, "guest")
+    assert_eq(User(name: "B").age, 0)
+    assert_eq(User("x") == User("x"), true)
+    let greet = u.greet
+    assert_eq(greet(), "Hi, I'm Ana")
+    assert(raises(fn() => User(), "TypeError"))
+    assert(raises(fn() => User(name: 5), "TypeError"))
+    assert(raises(fn() => set_bad_age(u), "TypeError"))
+    assert_eq(type(u), "User")
+    assert_eq(json.encode(User("C", 3)), '{"name":"C","age":3,"tags":[]}')
+
+fn set_bad_age(u)
+    u.age = "old"
+
+fn test_errors()
+    let log = []
+    try
+        throw "boom"
+    catch e
+        log.push(e.message)
+        log.push(e.kind)
+    finally
+        log.push("finally")
+    assert_eq(log, ["boom", "Error", "finally"])
+    try
+        throw error("missing", "NotFound")
+    catch e
+        assert_eq(e.kind, "NotFound")
+        assert(e.line > 0)
+    let caught = null
+    try
+        try
+            [1][5]
+        finally
+            log.push("inner finally")
+    catch e
+        caught = e.kind
+    assert_eq(caught, "IndexError")
+    assert_eq(log.last(), "inner finally")
+
+fn test_optional_chaining()
+    let data = { user: { profile: null } }
+    assert_eq(data.user?.profile?.name, null)
+    assert_eq(data.nobody?.name ?? "anon", "anon")
+    let list = null
+    assert_eq(list?.[0], null)
+    assert(raises(fn() => list.length, "TypeError"))
+
+fn test_modules()
+    assert_eq(mathlib.square(4), 16)
+    assert_eq(mathlib.PI2, 6.28)
+    assert_eq(mathlib._private_helper, null)
+    assert_eq(mathlib.Vec2(1, 2).y, 2)
+
+fn test_html_templates()
+    let user_input = "<img src=x onerror=alert(1)>"
+    let page = html"<p>{user_input}</p>"
+    assert_eq(str(page), "<p>&lt;img src=x onerror=alert(1)&gt;</p>")
+    let items = [html"<li>{x}</li>" for x in ["a", "<b>"]]
+    assert_eq(str(html"<ul>{items}</ul>"), "<ul><li>a</li><li>&lt;b&gt;</li></ul>")
+    assert_eq(str(html"{html.raw("<b>ok</b>")}"), "<b>ok</b>")
+
+fn test_recursion_limit()
+    assert(raises(fn() => forever(0), "RecursionError"))
+
+fn forever(n) => forever(n + 1)

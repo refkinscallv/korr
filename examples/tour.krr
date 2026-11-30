@@ -1,0 +1,61 @@
+// Korr — quick tour. Run: korr examples/tour.krr
+
+// Recursive Fibonacci
+fn fib(n: int) -> int
+    if n <= 1
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+// Nested blocks: for + if/else, returning a map
+fn classify(limit)
+    let even = 0
+    let odd = 0
+    for i in 1..limit
+        if i % 2 == 0
+            even += i
+        else
+            odd += i
+    return { even, odd }
+
+// Structs with methods (Rust style)
+struct Product
+    name: str
+    price: int
+    stock: int = 0
+
+impl Product
+    fn label(self)
+        return "{self.name} — Rp{self.price}"
+
+// Pattern matching
+fn shipping(weight_kg)
+    return match weight_kg
+        0 => "free"
+        1..=5 => "regular"
+        w if w > 50 => "cargo"
+        _ => "express"
+
+print("=== Korr {os.env("KORR_VERSION", "0.6")} ===")
+print("fib(25) =", fib(25))
+print("classify(1..10):", classify(10))
+
+let products = [Product("Keyboard", 350000, stock: 4), Product("Mouse", 120000), Product("Monitor", 2100000, stock: 2)]
+let available = products
+    .filter(fn(p) => p.stock > 0)
+    .sort(fn(p) => p.price)
+    .map(fn(p) => p.label())
+print("In stock:", available)
+print("Shipping for 3kg:", shipping(3), "| 80kg:", shipping(80))
+
+// Safe by default: errors are values you can catch
+try
+    let bad = products[10]
+catch err
+    print("Caught {err.kind}: {err.message}")
+
+// Benchmark: 10 million loop iterations
+let start = clock()
+let total = 0
+for i in 0..10_000_000
+    total += i
+print("10M iterations:", total, "| time: {(clock() - start).fixed(1)} ms")

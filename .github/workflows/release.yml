@@ -1,0 +1,76 @@
+name: release
+
+# Push a tag like v0.8.0 to build every platform and publish a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64,   os: ubuntu-22.04,     target: x86_64-unknown-linux-gnu }
+          - { name: linux-aarch64,  os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
+          - { name: macos-aarch64,  os: macos-14,         target: aarch64-apple-darwin }
+          - { name: macos-x86_64,   os: macos-14,         target: x86_64-apple-darwin }
+          - { name: windows-x86_64, os: windows-latest,   target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build
+        run: cargo build --release --target ${{ matrix.target }}
+      - name: Smoke test
+        if: matrix.target != 'x86_64-apple-darwin'
+        shell: bash
+        run: |
+          bin=target/${{ matrix.target }}/release/korr
+          "$bin" version
+          "$bin" -e 'print("ok", 1 + 2)'
+      - name: Package (Linux / macOS)
+        if: runner.os != 'Windows'
+        run: |
+          mkdir -p dist pkg
+          cp target/${{ matrix.target }}/release/korr pkg/korr
+          cp LICENSE README.md pkg/
+          tar -czf dist/korr-${{ matrix.name }}.tar.gz -C pkg korr LICENSE README.md
+          cp pkg/korr dist/korr-setup-${{ matrix.name }}
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist, pkg | Out-Null
+          Copy-Item target/${{ matrix.target }}/release/korr.exe pkg/korr.exe
+          Copy-Item LICENSE, README.md pkg/
+          Compress-Archive -Path pkg/* -DestinationPath dist/korr-${{ matrix.name }}.zip
+          Copy-Item pkg/korr.exe dist/korr-setup-${{ matrix.name }}.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: korr-${{ matrix.name }}
+          path: dist/*
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sed "s/{{VERSION}}/$TAG/g" .github/release-notes.md > notes.md
+          gh release create "$TAG" dist/* --title "Korr $TAG" --notes-file notes.md

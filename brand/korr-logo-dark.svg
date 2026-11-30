@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 304 100" width="304" height="100" role="img" aria-label="Korr">
+  <title>Korr</title>
+  <g>
+  <rect width="100" height="100" rx="24" fill="#5B3DF5"/>
+  <path d="M33 26V74" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M69 26L47 50L69 74" stroke="#2EE8B0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+  <g transform="translate(126 13) scale(0.74)">
+  <path d="M7 7V93" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M52 40L27 66.5L52 93" stroke="#2EE8B0" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="99" cy="66.5" r="26.5" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M148 93V64A24 24 0 0 1 172 40H176M203 93V64A24 24 0 0 1 227 40H231" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>

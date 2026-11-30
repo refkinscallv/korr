@@ -1,0 +1,1848 @@
+{
+ "keywords": [
+  "let",
+  "const",
+  "fn",
+  "return",
+  "if",
+  "else",
+  "while",
+  "for",
+  "in",
+  "break",
+  "continue",
+  "match",
+  "struct",
+  "impl",
+  "try",
+  "catch",
+  "finally",
+  "throw",
+  "import",
+  "as",
+  "true",
+  "false",
+  "null",
+  "and",
+  "or",
+  "not",
+  "self"
+ ],
+ "globals": [
+  {
+   "name": "print",
+   "kind": "function",
+   "sigs": [
+    "(...values)"
+   ],
+   "doc": "Prints values separated by spaces, then a newline."
+  },
+  {
+   "name": "input",
+   "kind": "function",
+   "sigs": [
+    "(prompt?)"
+   ],
+   "doc": "Reads one line from stdin (without the newline). Returns `null` at end of input."
+  },
+  {
+   "name": "len",
+   "kind": "function",
+   "sigs": [
+    "(x)"
+   ],
+   "doc": "Length of a str (characters), array, map, range or struct instance."
+  },
+  {
+   "name": "type",
+   "kind": "function",
+   "sigs": [
+    "(x)"
+   ],
+   "doc": "Type name: `\"int\"`, `\"str\"`, `\"User\"`, ..."
+  },
+  {
+   "name": "str",
+   "kind": "function",
+   "sigs": [
+    "(x)"
+   ],
+   "doc": "Text form of any value."
+  },
+  {
+   "name": "int",
+   "kind": "function",
+   "sigs": [
+    "(x, default?)"
+   ],
+   "doc": "Converts str/float/bool to int. Raises `ValueError`, or returns `default` if given."
+  },
+  {
+   "name": "float",
+   "kind": "function",
+   "sigs": [
+    "(x, default?)"
+   ],
+   "doc": "Converts to float, same rules as `int`."
+  },
+  {
+   "name": "bool",
+   "kind": "function",
+   "sigs": [
+    "(x)"
+   ],
+   "doc": "Truthiness of `x`."
+  },
+  {
+   "name": "range",
+   "kind": "function",
+   "sigs": [
+    "(end)",
+    "(start, end, step?)"
+   ],
+   "doc": "Array of ints (Python-style, `step` may be negative)."
+  },
+  {
+   "name": "error",
+   "kind": "function",
+   "sigs": [
+    "(message, kind?)"
+   ],
+   "doc": "Creates an error value to `throw`."
+  },
+  {
+   "name": "assert",
+   "kind": "function",
+   "sigs": [
+    "(cond, message?)"
+   ],
+   "doc": "Raises `AssertionError` if `cond` is falsy."
+  },
+  {
+   "name": "assert_eq",
+   "kind": "function",
+   "sigs": [
+    "(a, b, message?)"
+   ],
+   "doc": "Raises `AssertionError` showing both values if `a != b`."
+  },
+  {
+   "name": "clock",
+   "kind": "function",
+   "sigs": [
+    "()"
+   ],
+   "doc": "Milliseconds since the program started (float)."
+  },
+  {
+   "name": "__dir__",
+   "kind": "constant",
+   "sigs": [],
+   "doc": "Directory of the current source file."
+  },
+  {
+   "name": "__file__",
+   "kind": "constant",
+   "sigs": [],
+   "doc": "Path of the current source file."
+  }
+ ],
+ "modules": {
+  "math": [
+   {
+    "name": "pi",
+    "kind": "constant",
+    "sigs": [],
+    "doc": "constants"
+   },
+   {
+    "name": "e",
+    "kind": "constant",
+    "sigs": [],
+    "doc": "constants"
+   },
+   {
+    "name": "inf",
+    "kind": "constant",
+    "sigs": [],
+    "doc": "constants"
+   },
+   {
+    "name": "abs",
+    "kind": "function",
+    "sigs": [
+     "(x)"
+    ],
+    "doc": "rounding"
+   },
+   {
+    "name": "floor",
+    "kind": "function",
+    "sigs": [
+     "(x)"
+    ],
+    "doc": "rounding"
+   },
+   {
+    "name": "ceil",
+    "kind": "function",
+    "sigs": [
+     "(x)"
+    ],
+    "doc": "rounding"
+   },
+   {
+    "name": "round",
+    "kind": "function",
+    "sigs": [
+     "(x, digits?)"
+    ],
+    "doc": "rounding"
+   },
+   {
+    "name": "div",
+    "kind": "function",
+    "sigs": [
+     "(a, b)"
+    ],
+    "doc": "floor division of ints (`math.div(-7, 2) == -4`)"
+   },
+   {
+    "name": "sqrt",
+    "kind": "function",
+    "sigs": [
+     "(x)"
+    ],
+    "doc": "powers and logs"
+   },
+   {
+    "name": "pow",
+    "kind": "function",
+    "sigs": [
+     "(x, y)"
+    ],
+    "doc": "powers and logs"
+   },
+   {
+    "name": "exp",
+    "kind": "function",
+    "sigs": [
+     "(x)"
+    ],
+    "doc": "powers and logs"
+   },
+   {
+    "name": "log",
+    "kind": "function",
+    "sigs": [
+     "(x, base?)"
+    ],
+    "doc": "powers and logs"
+   },
+   {
+    "name": "log10",
+    "kind": "function",
+    "sigs": [
+     "(x)"
+    ],
+    "doc": "powers and logs"
+   },
+   {
+    "name": "log2",
+    "kind": "function",
+    "sigs": [
+     "(x)"
+    ],
+    "doc": "powers and logs"
+   },
+   {
+    "name": "sin",
+    "kind": "function",
+    "sigs": [
+     "(x)"
+    ],
+    "doc": "trigonometry (radians)"
+   },
+   {
+    "name": "cos",
+    "kind": "function",
+    "sigs": [
+     "(x)"
+    ],
+    "doc": "trigonometry (radians)"
+   },
+   {
+    "name": "tan",
+    "kind": "function",
+    "sigs": [
+     "(x)"
+    ],
+    "doc": "trigonometry (radians)"
+   },
+   {
+    "name": "atan2",
+    "kind": "function",
+    "sigs": [
+     "(y, x)"
+    ],
+    "doc": "trigonometry (radians)"
+   },
+   {
+    "name": "min",
+    "kind": "function",
+    "sigs": [
+     "(...values)"
+    ],
+    "doc": "of arguments or of one array"
+   },
+   {
+    "name": "max",
+    "kind": "function",
+    "sigs": [
+     "(...values)"
+    ],
+    "doc": "of arguments or of one array"
+   },
+   {
+    "name": "random",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "float in `[0, 1)` (not for secrets — use `crypto`)"
+   },
+   {
+    "name": "random_int",
+    "kind": "function",
+    "sigs": [
+     "(lo, hi)"
+    ],
+    "doc": "int in `[lo, hi]`"
+   }
+  ],
+  "json": [
+   {
+    "name": "encode",
+    "kind": "function",
+    "sigs": [
+     "(value, pretty = false)"
+    ],
+    "doc": "JSON text. Maps, arrays, struct instances, strings, numbers, bools and `null` are supported. `<`, `>` and `&` are escaped so the output is safe inside `<script>`."
+   },
+   {
+    "name": "decode",
+    "kind": "function",
+    "sigs": [
+     "(text)"
+    ],
+    "doc": "Korr values. Raises `JSONError` with the position on invalid input. Nesting is limited to 256 levels."
+   }
+  ],
+  "fs": [
+   {
+    "name": "read",
+    "kind": "function",
+    "sigs": [
+     "(path)"
+    ],
+    "doc": "whole file as a string"
+   },
+   {
+    "name": "write",
+    "kind": "function",
+    "sigs": [
+     "(path, text)"
+    ],
+    "doc": "write / append (creates the file)"
+   },
+   {
+    "name": "append",
+    "kind": "function",
+    "sigs": [
+     "(path, text)"
+    ],
+    "doc": "write / append (creates the file)"
+   },
+   {
+    "name": "exists",
+    "kind": "function",
+    "sigs": [
+     "(path)"
+    ],
+    "doc": "checks"
+   },
+   {
+    "name": "is_file",
+    "kind": "function",
+    "sigs": [
+     "(path)"
+    ],
+    "doc": "checks"
+   },
+   {
+    "name": "is_dir",
+    "kind": "function",
+    "sigs": [
+     "(path)"
+    ],
+    "doc": "checks"
+   },
+   {
+    "name": "list",
+    "kind": "function",
+    "sigs": [
+     "(dir)"
+    ],
+    "doc": "sorted array of entry names"
+   },
+   {
+    "name": "mkdir",
+    "kind": "function",
+    "sigs": [
+     "(path)"
+    ],
+    "doc": "creates the directory and its parents"
+   },
+   {
+    "name": "remove",
+    "kind": "function",
+    "sigs": [
+     "(path)"
+    ],
+    "doc": "removes a file or an empty directory"
+   },
+   {
+    "name": "copy",
+    "kind": "function",
+    "sigs": [
+     "(from, to)"
+    ],
+    "doc": "copy / move"
+   },
+   {
+    "name": "rename",
+    "kind": "function",
+    "sigs": [
+     "(from, to)"
+    ],
+    "doc": "copy / move"
+   },
+   {
+    "name": "size",
+    "kind": "function",
+    "sigs": [
+     "(path)"
+    ],
+    "doc": "size in bytes"
+   }
+  ],
+  "os": [
+   {
+    "name": "args",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "command-line arguments after the script name"
+   },
+   {
+    "name": "env",
+    "kind": "function",
+    "sigs": [
+     "(name, default?)"
+    ],
+    "doc": "environment variable or default/`null`"
+   },
+   {
+    "name": "cwd",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "current directory"
+   },
+   {
+    "name": "platform",
+    "kind": "constant",
+    "sigs": [],
+    "doc": "`\"linux\"`, `\"macos\"`, `\"windows\"`, ..."
+   },
+   {
+    "name": "is_main",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "`true` when the current file is the program entry point"
+   },
+   {
+    "name": "exit",
+    "kind": "function",
+    "sigs": [
+     "(code = 0)"
+    ],
+    "doc": "stop the program with an exit code"
+   },
+   {
+    "name": "load_env",
+    "kind": "function",
+    "sigs": [
+     "(path = \".env\")"
+    ],
+    "doc": "reads `KEY=VALUE` lines (comments, `export`, `\"...\"` and `'...'` quoting) and returns them as a map; `os.env()` then sees them. Real environment variables always win."
+   },
+   {
+    "name": "exec",
+    "kind": "function",
+    "sigs": [
+     "(program, args = [])"
+    ],
+    "doc": "runs a program **without a shell** and returns `{ code, ok, stdout, stderr }`"
+   }
+  ],
+  "time": [
+   {
+    "name": "now",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "Unix time in milliseconds (int)"
+   },
+   {
+    "name": "unix",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "Unix time in seconds (int)"
+   },
+   {
+    "name": "sleep",
+    "kind": "function",
+    "sigs": [
+     "(ms)"
+    ],
+    "doc": "pause"
+   },
+   {
+    "name": "date",
+    "kind": "function",
+    "sigs": [
+     "(ms?)"
+    ],
+    "doc": "`{ year, month, day, hour, minute, second, weekday }` in UTC (weekday 0 = Sunday)"
+   },
+   {
+    "name": "iso",
+    "kind": "function",
+    "sigs": [
+     "(ms?)"
+    ],
+    "doc": "ISO-8601 UTC string, e.g. `\"2026-11-28T12:00:00Z\"`"
+   },
+   {
+    "name": "format",
+    "kind": "function",
+    "sigs": [
+     "(fmt, ms?, utc_offset_minutes = 0)"
+    ],
+    "doc": "strftime-style text: `time.format(\"%d %B %Y %H:%M\", t, 420)` → `\"28 November 2026 14:30\"`"
+   },
+   {
+    "name": "parse",
+    "kind": "function",
+    "sigs": [
+     "(text)"
+    ],
+    "doc": "milliseconds from ISO-8601: `\"2026-11-28\"`, `\"2026-11-28 14:30:00\"`, `\"2026-11-28T14:30:00.250+07:00\"` (no offset = UTC); `ValueError` if invalid"
+   }
+  ],
+  "encoding": [
+   {
+    "name": "base64_encode",
+    "kind": "function",
+    "sigs": [
+     "(s)"
+    ],
+    "doc": "Base64-encodes a string."
+   },
+   {
+    "name": "base64_decode",
+    "kind": "function",
+    "sigs": [
+     "(s)"
+    ],
+    "doc": "Decodes Base64 text."
+   },
+   {
+    "name": "url_encode",
+    "kind": "function",
+    "sigs": [
+     "(s)"
+    ],
+    "doc": "Percent-encodes text for URLs."
+   },
+   {
+    "name": "url_decode",
+    "kind": "function",
+    "sigs": [
+     "(s)"
+    ],
+    "doc": "Decodes URL-encoded text (`+` becomes a space)."
+   },
+   {
+    "name": "hex_encode",
+    "kind": "function",
+    "sigs": [
+     "(s)"
+    ],
+    "doc": "Hex form of the string's bytes."
+   }
+  ],
+  "crypto": [
+   {
+    "name": "sha256",
+    "kind": "function",
+    "sigs": [
+     "(text)"
+    ],
+    "doc": "hex digest"
+   },
+   {
+    "name": "hmac_sha256",
+    "kind": "function",
+    "sigs": [
+     "(key, message)"
+    ],
+    "doc": "hex HMAC (for signing tokens/cookies)"
+   },
+   {
+    "name": "token",
+    "kind": "function",
+    "sigs": [
+     "(bytes = 32)"
+    ],
+    "doc": "random hex string (session IDs, CSRF tokens, API keys)"
+   },
+   {
+    "name": "uuid",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "random UUID v4"
+   },
+   {
+    "name": "equal",
+    "kind": "function",
+    "sigs": [
+     "(a, b)"
+    ],
+    "doc": "constant-time string comparison (use it for secrets)"
+   },
+   {
+    "name": "hash_password",
+    "kind": "function",
+    "sigs": [
+     "(password, iterations = 600000)"
+    ],
+    "doc": "PBKDF2-HMAC-SHA256 with a random salt, returns `\"pbkdf2_sha256$iterations$salt$hash\"`"
+   },
+   {
+    "name": "verify_password",
+    "kind": "function",
+    "sigs": [
+     "(password, stored)"
+    ],
+    "doc": "`true` if the password matches the stored hash"
+   }
+  ],
+  "html": [
+   {
+    "name": "escape",
+    "kind": "function",
+    "sigs": [
+     "(text)"
+    ],
+    "doc": "escapes `& < > \" '`"
+   },
+   {
+    "name": "raw",
+    "kind": "function",
+    "sigs": [
+     "(text)"
+    ],
+    "doc": "marks text as trusted HTML so `html\"...\"` templates do not escape it"
+   }
+  ],
+  "http": [
+   {
+    "name": "json",
+    "kind": "function",
+    "sigs": [
+     "(data, status = 200, headers?)"
+    ],
+    "doc": "JSON response"
+   },
+   {
+    "name": "html",
+    "kind": "function",
+    "sigs": [
+     "(body, status = 200, headers?)"
+    ],
+    "doc": "HTML response"
+   },
+   {
+    "name": "text",
+    "kind": "function",
+    "sigs": [
+     "(body, status = 200, headers?)"
+    ],
+    "doc": "plain-text response"
+   },
+   {
+    "name": "redirect",
+    "kind": "function",
+    "sigs": [
+     "(url, status = 302)"
+    ],
+    "doc": "redirect"
+   },
+   {
+    "name": "response",
+    "kind": "function",
+    "sigs": [
+     "(body, status = 200, headers?)"
+    ],
+    "doc": "custom response"
+   },
+   {
+    "name": "cookie",
+    "kind": "function",
+    "sigs": [
+     "(name, value, options?)"
+    ],
+    "doc": "`Set-Cookie` value; options `path`, `max_age`, `http_only` (default `true`), `secure`, `same_site` (default `\"Lax\"`)"
+   },
+   {
+    "name": "get",
+    "kind": "function",
+    "sigs": [
+     "(url, options?)"
+    ],
+    "doc": "`GET` request"
+   },
+   {
+    "name": "post",
+    "kind": "function",
+    "sigs": [
+     "(url, options?)"
+    ],
+    "doc": "other methods"
+   },
+   {
+    "name": "put",
+    "kind": "function",
+    "sigs": [
+     "(url, options?)"
+    ],
+    "doc": "other methods"
+   },
+   {
+    "name": "patch",
+    "kind": "function",
+    "sigs": [
+     "(url, options?)"
+    ],
+    "doc": "other methods"
+   },
+   {
+    "name": "delete",
+    "kind": "function",
+    "sigs": [
+     "(url, options?)"
+    ],
+    "doc": "other methods"
+   },
+   {
+    "name": "fetch",
+    "kind": "function",
+    "sigs": [
+     "(method, url, options?)"
+    ],
+    "doc": "any method"
+   }
+  ],
+  "db": [
+   {
+    "name": "open",
+    "kind": "function",
+    "sigs": [
+     "(url)"
+    ],
+    "doc": "a connection: `sqlite:app.db`, `sqlite::memory:`, `postgres://...`, `mysql://...`"
+   },
+   {
+    "name": "drivers",
+    "kind": "constant",
+    "sigs": [],
+    "doc": "drivers compiled into this Korr"
+   }
+  ],
+  "log": [
+   {
+    "name": "debug",
+    "kind": "function",
+    "sigs": [
+     "(msg, fields?)"
+    ],
+    "doc": "write a line if the level is enabled"
+   },
+   {
+    "name": "info",
+    "kind": "function",
+    "sigs": [
+     "(msg, fields?)"
+    ],
+    "doc": "write a line if the level is enabled"
+   },
+   {
+    "name": "warn",
+    "kind": "function",
+    "sigs": [
+     "(msg, fields?)"
+    ],
+    "doc": "write a line if the level is enabled"
+   },
+   {
+    "name": "error",
+    "kind": "function",
+    "sigs": [
+     "(msg, fields?)"
+    ],
+    "doc": "write a line if the level is enabled"
+   },
+   {
+    "name": "level",
+    "kind": "function",
+    "sigs": [
+     "(name?)"
+    ],
+    "doc": "get or set the minimum level: `debug`, `info` (default), `warn`, `error`, `off`"
+   },
+   {
+    "name": "format",
+    "kind": "function",
+    "sigs": [
+     "(\"text\" | \"json\")"
+    ],
+    "doc": "output format"
+   },
+   {
+    "name": "output",
+    "kind": "function",
+    "sigs": [
+     "(target)"
+    ],
+    "doc": "`\"stderr\"`, `\"stdout\"` or a file path (appended, folders created)"
+   }
+  ],
+  "re": [
+   {
+    "name": "test",
+    "kind": "function",
+    "sigs": [
+     "(pattern, text)"
+    ],
+    "doc": "`bool`"
+   },
+   {
+    "name": "find",
+    "kind": "function",
+    "sigs": [
+     "(pattern, text)"
+    ],
+    "doc": "first match text or `null`"
+   },
+   {
+    "name": "find_all",
+    "kind": "function",
+    "sigs": [
+     "(pattern, text)"
+    ],
+    "doc": "array of match texts"
+   },
+   {
+    "name": "match",
+    "kind": "function",
+    "sigs": [
+     "(pattern, text)"
+    ],
+    "doc": "`{ text, start, end, groups, named }` or `null`"
+   },
+   {
+    "name": "match_all",
+    "kind": "function",
+    "sigs": [
+     "(pattern, text)"
+    ],
+    "doc": "array of matches"
+   },
+   {
+    "name": "replace",
+    "kind": "function",
+    "sigs": [
+     "(pattern, text, replacement)"
+    ],
+    "doc": "replacement is a string (`$1`, `${name}`) or `fn(match) => str`"
+   },
+   {
+    "name": "split",
+    "kind": "function",
+    "sigs": [
+     "(pattern, text)"
+    ],
+    "doc": "array of parts"
+   },
+   {
+    "name": "escape",
+    "kind": "function",
+    "sigs": [
+     "(text)"
+    ],
+    "doc": "pattern that matches `text` literally"
+   }
+  ],
+  "path": [
+   {
+    "name": "join",
+    "kind": "function",
+    "sigs": [
+     "(...parts)"
+    ],
+    "doc": "`path.join(\"a\", \"b/../c\", \"d.txt\")` → `\"a/c/d.txt\"`"
+   },
+   {
+    "name": "normalize",
+    "kind": "function",
+    "sigs": [
+     "(p)"
+    ],
+    "doc": "removes `.` and `..`"
+   },
+   {
+    "name": "abs",
+    "kind": "function",
+    "sigs": [
+     "(p)"
+    ],
+    "doc": "absolute, normalised path"
+   },
+   {
+    "name": "is_abs",
+    "kind": "function",
+    "sigs": [
+     "(p)"
+    ],
+    "doc": "`bool`"
+   },
+   {
+    "name": "basename",
+    "kind": "function",
+    "sigs": [
+     "(p)"
+    ],
+    "doc": "`\"file.txt\"` / `\"a/b\"`"
+   },
+   {
+    "name": "dirname",
+    "kind": "function",
+    "sigs": [
+     "(p)"
+    ],
+    "doc": "`\"file.txt\"` / `\"a/b\"`"
+   },
+   {
+    "name": "ext",
+    "kind": "function",
+    "sigs": [
+     "(p)"
+    ],
+    "doc": "`\".txt\"` / `\"file\"`"
+   },
+   {
+    "name": "stem",
+    "kind": "function",
+    "sigs": [
+     "(p)"
+    ],
+    "doc": "`\".txt\"` / `\"file\"`"
+   },
+   {
+    "name": "sep",
+    "kind": "constant",
+    "sigs": [],
+    "doc": "`\"/\"` (or `\"\\\\\"` on Windows)"
+   }
+  ],
+  "csv": [
+   {
+    "name": "parse",
+    "kind": "function",
+    "sigs": [
+     "(text, options?)"
+    ],
+    "doc": "array of arrays; with `{ header: true }` an array of maps. Handles quoted fields, `\"\"` escapes and newlines inside quotes."
+   },
+   {
+    "name": "encode",
+    "kind": "function",
+    "sigs": [
+     "(rows, options?)"
+    ],
+    "doc": "text from arrays or maps (maps write a header row)"
+   }
+  ]
+ },
+ "types": {
+  "str": [
+   {
+    "name": "len",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "number of characters"
+   },
+   {
+    "name": "upper",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "case changes"
+   },
+   {
+    "name": "lower",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "case changes"
+   },
+   {
+    "name": "capitalize",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "case changes"
+   },
+   {
+    "name": "trim",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "remove whitespace"
+   },
+   {
+    "name": "trim_start",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "remove whitespace"
+   },
+   {
+    "name": "trim_end",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "remove whitespace"
+   },
+   {
+    "name": "split",
+    "kind": "function",
+    "sigs": [
+     "(sep?, limit?)"
+    ],
+    "doc": "array of parts; no `sep` splits on whitespace; `\"\"` splits into characters"
+   },
+   {
+    "name": "lines",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "array of lines"
+   },
+   {
+    "name": "chars",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "array of characters"
+   },
+   {
+    "name": "contains",
+    "kind": "function",
+    "sigs": [
+     "(sub)"
+    ],
+    "doc": "bool"
+   },
+   {
+    "name": "starts_with",
+    "kind": "function",
+    "sigs": [
+     "(p)"
+    ],
+    "doc": "bool"
+   },
+   {
+    "name": "ends_with",
+    "kind": "function",
+    "sigs": [
+     "(p)"
+    ],
+    "doc": "bool"
+   },
+   {
+    "name": "index_of",
+    "kind": "function",
+    "sigs": [
+     "(sub)"
+    ],
+    "doc": "character index or `-1`"
+   },
+   {
+    "name": "count",
+    "kind": "function",
+    "sigs": [
+     "(sub)"
+    ],
+    "doc": "non-overlapping occurrences"
+   },
+   {
+    "name": "replace",
+    "kind": "function",
+    "sigs": [
+     "(from, to)"
+    ],
+    "doc": "replaces every occurrence"
+   },
+   {
+    "name": "repeat",
+    "kind": "function",
+    "sigs": [
+     "(n)"
+    ],
+    "doc": "new string"
+   },
+   {
+    "name": "reverse",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "new string"
+   },
+   {
+    "name": "pad_start",
+    "kind": "function",
+    "sigs": [
+     "(width, fill?)"
+    ],
+    "doc": "padded string"
+   },
+   {
+    "name": "pad_end",
+    "kind": "function",
+    "sigs": [
+     "(width, fill?)"
+    ],
+    "doc": "padded string"
+   },
+   {
+    "name": "slice",
+    "kind": "function",
+    "sigs": [
+     "(start, end?)"
+    ],
+    "doc": "substring by character index (same as `s[start..end]`)"
+   },
+   {
+    "name": "is_empty",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "bool"
+   }
+  ],
+  "array": [
+   {
+    "name": "len",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "size checks"
+   },
+   {
+    "name": "is_empty",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "size checks"
+   },
+   {
+    "name": "get",
+    "kind": "function",
+    "sigs": [
+     "(i, default?)"
+    ],
+    "doc": "item at `i` or `default`/`null` (no error)"
+   },
+   {
+    "name": "first",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "first / last item or `null`"
+   },
+   {
+    "name": "last",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "first / last item or `null`"
+   },
+   {
+    "name": "contains",
+    "kind": "function",
+    "sigs": [
+     "(v)"
+    ],
+    "doc": "membership / index or `-1`"
+   },
+   {
+    "name": "index_of",
+    "kind": "function",
+    "sigs": [
+     "(v)"
+    ],
+    "doc": "membership / index or `-1`"
+   },
+   {
+    "name": "map",
+    "kind": "function",
+    "sigs": [
+     "(fn)"
+    ],
+    "doc": "callbacks receive `(item)` or `(item, index)`"
+   },
+   {
+    "name": "filter",
+    "kind": "function",
+    "sigs": [
+     "(fn)"
+    ],
+    "doc": "callbacks receive `(item)` or `(item, index)`"
+   },
+   {
+    "name": "each",
+    "kind": "function",
+    "sigs": [
+     "(fn)"
+    ],
+    "doc": "callbacks receive `(item)` or `(item, index)`"
+   },
+   {
+    "name": "reduce",
+    "kind": "function",
+    "sigs": [
+     "(fn(acc, item), initial?)"
+    ],
+    "doc": "folded value"
+   },
+   {
+    "name": "find",
+    "kind": "function",
+    "sigs": [
+     "(fn)"
+    ],
+    "doc": "first match / its index (`null` / `-1`)"
+   },
+   {
+    "name": "find_index",
+    "kind": "function",
+    "sigs": [
+     "(fn)"
+    ],
+    "doc": "first match / its index (`null` / `-1`)"
+   },
+   {
+    "name": "any",
+    "kind": "function",
+    "sigs": [
+     "(fn)"
+    ],
+    "doc": "bool / bool / int"
+   },
+   {
+    "name": "all",
+    "kind": "function",
+    "sigs": [
+     "(fn)"
+    ],
+    "doc": "bool / bool / int"
+   },
+   {
+    "name": "count",
+    "kind": "function",
+    "sigs": [
+     "(fn?)"
+    ],
+    "doc": "bool / bool / int"
+   },
+   {
+    "name": "sum",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "numbers (min/max also compare strings)"
+   },
+   {
+    "name": "min",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "numbers (min/max also compare strings)"
+   },
+   {
+    "name": "max",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "numbers (min/max also compare strings)"
+   },
+   {
+    "name": "sort",
+    "kind": "function",
+    "sigs": [
+     "(key_fn?)"
+    ],
+    "doc": "sorted copy; `key_fn` picks the sort key: `users.sort(fn(u) => u.age)`"
+   },
+   {
+    "name": "reverse",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "new arrays"
+   },
+   {
+    "name": "unique",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "new arrays"
+   },
+   {
+    "name": "flatten",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "new arrays"
+   },
+   {
+    "name": "slice",
+    "kind": "function",
+    "sigs": [
+     "(start, end?)"
+    ],
+    "doc": "sub-arrays"
+   },
+   {
+    "name": "take",
+    "kind": "function",
+    "sigs": [
+     "(n)"
+    ],
+    "doc": "sub-arrays"
+   },
+   {
+    "name": "skip",
+    "kind": "function",
+    "sigs": [
+     "(n)"
+    ],
+    "doc": "sub-arrays"
+   },
+   {
+    "name": "chunk",
+    "kind": "function",
+    "sigs": [
+     "(n)"
+    ],
+    "doc": "`[[...], ...]`"
+   },
+   {
+    "name": "zip",
+    "kind": "function",
+    "sigs": [
+     "(other)"
+    ],
+    "doc": "`[[...], ...]`"
+   },
+   {
+    "name": "group_by",
+    "kind": "function",
+    "sigs": [
+     "(fn)"
+    ],
+    "doc": "map from key to array of items"
+   },
+   {
+    "name": "concat",
+    "kind": "function",
+    "sigs": [
+     "(other, ...)"
+    ],
+    "doc": "combined array / string / shallow copy"
+   },
+   {
+    "name": "join",
+    "kind": "function",
+    "sigs": [
+     "(sep?)"
+    ],
+    "doc": "combined array / string / shallow copy"
+   },
+   {
+    "name": "copy",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "combined array / string / shallow copy"
+   },
+   {
+    "name": "push",
+    "kind": "function",
+    "sigs": [
+     "(...items)"
+    ],
+    "doc": "append"
+   },
+   {
+    "name": "pop",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "remove and return the last / first item (`null` if empty)"
+   },
+   {
+    "name": "shift",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "remove and return the last / first item (`null` if empty)"
+   },
+   {
+    "name": "unshift",
+    "kind": "function",
+    "sigs": [
+     "(...items)"
+    ],
+    "doc": "insert at the front"
+   },
+   {
+    "name": "insert",
+    "kind": "function",
+    "sigs": [
+     "(index, item)"
+    ],
+    "doc": "insert at a position"
+   },
+   {
+    "name": "remove_at",
+    "kind": "function",
+    "sigs": [
+     "(index)"
+    ],
+    "doc": "remove and return the item at `index`"
+   },
+   {
+    "name": "remove",
+    "kind": "function",
+    "sigs": [
+     "(value)"
+    ],
+    "doc": "remove the first equal item; returns `true` if found"
+   },
+   {
+    "name": "clear",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "remove everything"
+   }
+  ],
+  "map": [
+   {
+    "name": "len",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "size checks"
+   },
+   {
+    "name": "is_empty",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "size checks"
+   },
+   {
+    "name": "keys",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "arrays (insertion order); entries are `[key, value]`"
+   },
+   {
+    "name": "values",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "arrays (insertion order); entries are `[key, value]`"
+   },
+   {
+    "name": "entries",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "arrays (insertion order); entries are `[key, value]`"
+   },
+   {
+    "name": "has",
+    "kind": "function",
+    "sigs": [
+     "(key)"
+    ],
+    "doc": "bool (same as `key in m`)"
+   },
+   {
+    "name": "get",
+    "kind": "function",
+    "sigs": [
+     "(key, default?)"
+    ],
+    "doc": "value or default/`null`"
+   },
+   {
+    "name": "set",
+    "kind": "function",
+    "sigs": [
+     "(key, value)"
+    ],
+    "doc": "same as `m[key] = value`"
+   },
+   {
+    "name": "remove",
+    "kind": "function",
+    "sigs": [
+     "(key)"
+    ],
+    "doc": "removes and returns the value (or `null`)"
+   },
+   {
+    "name": "merge",
+    "kind": "function",
+    "sigs": [
+     "(other, ...)"
+    ],
+    "doc": "new map with later maps winning"
+   },
+   {
+    "name": "filter",
+    "kind": "function",
+    "sigs": [
+     "(fn(key, value))"
+    ],
+    "doc": "new map / iteration"
+   },
+   {
+    "name": "each",
+    "kind": "function",
+    "sigs": [
+     "(fn(key, value))"
+    ],
+    "doc": "new map / iteration"
+   },
+   {
+    "name": "copy",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "shallow copy"
+   }
+  ],
+  "number": [
+   {
+    "name": "abs",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "`(-3).abs() == 3`"
+   },
+   {
+    "name": "round",
+    "kind": "function",
+    "sigs": [
+     "(digits?)"
+    ],
+    "doc": "`3.14159.round(2) == 3.14`; without digits returns an int"
+   },
+   {
+    "name": "floor",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "ints"
+   },
+   {
+    "name": "ceil",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "ints"
+   },
+   {
+    "name": "fixed",
+    "kind": "function",
+    "sigs": [
+     "(digits = 2)"
+    ],
+    "doc": "string with exactly `digits` decimals: `2.5.fixed(2) == \"2.50\"`"
+   },
+   {
+    "name": "clamp",
+    "kind": "function",
+    "sigs": [
+     "(lo, hi)"
+    ],
+    "doc": "value limited to the range"
+   }
+  ],
+  "app": [
+   {
+    "name": "get",
+    "kind": "function",
+    "sigs": [
+     "(path, handler)"
+    ],
+    "doc": "add a route; `:name` captures a segment, `*` captures the rest"
+   },
+   {
+    "name": "post",
+    "kind": "function",
+    "sigs": [
+     "(path, handler)"
+    ],
+    "doc": "add a route; `:name` captures a segment, `*` captures the rest"
+   },
+   {
+    "name": "put",
+    "kind": "function",
+    "sigs": [
+     "(path, handler)"
+    ],
+    "doc": "add a route; `:name` captures a segment, `*` captures the rest"
+   },
+   {
+    "name": "patch",
+    "kind": "function",
+    "sigs": [
+     "(path, handler)"
+    ],
+    "doc": "add a route; `:name` captures a segment, `*` captures the rest"
+   },
+   {
+    "name": "delete",
+    "kind": "function",
+    "sigs": [
+     "(path, handler)"
+    ],
+    "doc": "add a route; `:name` captures a segment, `*` captures the rest"
+   },
+   {
+    "name": "any",
+    "kind": "function",
+    "sigs": [
+     "(path, handler)"
+    ],
+    "doc": "add a route; `:name` captures a segment, `*` captures the rest"
+   },
+   {
+    "name": "static",
+    "kind": "function",
+    "sigs": [
+     "(prefix, dir)"
+    ],
+    "doc": "serve files from `dir` under `prefix`"
+   },
+   {
+    "name": "before",
+    "kind": "function",
+    "sigs": [
+     "(fn(req))"
+    ],
+    "doc": "runs before routing; return a response to stop, or `null` to continue"
+   },
+   {
+    "name": "not_found",
+    "kind": "function",
+    "sigs": [
+     "(fn(req))"
+    ],
+    "doc": "custom 404"
+   },
+   {
+    "name": "limit",
+    "kind": "function",
+    "sigs": [
+     "(bytes)"
+    ],
+    "doc": "maximum request body (default 10 MB)"
+   },
+   {
+    "name": "logging",
+    "kind": "function",
+    "sigs": [
+     "(bool)"
+    ],
+    "doc": "access log on/off (errors are always logged)"
+   },
+   {
+    "name": "request",
+    "kind": "function",
+    "sigs": [
+     "(method, path, options?)"
+    ],
+    "doc": "simulate a request (for tests); options: `headers`, `json`, `form`, `body`"
+   },
+   {
+    "name": "listen",
+    "kind": "function",
+    "sigs": [
+     "(port, host = \"127.0.0.1\")"
+    ],
+    "doc": "start serving (blocks)"
+   }
+  ],
+  "connection": [
+   {
+    "name": "exec",
+    "kind": "function",
+    "sigs": [
+     "(sql, params?)"
+    ],
+    "doc": "`{ affected, last_id }`"
+   },
+   {
+    "name": "query",
+    "kind": "function",
+    "sigs": [
+     "(sql, params?)"
+    ],
+    "doc": "rows / first row / first value"
+   },
+   {
+    "name": "one",
+    "kind": "function",
+    "sigs": [
+     "(sql, params?)"
+    ],
+    "doc": "rows / first row / first value"
+   },
+   {
+    "name": "value",
+    "kind": "function",
+    "sigs": [
+     "(sql, params?)"
+    ],
+    "doc": "rows / first row / first value"
+   },
+   {
+    "name": "transaction",
+    "kind": "function",
+    "sigs": [
+     "(fn(tx))"
+    ],
+    "doc": "commit on success, rollback on error"
+   },
+   {
+    "name": "close",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "close"
+   }
+  ],
+  "range": [
+   {
+    "name": "len",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "Number of integers in the range."
+   },
+   {
+    "name": "contains",
+    "kind": "function",
+    "sigs": [
+     "(n)"
+    ],
+    "doc": "`true` if `n` is in the range."
+   },
+   {
+    "name": "to_array",
+    "kind": "function",
+    "sigs": [
+     "()"
+    ],
+    "doc": "The range as an array of ints."
+   }
+  ]
+ }
+}

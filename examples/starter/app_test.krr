@@ -1,0 +1,28 @@
+// Run with: korr test
+import "./main.krr" as main
+
+fn test_home_page_lists_todos()
+    let res = main.create_app().request("GET", "/")
+    assert_eq(res.status, 200)
+    assert("Learn Korr" in res.body)
+
+fn test_create_todo_with_json()
+    let res = main.create_app().request("POST", "/api/todos", { json: { title: "Write tests" } })
+    assert_eq(res.status, 201)
+    assert_eq(json.decode(res.body).title, "Write tests")
+
+fn test_title_is_required()
+    let res = main.create_app().request("POST", "/api/todos", { json: { title: "   " } })
+    assert_eq(res.status, 422)
+
+fn test_user_input_is_escaped()
+    let app = main.create_app()
+    app.request("POST", "/api/todos", { json: { title: "<script>alert(1)</script>" } })
+    let page = app.request("GET", "/").body
+    assert("<script>alert(1)</script>" not in page)
+    assert("&lt;script&gt;" in page)
+
+fn test_unknown_todo_is_404()
+    let app = main.create_app()
+    assert_eq(app.request("GET", "/api/todos/999").status, 404)
+    assert_eq(app.request("GET", "/api/todos/abc").status, 404)

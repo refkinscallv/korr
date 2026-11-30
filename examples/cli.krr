@@ -1,0 +1,14 @@
+// A small CLI tool: korr cli.krr greet Ana --shout
+import "./lib/text.krr" as text
+
+let args = os.args()
+match args.get(0)
+    "greet" =>
+        let name = args.get(1, "world")
+        let msg = text.greeting(name)
+        print("--shout" in args ? msg.upper() : msg)
+    "sum" =>
+        print(args[1..].map(fn(a) => int(a)).sum())
+    _ =>
+        print("usage: cli <greet NAME [--shout] | sum N...>")
+        os.exit(1)

@@ -1,0 +1,32 @@
+{
+  "Function": { "prefix": "fn", "body": ["fn ${1:name}(${2})", "\t${0:return null}"], "description": "Function" },
+  "Arrow function": { "prefix": "fna", "body": ["fn ${1:name}(${2:x}) => ${0:x}"], "description": "One-expression function" },
+  "Lambda": { "prefix": "lam", "body": ["fn(${1:x}) => ${0:x}"], "description": "Lambda" },
+  "If": { "prefix": "if", "body": ["if ${1:condition}", "\t${0}"] },
+  "If else": { "prefix": "ife", "body": ["if ${1:condition}", "\t${2}", "else", "\t${0}"] },
+  "For": { "prefix": "for", "body": ["for ${1:item} in ${2:items}", "\t${0}"] },
+  "For range": { "prefix": "forr", "body": ["for ${1:i} in ${2:0}..${3:10}", "\t${0}"] },
+  "While": { "prefix": "while", "body": ["while ${1:condition}", "\t${0}"] },
+  "Match": { "prefix": "match", "body": ["match ${1:value}", "\t${2:pattern} => ${3:result}", "\t_ => ${0:null}"] },
+  "Struct": { "prefix": "struct", "body": ["struct ${1:Name}", "\t${2:field}: ${3:str}", "", "impl ${1:Name}", "\tfn ${4:method}(self)", "\t\t${0:return null}"] },
+  "Try catch": { "prefix": "try", "body": ["try", "\t${1}", "catch err", "\t${0:print(err.message)}"] },
+  "Import": { "prefix": "import", "body": ["import \"./${1:module}.krr\" as ${2:module}"] },
+  "Web app": {
+    "prefix": "app",
+    "body": [
+      "let app = http.app()",
+      "app.get(\"/\", fn(req) => html\"<h1>${1:Hello Korr}</h1>\")",
+      "app.get(\"/api/${2:items}\", fn(req) => { ok: true })",
+      "",
+      "if os.is_main()",
+      "\tapp.listen(${3:8080})"
+    ],
+    "description": "Web application skeleton"
+  },
+  "Route": { "prefix": "route", "body": ["app.${1|get,post,put,patch,delete|}(\"/${2:path}\", fn(req)", "\t${0:return { ok: true \\}}", ")"] },
+  "Database": {
+    "prefix": "dbopen",
+    "body": ["let conn = db.open(\"${1:sqlite:app.db}\")", "let rows = conn.query(\"SELECT * FROM ${2:users} WHERE id = ?\", [${3:id}])"]
+  },
+  "Test": { "prefix": "test", "body": ["fn test_${1:name}()", "\tassert_eq(${2:actual}, ${0:expected})"] }
+}

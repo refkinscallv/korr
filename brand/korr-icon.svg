@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="Korr">
+  <title>Korr</title>
+  <rect width="100" height="100" rx="24" fill="#5B3DF5"/>
+  <path d="M33 26V74" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M69 26L47 50L69 74" stroke="#2EE8B0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

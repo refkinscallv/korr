@@ -1,0 +1,10 @@
+// Module used by language_test.krr
+const PI2 = 6.28
+
+fn square(x) => x * x
+
+fn _private_helper() => "hidden"
+
+struct Vec2
+    x: num
+    y: num

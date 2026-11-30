@@ -1,0 +1,3 @@
+// The smallest Korr program. Run: korr examples/hello.krr
+let name = input("What's your name? ") ?? "friend"
+print("Hello, {name}! Welcome to Korr.")

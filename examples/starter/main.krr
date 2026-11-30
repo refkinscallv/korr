@@ -1,0 +1,45 @@
+// A small full-stack app: server-rendered HTML pages + a JSON API.
+// Run it:   korr main.krr        then open http://localhost:8080
+// Test it:  korr test
+
+import "./views.krr" as views
+
+struct Todo
+    id: int
+    title: str
+    done: bool = false
+
+let todos = [
+    Todo(1, "Learn Korr"),
+    Todo(2, "Build something great", done: true),
+]
+
+fn find_todo(id: int) -> ?Todo
+    return todos.find(fn(t) => t.id == id)
+
+fn create_todo(req)
+    // Accepts JSON ({"title": "..."}) or a normal HTML form post.
+    let title = str(req.json?.title ?? req.form.title ?? "").trim()
+    if title == ""
+        return http.json({ error: "title is required" }, 422)
+    let todo = Todo(id: len(todos) + 1, title: title)
+    todos.push(todo)
+    if req.json == null
+        return http.redirect("/")
+    return http.json(todo, 201)
+
+fn create_app()
+    let app = http.app()
+    app.static("/public", "{__dir__}/public")
+
+    app.get("/", fn(req) => views.home(todos))
+    app.get("/api/todos", fn(req) => todos)
+    app.get("/api/todos/:id", fn(req) => find_todo(int(req.params.id, -1)) ?? http.json({ error: "not found" }, 404))
+    app.post("/api/todos", create_todo)
+
+    app.not_found(fn(req) => views.layout("Not found", html"<h1>404</h1><p>Nothing at {req.path}</p>"))
+    return app
+
+if os.is_main()
+    let port = int(os.env("PORT", "8080"))
+    create_app().listen(port)

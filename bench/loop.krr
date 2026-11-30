@@ -1,0 +1,17 @@
+// Benchmark: sum 0..n-1. Usage: korr loop.krr <n>
+// Prints "<result> <milliseconds>" (time excludes interpreter start-up).
+fn run(n)
+    let total = 0
+    for i in 0..n
+        total += i
+    return total
+
+let n = int(os.args().get(0, "1000000"))
+// Warm-up (same in every language): keep the CPU busy for 50 ms so it has
+// reached full clock speed before timing starts.
+let warm = clock()
+while clock() - warm < 50
+    run(100000)
+let start = clock()
+let total = run(n)
+print(total, (clock() - start).fixed(2))

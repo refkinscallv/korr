@@ -1,0 +1,128 @@
+// Tests for db, re, path, csv, time, log and dotenv. Run: korr test tests
+// MySQL / PostgreSQL tests run only when these are set, e.g.
+//   KORR_TEST_MYSQL=mysql://root@127.0.0.1/korr_test korr test tests
+//   KORR_TEST_POSTGRES=postgres://postgres@localhost/korr_test korr test tests
+
+fn raises(f, kind)
+    try
+        f()
+    catch e
+        return e.kind == kind
+    return false
+
+fn check_database(url)
+    let conn = db.open(url)
+    let pk = match conn.driver
+        "postgres" => "SERIAL PRIMARY KEY"
+        "mysql" => "INT AUTO_INCREMENT PRIMARY KEY"
+        _ => "INTEGER PRIMARY KEY"
+    conn.exec("DROP TABLE IF EXISTS korr_test_users")
+    conn.exec("CREATE TABLE korr_test_users (id {pk}, email VARCHAR(100) NOT NULL, age INT)")
+    let r = conn.exec("INSERT INTO korr_test_users (email, age) VALUES (?, ?)", ["ana@example.com", 20])
+    assert_eq(r.affected, 1)
+    let evil = "x'); DROP TABLE korr_test_users; --"
+    conn.exec("INSERT INTO korr_test_users (email, age) VALUES (:email, :age)", { email: evil, age: 31 })
+    assert_eq(conn.value("SELECT COUNT(*) FROM korr_test_users"), 2)
+    assert_eq(conn.one("SELECT email FROM korr_test_users WHERE age > ?", [25]).email, evil)
+    assert_eq(conn.query("SELECT age FROM korr_test_users ORDER BY age").map(fn(r) => r.age), [20, 31])
+    assert_eq(conn.one("SELECT * FROM korr_test_users WHERE id = ?", [999]), null)
+    // a failing transaction is rolled back
+    assert(raises(fn() => conn.transaction(fn(tx) => tx.exec("INSERT INTO korr_test_users (email) VALUES (?)", [null])), "DatabaseError"))
+    assert_eq(conn.value("SELECT COUNT(*) FROM korr_test_users"), 2)
+    let updated = conn.transaction(fn(tx) => tx.exec("UPDATE korr_test_users SET age = age + 1").affected)
+    assert_eq(updated, 2)
+    assert(raises(fn() => conn.query("SELECT ?", []), "DatabaseError"))
+    assert(raises(fn() => conn.query("SELEC nonsense"), "DatabaseError"))
+    conn.exec("DROP TABLE korr_test_users")
+    conn.close()
+    assert(raises(fn() => conn.query("SELECT 1"), "DatabaseError"))
+
+fn test_sqlite()
+    check_database("sqlite::memory:")
+    let file = "{__dir__}/fixtures/test.db"
+    let c = db.open("sqlite:{file}")
+    c.exec("CREATE TABLE IF NOT EXISTS t (v TEXT); DELETE FROM t;")
+    c.exec("INSERT INTO t VALUES (?)", [{ nested: [1, 2] }])
+    assert_eq(json.decode(c.value("SELECT v FROM t")), { nested: [1, 2] })
+    c.close()
+    fs.remove(file)
+
+fn test_mysql_when_configured()
+    let url = os.env("KORR_TEST_MYSQL")
+    if url != null
+        check_database(url)
+
+fn test_postgres_when_configured()
+    let url = os.env("KORR_TEST_POSTGRES")
+    if url != null
+        check_database(url)
+
+fn test_bad_database_url()
+    assert(raises(fn() => db.open("oracle://x"), "DatabaseError"))
+
+fn test_regex()
+    assert(re.test('^\d+$', "2026"))
+    assert_eq(re.find('\d+', "abc 42 x 7"), "42")
+    assert_eq(re.find_all('\d+', "1 22 333"), ["1", "22", "333"])
+    let m = re.match('(?<year>\d{4})-(?<month>\d{2})', "date: 2026-11")
+    assert_eq([m.text, m.start, m.end, m.groups, m.named.month], ["2026-11", 6, 13, ["2026", "11"], "11"])
+    assert_eq(len(re.match_all('\w+', "a bb ccc")), 3)
+    assert_eq(re.replace('(\w+)@', "ana@x.com", "<$1>@"), "<ana>@x.com")
+    assert_eq(re.replace('\d+', "a1b22", fn(m) => "[{int(m.text) * 2}]"), "a[2]b[44]")
+    assert_eq(re.split('\s*,\s*', "a , b,c"), ["a", "b", "c"])
+    assert_eq(re.escape("1+1"), '1\+1')
+    assert(raises(fn() => re.test("(", "x"), "ValueError"))
+
+fn test_path()
+    assert_eq(path.join("a", "b/../c", "d.txt"), "a/c/d.txt")
+    assert_eq(path.basename("/x/y/file.tar.gz"), "file.tar.gz")
+    assert_eq(path.ext("archive.tar.gz"), ".gz")
+    assert_eq(path.stem("/x/report.pdf"), "report")
+    assert_eq(path.dirname("a/b/c"), "a/b")
+    assert(path.is_abs(path.abs("x")))
+
+fn test_csv()
+    let text = "name,city\n\"Ana, A.\",Bandung\nBudi,\"Jakarta \"\"Pusat\"\"\"\n"
+    let rows = csv.parse(text, { header: true })
+    assert_eq(rows, [{ name: "Ana, A.", city: "Bandung" }, { name: "Budi", city: 'Jakarta "Pusat"' }])
+    assert_eq(csv.encode(rows), text)
+    assert_eq(csv.parse("a;b\n1;2", { sep: ";" }), [["a", "b"], ["1", "2"]])
+    assert(raises(fn() => csv.parse("\"open"), "ValueError"))
+
+fn test_time_format_and_parse()
+    let t = time.parse("2026-11-28T14:30:05+07:00")
+    assert_eq(time.iso(t), "2026-11-28T07:30:05Z")
+    assert_eq(time.format("%Y-%m-%d %H:%M:%S", t, 420), "2026-11-28 14:30:05")
+    assert_eq(time.format("%a %d %b %Y %I:%M %p %:z", t, 420), "Sat 28 Nov 2026 02:30 PM +07:00")
+    assert_eq(time.parse("2026-01-01"), 1767225600000)
+    assert_eq(time.parse("2026-01-01 00:00:00.500Z"), 1767225600500)
+    assert(raises(fn() => time.parse("2026-02-30"), "ValueError"))
+    assert(raises(fn() => time.parse("yesterday"), "ValueError"))
+
+fn test_dotenv()
+    let file = "{__dir__}/fixtures/test.env"
+    fs.write(file, "export APP_NAME=\"Korr App\"\n# comment\nSECRET=abc123 # inline\nRAW='raw $x'\n")
+    let loaded = os.load_env(file)
+    fs.remove(file)
+    assert_eq(loaded, { APP_NAME: "Korr App", SECRET: "abc123", RAW: "raw $x" })
+    assert_eq(os.env("SECRET"), "abc123")
+    assert(os.env("PATH") != "abc123")
+
+fn test_logging_to_file()
+    let file = "{__dir__}/fixtures/test.log"
+    log.output(file)
+    log.format("json")
+    log.info("hello", { user: 1 })
+    log.debug("not written at info level")
+    log.output("stderr")
+    log.format("text")
+    let line = json.decode(fs.read(file).trim())
+    fs.remove(file)
+    assert_eq([line.level, line.msg, line.user], ["info", "hello", 1])
+    assert_eq(log.level(), "info")
+    assert(raises(fn() => log.level("loud"), "ValueError"))
+
+fn test_raw_strings()
+    assert_eq('C:\Users\korr', "C:\\Users\\korr")
+    assert_eq('{"a": 1}', "{{\"a\": 1}}")
+    assert_eq('it\'s', "it's")

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+	<key>scope</key>
+	<string>source.korr</string>
+	<key>settings</key>
+	<dict>
+		<!-- Indent after block headers: fn, if, else, for, while, match, struct, impl, try, catch, finally -->
+		<key>increaseIndentPattern</key>
+		<string>^\s*(fn|if|else|for|while|match|struct|impl|try|catch|finally)\b(?!.*=&gt;).*$|^.*\bfn\s*\([^)]*\)\s*$</string>
+		<key>decreaseIndentPattern</key>
+		<string>^(?!)</string>
+	</dict>
+</dict>
+</plist>

@@ -1,0 +1,30 @@
+[package]
+name = "korr"
+version = "0.8.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Korr — simple to write, safe to run, ready to ship."
+
+[features]
+# Everything is on by default. Build a minimal, zero-dependency Korr with:
+#   cargo build --release --no-default-features
+default = ["sqlite", "postgres", "mysql", "regex", "http-client"]
+sqlite = ["dep:rusqlite"]
+postgres = ["dep:postgres", "dep:bytes"]
+mysql = ["dep:mysql"]
+regex = ["dep:regex"]
+http-client = ["dep:ureq"]
+
+[dependencies]
+rusqlite = { version = "0.37", default-features = false, features = ["bundled"], optional = true }
+postgres = { version = "0.19", optional = true }
+bytes = { version = "1", optional = true }
+mysql = { version = "28", default-features = false, features = ["minimal-rust"], optional = true }
+regex = { version = "1", optional = true }
+ureq = { version = "3", optional = true }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true

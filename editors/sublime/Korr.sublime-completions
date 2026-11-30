@@ -1,0 +1,1826 @@
+{
+ "scope": "source.korr",
+ "completions": [
+  {
+   "trigger": "print",
+   "annotation": "global",
+   "kind": "function",
+   "details": "Prints values separated by spaces, then a newline.",
+   "contents": "print()$0"
+  },
+  {
+   "trigger": "input",
+   "annotation": "global",
+   "kind": "function",
+   "details": "Reads one line from stdin (without the newline). Returns null at end of input.",
+   "contents": "input()$0"
+  },
+  {
+   "trigger": "len",
+   "annotation": "global",
+   "kind": "function",
+   "details": "Length of a str (characters), array, map, range or struct instance.",
+   "contents": "len(${1:x})$0"
+  },
+  {
+   "trigger": "type",
+   "annotation": "global",
+   "kind": "function",
+   "details": "Type name: \"int\", \"str\", \"User\", ...",
+   "contents": "type(${1:x})$0"
+  },
+  {
+   "trigger": "str",
+   "annotation": "global",
+   "kind": "function",
+   "details": "Text form of any value.",
+   "contents": "str(${1:x})$0"
+  },
+  {
+   "trigger": "int",
+   "annotation": "global",
+   "kind": "function",
+   "details": "Converts str/float/bool to int. Raises ValueError, or returns default if given.",
+   "contents": "int(${1:x})$0"
+  },
+  {
+   "trigger": "float",
+   "annotation": "global",
+   "kind": "function",
+   "details": "Converts to float, same rules as int.",
+   "contents": "float(${1:x})$0"
+  },
+  {
+   "trigger": "bool",
+   "annotation": "global",
+   "kind": "function",
+   "details": "Truthiness of x.",
+   "contents": "bool(${1:x})$0"
+  },
+  {
+   "trigger": "range",
+   "annotation": "global",
+   "kind": "function",
+   "details": "Array of ints (Python-style, step may be negative).",
+   "contents": "range(${1:end})$0"
+  },
+  {
+   "trigger": "error",
+   "annotation": "global",
+   "kind": "function",
+   "details": "Creates an error value to throw.",
+   "contents": "error(${1:message})$0"
+  },
+  {
+   "trigger": "assert",
+   "annotation": "global",
+   "kind": "function",
+   "details": "Raises AssertionError if cond is falsy.",
+   "contents": "assert(${1:cond})$0"
+  },
+  {
+   "trigger": "assert_eq",
+   "annotation": "global",
+   "kind": "function",
+   "details": "Raises AssertionError showing both values if a != b.",
+   "contents": "assert_eq(${1:a}, ${2:b})$0"
+  },
+  {
+   "trigger": "clock",
+   "annotation": "global",
+   "kind": "function",
+   "details": "Milliseconds since the program started (float).",
+   "contents": "clock()$0"
+  },
+  {
+   "trigger": "__dir__",
+   "annotation": "global",
+   "kind": "variable",
+   "details": "Directory of the current source file.",
+   "contents": "__dir__"
+  },
+  {
+   "trigger": "__file__",
+   "annotation": "global",
+   "kind": "variable",
+   "details": "Path of the current source file.",
+   "contents": "__file__"
+  },
+  {
+   "trigger": "math",
+   "annotation": "module",
+   "kind": "namespace",
+   "details": "Built-in math module",
+   "contents": "math"
+  },
+  {
+   "trigger": "pi",
+   "annotation": "math",
+   "kind": "variable",
+   "details": "constants",
+   "contents": "pi"
+  },
+  {
+   "trigger": "e",
+   "annotation": "math",
+   "kind": "variable",
+   "details": "constants",
+   "contents": "e"
+  },
+  {
+   "trigger": "inf",
+   "annotation": "math",
+   "kind": "variable",
+   "details": "constants",
+   "contents": "inf"
+  },
+  {
+   "trigger": "abs",
+   "annotation": "math",
+   "kind": "function",
+   "details": "rounding",
+   "contents": "abs(${1:x})$0"
+  },
+  {
+   "trigger": "floor",
+   "annotation": "math",
+   "kind": "function",
+   "details": "rounding",
+   "contents": "floor(${1:x})$0"
+  },
+  {
+   "trigger": "ceil",
+   "annotation": "math",
+   "kind": "function",
+   "details": "rounding",
+   "contents": "ceil(${1:x})$0"
+  },
+  {
+   "trigger": "round",
+   "annotation": "math",
+   "kind": "function",
+   "details": "rounding",
+   "contents": "round(${1:x})$0"
+  },
+  {
+   "trigger": "div",
+   "annotation": "math",
+   "kind": "function",
+   "details": "floor division of ints (math.div(-7, 2) == -4)",
+   "contents": "div(${1:a}, ${2:b})$0"
+  },
+  {
+   "trigger": "sqrt",
+   "annotation": "math",
+   "kind": "function",
+   "details": "powers and logs",
+   "contents": "sqrt(${1:x})$0"
+  },
+  {
+   "trigger": "pow",
+   "annotation": "math",
+   "kind": "function",
+   "details": "powers and logs",
+   "contents": "pow(${1:x}, ${2:y})$0"
+  },
+  {
+   "trigger": "exp",
+   "annotation": "math",
+   "kind": "function",
+   "details": "powers and logs",
+   "contents": "exp(${1:x})$0"
+  },
+  {
+   "trigger": "log",
+   "annotation": "math",
+   "kind": "function",
+   "details": "powers and logs",
+   "contents": "log(${1:x})$0"
+  },
+  {
+   "trigger": "log10",
+   "annotation": "math",
+   "kind": "function",
+   "details": "powers and logs",
+   "contents": "log10(${1:x})$0"
+  },
+  {
+   "trigger": "log2",
+   "annotation": "math",
+   "kind": "function",
+   "details": "powers and logs",
+   "contents": "log2(${1:x})$0"
+  },
+  {
+   "trigger": "sin",
+   "annotation": "math",
+   "kind": "function",
+   "details": "trigonometry (radians)",
+   "contents": "sin(${1:x})$0"
+  },
+  {
+   "trigger": "cos",
+   "annotation": "math",
+   "kind": "function",
+   "details": "trigonometry (radians)",
+   "contents": "cos(${1:x})$0"
+  },
+  {
+   "trigger": "tan",
+   "annotation": "math",
+   "kind": "function",
+   "details": "trigonometry (radians)",
+   "contents": "tan(${1:x})$0"
+  },
+  {
+   "trigger": "atan2",
+   "annotation": "math",
+   "kind": "function",
+   "details": "trigonometry (radians)",
+   "contents": "atan2(${1:y}, ${2:x})$0"
+  },
+  {
+   "trigger": "min",
+   "annotation": "math",
+   "kind": "function",
+   "details": "of arguments or of one array",
+   "contents": "min()$0"
+  },
+  {
+   "trigger": "max",
+   "annotation": "math",
+   "kind": "function",
+   "details": "of arguments or of one array",
+   "contents": "max()$0"
+  },
+  {
+   "trigger": "random",
+   "annotation": "math",
+   "kind": "function",
+   "details": "float in [0, 1) (not for secrets — use crypto)",
+   "contents": "random()$0"
+  },
+  {
+   "trigger": "random_int",
+   "annotation": "math",
+   "kind": "function",
+   "details": "int in [lo, hi]",
+   "contents": "random_int(${1:lo}, ${2:hi})$0"
+  },
+  {
+   "trigger": "json",
+   "annotation": "module",
+   "kind": "namespace",
+   "details": "Built-in json module",
+   "contents": "json"
+  },
+  {
+   "trigger": "encode",
+   "annotation": "json",
+   "kind": "function",
+   "details": "JSON text. Maps, arrays, struct instances, strings, numbers, bools and null are supported. <, > and & are escaped so the output is safe inside <script>.",
+   "contents": "encode(${1:value})$0"
+  },
+  {
+   "trigger": "decode",
+   "annotation": "json",
+   "kind": "function",
+   "details": "Korr values. Raises JSONError with the position on invalid input. Nesting is limited to 256 levels.",
+   "contents": "decode(${1:text})$0"
+  },
+  {
+   "trigger": "fs",
+   "annotation": "module",
+   "kind": "namespace",
+   "details": "Built-in fs module",
+   "contents": "fs"
+  },
+  {
+   "trigger": "read",
+   "annotation": "fs",
+   "kind": "function",
+   "details": "whole file as a string",
+   "contents": "read(${1:path})$0"
+  },
+  {
+   "trigger": "write",
+   "annotation": "fs",
+   "kind": "function",
+   "details": "write / append (creates the file)",
+   "contents": "write(${1:path}, ${2:text})$0"
+  },
+  {
+   "trigger": "append",
+   "annotation": "fs",
+   "kind": "function",
+   "details": "write / append (creates the file)",
+   "contents": "append(${1:path}, ${2:text})$0"
+  },
+  {
+   "trigger": "exists",
+   "annotation": "fs",
+   "kind": "function",
+   "details": "checks",
+   "contents": "exists(${1:path})$0"
+  },
+  {
+   "trigger": "is_file",
+   "annotation": "fs",
+   "kind": "function",
+   "details": "checks",
+   "contents": "is_file(${1:path})$0"
+  },
+  {
+   "trigger": "is_dir",
+   "annotation": "fs",
+   "kind": "function",
+   "details": "checks",
+   "contents": "is_dir(${1:path})$0"
+  },
+  {
+   "trigger": "list",
+   "annotation": "fs",
+   "kind": "function",
+   "details": "sorted array of entry names",
+   "contents": "list(${1:dir})$0"
+  },
+  {
+   "trigger": "mkdir",
+   "annotation": "fs",
+   "kind": "function",
+   "details": "creates the directory and its parents",
+   "contents": "mkdir(${1:path})$0"
+  },
+  {
+   "trigger": "remove",
+   "annotation": "fs",
+   "kind": "function",
+   "details": "removes a file or an empty directory",
+   "contents": "remove(${1:path})$0"
+  },
+  {
+   "trigger": "copy",
+   "annotation": "fs",
+   "kind": "function",
+   "details": "copy / move",
+   "contents": "copy(${1:from}, ${2:to})$0"
+  },
+  {
+   "trigger": "rename",
+   "annotation": "fs",
+   "kind": "function",
+   "details": "copy / move",
+   "contents": "rename(${1:from}, ${2:to})$0"
+  },
+  {
+   "trigger": "size",
+   "annotation": "fs",
+   "kind": "function",
+   "details": "size in bytes",
+   "contents": "size(${1:path})$0"
+  },
+  {
+   "trigger": "os",
+   "annotation": "module",
+   "kind": "namespace",
+   "details": "Built-in os module",
+   "contents": "os"
+  },
+  {
+   "trigger": "args",
+   "annotation": "os",
+   "kind": "function",
+   "details": "command-line arguments after the script name",
+   "contents": "args()$0"
+  },
+  {
+   "trigger": "env",
+   "annotation": "os",
+   "kind": "function",
+   "details": "environment variable or default/null",
+   "contents": "env(${1:name})$0"
+  },
+  {
+   "trigger": "cwd",
+   "annotation": "os",
+   "kind": "function",
+   "details": "current directory",
+   "contents": "cwd()$0"
+  },
+  {
+   "trigger": "platform",
+   "annotation": "os",
+   "kind": "variable",
+   "details": "\"linux\", \"macos\", \"windows\", ...",
+   "contents": "platform"
+  },
+  {
+   "trigger": "is_main",
+   "annotation": "os",
+   "kind": "function",
+   "details": "true when the current file is the program entry point",
+   "contents": "is_main()$0"
+  },
+  {
+   "trigger": "exit",
+   "annotation": "os",
+   "kind": "function",
+   "details": "stop the program with an exit code",
+   "contents": "exit()$0"
+  },
+  {
+   "trigger": "load_env",
+   "annotation": "os",
+   "kind": "function",
+   "details": "reads KEY=VALUE lines (comments, export, \"...\" and '...' quoting) and returns them as a map; os.env() then sees them. Real environment variables always win.",
+   "contents": "load_env()$0"
+  },
+  {
+   "trigger": "exec",
+   "annotation": "os",
+   "kind": "function",
+   "details": "runs a program **without a shell** and returns { code, ok, stdout, stderr }",
+   "contents": "exec(${1:program})$0"
+  },
+  {
+   "trigger": "time",
+   "annotation": "module",
+   "kind": "namespace",
+   "details": "Built-in time module",
+   "contents": "time"
+  },
+  {
+   "trigger": "now",
+   "annotation": "time",
+   "kind": "function",
+   "details": "Unix time in milliseconds (int)",
+   "contents": "now()$0"
+  },
+  {
+   "trigger": "unix",
+   "annotation": "time",
+   "kind": "function",
+   "details": "Unix time in seconds (int)",
+   "contents": "unix()$0"
+  },
+  {
+   "trigger": "sleep",
+   "annotation": "time",
+   "kind": "function",
+   "details": "pause",
+   "contents": "sleep(${1:ms})$0"
+  },
+  {
+   "trigger": "date",
+   "annotation": "time",
+   "kind": "function",
+   "details": "{ year, month, day, hour, minute, second, weekday } in UTC (weekday 0 = Sunday)",
+   "contents": "date()$0"
+  },
+  {
+   "trigger": "iso",
+   "annotation": "time",
+   "kind": "function",
+   "details": "ISO-8601 UTC string, e.g. \"2026-11-28T12:00:00Z\"",
+   "contents": "iso()$0"
+  },
+  {
+   "trigger": "format",
+   "annotation": "time",
+   "kind": "function",
+   "details": "strftime-style text: time.format(\"%d %B %Y %H:%M\", t, 420) → \"28 November 2026 14:30\"",
+   "contents": "format(${1:fmt})$0"
+  },
+  {
+   "trigger": "parse",
+   "annotation": "time",
+   "kind": "function",
+   "details": "milliseconds from ISO-8601: \"2026-11-28\", \"2026-11-28 14:30:00\", \"2026-11-28T14:30:00.250+07:00\" (no offset = UTC); ValueError if invalid",
+   "contents": "parse(${1:text})$0"
+  },
+  {
+   "trigger": "encoding",
+   "annotation": "module",
+   "kind": "namespace",
+   "details": "Built-in encoding module",
+   "contents": "encoding"
+  },
+  {
+   "trigger": "base64_encode",
+   "annotation": "encoding",
+   "kind": "function",
+   "details": "Base64-encodes a string.",
+   "contents": "base64_encode(${1:s})$0"
+  },
+  {
+   "trigger": "base64_decode",
+   "annotation": "encoding",
+   "kind": "function",
+   "details": "Decodes Base64 text.",
+   "contents": "base64_decode(${1:s})$0"
+  },
+  {
+   "trigger": "url_encode",
+   "annotation": "encoding",
+   "kind": "function",
+   "details": "Percent-encodes text for URLs.",
+   "contents": "url_encode(${1:s})$0"
+  },
+  {
+   "trigger": "url_decode",
+   "annotation": "encoding",
+   "kind": "function",
+   "details": "Decodes URL-encoded text (+ becomes a space).",
+   "contents": "url_decode(${1:s})$0"
+  },
+  {
+   "trigger": "hex_encode",
+   "annotation": "encoding",
+   "kind": "function",
+   "details": "Hex form of the string's bytes.",
+   "contents": "hex_encode(${1:s})$0"
+  },
+  {
+   "trigger": "crypto",
+   "annotation": "module",
+   "kind": "namespace",
+   "details": "Built-in crypto module",
+   "contents": "crypto"
+  },
+  {
+   "trigger": "sha256",
+   "annotation": "crypto",
+   "kind": "function",
+   "details": "hex digest",
+   "contents": "sha256(${1:text})$0"
+  },
+  {
+   "trigger": "hmac_sha256",
+   "annotation": "crypto",
+   "kind": "function",
+   "details": "hex HMAC (for signing tokens/cookies)",
+   "contents": "hmac_sha256(${1:key}, ${2:message})$0"
+  },
+  {
+   "trigger": "token",
+   "annotation": "crypto",
+   "kind": "function",
+   "details": "random hex string (session IDs, CSRF tokens, API keys)",
+   "contents": "token()$0"
+  },
+  {
+   "trigger": "uuid",
+   "annotation": "crypto",
+   "kind": "function",
+   "details": "random UUID v4",
+   "contents": "uuid()$0"
+  },
+  {
+   "trigger": "equal",
+   "annotation": "crypto",
+   "kind": "function",
+   "details": "constant-time string comparison (use it for secrets)",
+   "contents": "equal(${1:a}, ${2:b})$0"
+  },
+  {
+   "trigger": "hash_password",
+   "annotation": "crypto",
+   "kind": "function",
+   "details": "PBKDF2-HMAC-SHA256 with a random salt, returns \"pbkdf2_sha256$iterations$salt$hash\"",
+   "contents": "hash_password(${1:password})$0"
+  },
+  {
+   "trigger": "verify_password",
+   "annotation": "crypto",
+   "kind": "function",
+   "details": "true if the password matches the stored hash",
+   "contents": "verify_password(${1:password}, ${2:stored})$0"
+  },
+  {
+   "trigger": "html",
+   "annotation": "module",
+   "kind": "namespace",
+   "details": "Built-in html module",
+   "contents": "html"
+  },
+  {
+   "trigger": "escape",
+   "annotation": "html",
+   "kind": "function",
+   "details": "escapes & < > \" '",
+   "contents": "escape(${1:text})$0"
+  },
+  {
+   "trigger": "raw",
+   "annotation": "html",
+   "kind": "function",
+   "details": "marks text as trusted HTML so html\"...\" templates do not escape it",
+   "contents": "raw(${1:text})$0"
+  },
+  {
+   "trigger": "http",
+   "annotation": "module",
+   "kind": "namespace",
+   "details": "Built-in http module",
+   "contents": "http"
+  },
+  {
+   "trigger": "json",
+   "annotation": "http",
+   "kind": "function",
+   "details": "JSON response",
+   "contents": "json(${1:data})$0"
+  },
+  {
+   "trigger": "html",
+   "annotation": "http",
+   "kind": "function",
+   "details": "HTML response",
+   "contents": "html(${1:body})$0"
+  },
+  {
+   "trigger": "text",
+   "annotation": "http",
+   "kind": "function",
+   "details": "plain-text response",
+   "contents": "text(${1:body})$0"
+  },
+  {
+   "trigger": "redirect",
+   "annotation": "http",
+   "kind": "function",
+   "details": "redirect",
+   "contents": "redirect(${1:url})$0"
+  },
+  {
+   "trigger": "response",
+   "annotation": "http",
+   "kind": "function",
+   "details": "custom response",
+   "contents": "response(${1:body})$0"
+  },
+  {
+   "trigger": "cookie",
+   "annotation": "http",
+   "kind": "function",
+   "details": "Set-Cookie value; options path, max_age, http_only (default true), secure, same_site (default \"Lax\")",
+   "contents": "cookie(${1:name}, ${2:value})$0"
+  },
+  {
+   "trigger": "get",
+   "annotation": "http",
+   "kind": "function",
+   "details": "GET request",
+   "contents": "get(${1:url})$0"
+  },
+  {
+   "trigger": "post",
+   "annotation": "http",
+   "kind": "function",
+   "details": "other methods",
+   "contents": "post(${1:url})$0"
+  },
+  {
+   "trigger": "put",
+   "annotation": "http",
+   "kind": "function",
+   "details": "other methods",
+   "contents": "put(${1:url})$0"
+  },
+  {
+   "trigger": "patch",
+   "annotation": "http",
+   "kind": "function",
+   "details": "other methods",
+   "contents": "patch(${1:url})$0"
+  },
+  {
+   "trigger": "delete",
+   "annotation": "http",
+   "kind": "function",
+   "details": "other methods",
+   "contents": "delete(${1:url})$0"
+  },
+  {
+   "trigger": "fetch",
+   "annotation": "http",
+   "kind": "function",
+   "details": "any method",
+   "contents": "fetch(${1:method}, ${2:url})$0"
+  },
+  {
+   "trigger": "db",
+   "annotation": "module",
+   "kind": "namespace",
+   "details": "Built-in db module",
+   "contents": "db"
+  },
+  {
+   "trigger": "open",
+   "annotation": "db",
+   "kind": "function",
+   "details": "a connection: sqlite:app.db, sqlite::memory:, postgres://..., mysql://...",
+   "contents": "open(${1:url})$0"
+  },
+  {
+   "trigger": "drivers",
+   "annotation": "db",
+   "kind": "variable",
+   "details": "drivers compiled into this Korr",
+   "contents": "drivers"
+  },
+  {
+   "trigger": "log",
+   "annotation": "module",
+   "kind": "namespace",
+   "details": "Built-in log module",
+   "contents": "log"
+  },
+  {
+   "trigger": "debug",
+   "annotation": "log",
+   "kind": "function",
+   "details": "write a line if the level is enabled",
+   "contents": "debug(${1:msg})$0"
+  },
+  {
+   "trigger": "info",
+   "annotation": "log",
+   "kind": "function",
+   "details": "write a line if the level is enabled",
+   "contents": "info(${1:msg})$0"
+  },
+  {
+   "trigger": "warn",
+   "annotation": "log",
+   "kind": "function",
+   "details": "write a line if the level is enabled",
+   "contents": "warn(${1:msg})$0"
+  },
+  {
+   "trigger": "error",
+   "annotation": "log",
+   "kind": "function",
+   "details": "write a line if the level is enabled",
+   "contents": "error(${1:msg})$0"
+  },
+  {
+   "trigger": "level",
+   "annotation": "log",
+   "kind": "function",
+   "details": "get or set the minimum level: debug, info (default), warn, error, off",
+   "contents": "level()$0"
+  },
+  {
+   "trigger": "format",
+   "annotation": "log",
+   "kind": "function",
+   "details": "output format",
+   "contents": "format(${1:\"text\" | \"json\"})$0"
+  },
+  {
+   "trigger": "output",
+   "annotation": "log",
+   "kind": "function",
+   "details": "\"stderr\", \"stdout\" or a file path (appended, folders created)",
+   "contents": "output(${1:target})$0"
+  },
+  {
+   "trigger": "re",
+   "annotation": "module",
+   "kind": "namespace",
+   "details": "Built-in re module",
+   "contents": "re"
+  },
+  {
+   "trigger": "test",
+   "annotation": "re",
+   "kind": "function",
+   "details": "bool",
+   "contents": "test(${1:pattern}, ${2:text})$0"
+  },
+  {
+   "trigger": "find",
+   "annotation": "re",
+   "kind": "function",
+   "details": "first match text or null",
+   "contents": "find(${1:pattern}, ${2:text})$0"
+  },
+  {
+   "trigger": "find_all",
+   "annotation": "re",
+   "kind": "function",
+   "details": "array of match texts",
+   "contents": "find_all(${1:pattern}, ${2:text})$0"
+  },
+  {
+   "trigger": "match",
+   "annotation": "re",
+   "kind": "function",
+   "details": "{ text, start, end, groups, named } or null",
+   "contents": "match(${1:pattern}, ${2:text})$0"
+  },
+  {
+   "trigger": "match_all",
+   "annotation": "re",
+   "kind": "function",
+   "details": "array of matches",
+   "contents": "match_all(${1:pattern}, ${2:text})$0"
+  },
+  {
+   "trigger": "replace",
+   "annotation": "re",
+   "kind": "function",
+   "details": "replacement is a string ($1, ${name}) or fn(match) => str",
+   "contents": "replace(${1:pattern}, ${2:text}, ${3:replacement})$0"
+  },
+  {
+   "trigger": "split",
+   "annotation": "re",
+   "kind": "function",
+   "details": "array of parts",
+   "contents": "split(${1:pattern}, ${2:text})$0"
+  },
+  {
+   "trigger": "escape",
+   "annotation": "re",
+   "kind": "function",
+   "details": "pattern that matches text literally",
+   "contents": "escape(${1:text})$0"
+  },
+  {
+   "trigger": "path",
+   "annotation": "module",
+   "kind": "namespace",
+   "details": "Built-in path module",
+   "contents": "path"
+  },
+  {
+   "trigger": "join",
+   "annotation": "path",
+   "kind": "function",
+   "details": "path.join(\"a\", \"b/../c\", \"d.txt\") → \"a/c/d.txt\"",
+   "contents": "join()$0"
+  },
+  {
+   "trigger": "normalize",
+   "annotation": "path",
+   "kind": "function",
+   "details": "removes . and ..",
+   "contents": "normalize(${1:p})$0"
+  },
+  {
+   "trigger": "abs",
+   "annotation": "path",
+   "kind": "function",
+   "details": "absolute, normalised path",
+   "contents": "abs(${1:p})$0"
+  },
+  {
+   "trigger": "is_abs",
+   "annotation": "path",
+   "kind": "function",
+   "details": "bool",
+   "contents": "is_abs(${1:p})$0"
+  },
+  {
+   "trigger": "basename",
+   "annotation": "path",
+   "kind": "function",
+   "details": "\"file.txt\" / \"a/b\"",
+   "contents": "basename(${1:p})$0"
+  },
+  {
+   "trigger": "dirname",
+   "annotation": "path",
+   "kind": "function",
+   "details": "\"file.txt\" / \"a/b\"",
+   "contents": "dirname(${1:p})$0"
+  },
+  {
+   "trigger": "ext",
+   "annotation": "path",
+   "kind": "function",
+   "details": "\".txt\" / \"file\"",
+   "contents": "ext(${1:p})$0"
+  },
+  {
+   "trigger": "stem",
+   "annotation": "path",
+   "kind": "function",
+   "details": "\".txt\" / \"file\"",
+   "contents": "stem(${1:p})$0"
+  },
+  {
+   "trigger": "sep",
+   "annotation": "path",
+   "kind": "variable",
+   "details": "\"/\" (or \"\\\\\" on Windows)",
+   "contents": "sep"
+  },
+  {
+   "trigger": "csv",
+   "annotation": "module",
+   "kind": "namespace",
+   "details": "Built-in csv module",
+   "contents": "csv"
+  },
+  {
+   "trigger": "parse",
+   "annotation": "csv",
+   "kind": "function",
+   "details": "array of arrays; with { header: true } an array of maps. Handles quoted fields, \"\" escapes and newlines inside quotes.",
+   "contents": "parse(${1:text})$0"
+  },
+  {
+   "trigger": "encode",
+   "annotation": "csv",
+   "kind": "function",
+   "details": "text from arrays or maps (maps write a header row)",
+   "contents": "encode(${1:rows})$0"
+  },
+  {
+   "trigger": "len",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "number of characters",
+   "contents": "len()$0"
+  },
+  {
+   "trigger": "upper",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "case changes",
+   "contents": "upper()$0"
+  },
+  {
+   "trigger": "lower",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "case changes",
+   "contents": "lower()$0"
+  },
+  {
+   "trigger": "capitalize",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "case changes",
+   "contents": "capitalize()$0"
+  },
+  {
+   "trigger": "trim",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "remove whitespace",
+   "contents": "trim()$0"
+  },
+  {
+   "trigger": "trim_start",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "remove whitespace",
+   "contents": "trim_start()$0"
+  },
+  {
+   "trigger": "trim_end",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "remove whitespace",
+   "contents": "trim_end()$0"
+  },
+  {
+   "trigger": "split",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "array of parts; no sep splits on whitespace; \"\" splits into characters",
+   "contents": "split()$0"
+  },
+  {
+   "trigger": "lines",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "array of lines",
+   "contents": "lines()$0"
+  },
+  {
+   "trigger": "chars",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "array of characters",
+   "contents": "chars()$0"
+  },
+  {
+   "trigger": "contains",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "bool",
+   "contents": "contains(${1:sub})$0"
+  },
+  {
+   "trigger": "starts_with",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "bool",
+   "contents": "starts_with(${1:p})$0"
+  },
+  {
+   "trigger": "ends_with",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "bool",
+   "contents": "ends_with(${1:p})$0"
+  },
+  {
+   "trigger": "index_of",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "character index or -1",
+   "contents": "index_of(${1:sub})$0"
+  },
+  {
+   "trigger": "count",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "non-overlapping occurrences",
+   "contents": "count(${1:sub})$0"
+  },
+  {
+   "trigger": "replace",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "replaces every occurrence",
+   "contents": "replace(${1:from}, ${2:to})$0"
+  },
+  {
+   "trigger": "repeat",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "new string",
+   "contents": "repeat(${1:n})$0"
+  },
+  {
+   "trigger": "reverse",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "new string",
+   "contents": "reverse()$0"
+  },
+  {
+   "trigger": "pad_start",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "padded string",
+   "contents": "pad_start(${1:width})$0"
+  },
+  {
+   "trigger": "pad_end",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "padded string",
+   "contents": "pad_end(${1:width})$0"
+  },
+  {
+   "trigger": "slice",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "substring by character index (same as s[start..end])",
+   "contents": "slice(${1:start})$0"
+  },
+  {
+   "trigger": "is_empty",
+   "annotation": "str method",
+   "kind": "function",
+   "details": "bool",
+   "contents": "is_empty()$0"
+  },
+  {
+   "trigger": "len",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "size checks",
+   "contents": "len()$0"
+  },
+  {
+   "trigger": "is_empty",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "size checks",
+   "contents": "is_empty()$0"
+  },
+  {
+   "trigger": "get",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "item at i or default/null (no error)",
+   "contents": "get(${1:i})$0"
+  },
+  {
+   "trigger": "first",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "first / last item or null",
+   "contents": "first()$0"
+  },
+  {
+   "trigger": "last",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "first / last item or null",
+   "contents": "last()$0"
+  },
+  {
+   "trigger": "contains",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "membership / index or -1",
+   "contents": "contains(${1:v})$0"
+  },
+  {
+   "trigger": "index_of",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "membership / index or -1",
+   "contents": "index_of(${1:v})$0"
+  },
+  {
+   "trigger": "map",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "callbacks receive (item) or (item, index)",
+   "contents": "map(${1:fn})$0"
+  },
+  {
+   "trigger": "filter",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "callbacks receive (item) or (item, index)",
+   "contents": "filter(${1:fn})$0"
+  },
+  {
+   "trigger": "each",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "callbacks receive (item) or (item, index)",
+   "contents": "each(${1:fn})$0"
+  },
+  {
+   "trigger": "reduce",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "folded value",
+   "contents": "reduce(${1:fn(acc, item)})$0"
+  },
+  {
+   "trigger": "find",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "first match / its index (null / -1)",
+   "contents": "find(${1:fn})$0"
+  },
+  {
+   "trigger": "find_index",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "first match / its index (null / -1)",
+   "contents": "find_index(${1:fn})$0"
+  },
+  {
+   "trigger": "any",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "bool / bool / int",
+   "contents": "any(${1:fn})$0"
+  },
+  {
+   "trigger": "all",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "bool / bool / int",
+   "contents": "all(${1:fn})$0"
+  },
+  {
+   "trigger": "count",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "bool / bool / int",
+   "contents": "count()$0"
+  },
+  {
+   "trigger": "sum",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "numbers (min/max also compare strings)",
+   "contents": "sum()$0"
+  },
+  {
+   "trigger": "min",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "numbers (min/max also compare strings)",
+   "contents": "min()$0"
+  },
+  {
+   "trigger": "max",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "numbers (min/max also compare strings)",
+   "contents": "max()$0"
+  },
+  {
+   "trigger": "sort",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "sorted copy; key_fn picks the sort key: users.sort(fn(u) => u.age)",
+   "contents": "sort()$0"
+  },
+  {
+   "trigger": "reverse",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "new arrays",
+   "contents": "reverse()$0"
+  },
+  {
+   "trigger": "unique",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "new arrays",
+   "contents": "unique()$0"
+  },
+  {
+   "trigger": "flatten",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "new arrays",
+   "contents": "flatten()$0"
+  },
+  {
+   "trigger": "slice",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "sub-arrays",
+   "contents": "slice(${1:start})$0"
+  },
+  {
+   "trigger": "take",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "sub-arrays",
+   "contents": "take(${1:n})$0"
+  },
+  {
+   "trigger": "skip",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "sub-arrays",
+   "contents": "skip(${1:n})$0"
+  },
+  {
+   "trigger": "chunk",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "[[...], ...]",
+   "contents": "chunk(${1:n})$0"
+  },
+  {
+   "trigger": "zip",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "[[...], ...]",
+   "contents": "zip(${1:other})$0"
+  },
+  {
+   "trigger": "group_by",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "map from key to array of items",
+   "contents": "group_by(${1:fn})$0"
+  },
+  {
+   "trigger": "concat",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "combined array / string / shallow copy",
+   "contents": "concat(${1:other})$0"
+  },
+  {
+   "trigger": "join",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "combined array / string / shallow copy",
+   "contents": "join()$0"
+  },
+  {
+   "trigger": "copy",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "combined array / string / shallow copy",
+   "contents": "copy()$0"
+  },
+  {
+   "trigger": "push",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "append",
+   "contents": "push()$0"
+  },
+  {
+   "trigger": "pop",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "remove and return the last / first item (null if empty)",
+   "contents": "pop()$0"
+  },
+  {
+   "trigger": "shift",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "remove and return the last / first item (null if empty)",
+   "contents": "shift()$0"
+  },
+  {
+   "trigger": "unshift",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "insert at the front",
+   "contents": "unshift()$0"
+  },
+  {
+   "trigger": "insert",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "insert at a position",
+   "contents": "insert(${1:index}, ${2:item})$0"
+  },
+  {
+   "trigger": "remove_at",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "remove and return the item at index",
+   "contents": "remove_at(${1:index})$0"
+  },
+  {
+   "trigger": "remove",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "remove the first equal item; returns true if found",
+   "contents": "remove(${1:value})$0"
+  },
+  {
+   "trigger": "clear",
+   "annotation": "array method",
+   "kind": "function",
+   "details": "remove everything",
+   "contents": "clear()$0"
+  },
+  {
+   "trigger": "len",
+   "annotation": "map method",
+   "kind": "function",
+   "details": "size checks",
+   "contents": "len()$0"
+  },
+  {
+   "trigger": "is_empty",
+   "annotation": "map method",
+   "kind": "function",
+   "details": "size checks",
+   "contents": "is_empty()$0"
+  },
+  {
+   "trigger": "keys",
+   "annotation": "map method",
+   "kind": "function",
+   "details": "arrays (insertion order); entries are [key, value]",
+   "contents": "keys()$0"
+  },
+  {
+   "trigger": "values",
+   "annotation": "map method",
+   "kind": "function",
+   "details": "arrays (insertion order); entries are [key, value]",
+   "contents": "values()$0"
+  },
+  {
+   "trigger": "entries",
+   "annotation": "map method",
+   "kind": "function",
+   "details": "arrays (insertion order); entries are [key, value]",
+   "contents": "entries()$0"
+  },
+  {
+   "trigger": "has",
+   "annotation": "map method",
+   "kind": "function",
+   "details": "bool (same as key in m)",
+   "contents": "has(${1:key})$0"
+  },
+  {
+   "trigger": "get",
+   "annotation": "map method",
+   "kind": "function",
+   "details": "value or default/null",
+   "contents": "get(${1:key})$0"
+  },
+  {
+   "trigger": "set",
+   "annotation": "map method",
+   "kind": "function",
+   "details": "same as m[key] = value",
+   "contents": "set(${1:key}, ${2:value})$0"
+  },
+  {
+   "trigger": "remove",
+   "annotation": "map method",
+   "kind": "function",
+   "details": "removes and returns the value (or null)",
+   "contents": "remove(${1:key})$0"
+  },
+  {
+   "trigger": "merge",
+   "annotation": "map method",
+   "kind": "function",
+   "details": "new map with later maps winning",
+   "contents": "merge(${1:other})$0"
+  },
+  {
+   "trigger": "filter",
+   "annotation": "map method",
+   "kind": "function",
+   "details": "new map / iteration",
+   "contents": "filter(${1:fn(key, value)})$0"
+  },
+  {
+   "trigger": "each",
+   "annotation": "map method",
+   "kind": "function",
+   "details": "new map / iteration",
+   "contents": "each(${1:fn(key, value)})$0"
+  },
+  {
+   "trigger": "copy",
+   "annotation": "map method",
+   "kind": "function",
+   "details": "shallow copy",
+   "contents": "copy()$0"
+  },
+  {
+   "trigger": "abs",
+   "annotation": "number method",
+   "kind": "function",
+   "details": "(-3).abs() == 3",
+   "contents": "abs()$0"
+  },
+  {
+   "trigger": "round",
+   "annotation": "number method",
+   "kind": "function",
+   "details": "3.14159.round(2) == 3.14; without digits returns an int",
+   "contents": "round()$0"
+  },
+  {
+   "trigger": "floor",
+   "annotation": "number method",
+   "kind": "function",
+   "details": "ints",
+   "contents": "floor()$0"
+  },
+  {
+   "trigger": "ceil",
+   "annotation": "number method",
+   "kind": "function",
+   "details": "ints",
+   "contents": "ceil()$0"
+  },
+  {
+   "trigger": "fixed",
+   "annotation": "number method",
+   "kind": "function",
+   "details": "string with exactly digits decimals: 2.5.fixed(2) == \"2.50\"",
+   "contents": "fixed()$0"
+  },
+  {
+   "trigger": "clamp",
+   "annotation": "number method",
+   "kind": "function",
+   "details": "value limited to the range",
+   "contents": "clamp(${1:lo}, ${2:hi})$0"
+  },
+  {
+   "trigger": "get",
+   "annotation": "app method",
+   "kind": "function",
+   "details": "add a route; :name captures a segment, * captures the rest",
+   "contents": "get(${1:path}, ${2:handler})$0"
+  },
+  {
+   "trigger": "post",
+   "annotation": "app method",
+   "kind": "function",
+   "details": "add a route; :name captures a segment, * captures the rest",
+   "contents": "post(${1:path}, ${2:handler})$0"
+  },
+  {
+   "trigger": "put",
+   "annotation": "app method",
+   "kind": "function",
+   "details": "add a route; :name captures a segment, * captures the rest",
+   "contents": "put(${1:path}, ${2:handler})$0"
+  },
+  {
+   "trigger": "patch",
+   "annotation": "app method",
+   "kind": "function",
+   "details": "add a route; :name captures a segment, * captures the rest",
+   "contents": "patch(${1:path}, ${2:handler})$0"
+  },
+  {
+   "trigger": "delete",
+   "annotation": "app method",
+   "kind": "function",
+   "details": "add a route; :name captures a segment, * captures the rest",
+   "contents": "delete(${1:path}, ${2:handler})$0"
+  },
+  {
+   "trigger": "any",
+   "annotation": "app method",
+   "kind": "function",
+   "details": "add a route; :name captures a segment, * captures the rest",
+   "contents": "any(${1:path}, ${2:handler})$0"
+  },
+  {
+   "trigger": "static",
+   "annotation": "app method",
+   "kind": "function",
+   "details": "serve files from dir under prefix",
+   "contents": "static(${1:prefix}, ${2:dir})$0"
+  },
+  {
+   "trigger": "before",
+   "annotation": "app method",
+   "kind": "function",
+   "details": "runs before routing; return a response to stop, or null to continue",
+   "contents": "before(${1:fn(req)})$0"
+  },
+  {
+   "trigger": "not_found",
+   "annotation": "app method",
+   "kind": "function",
+   "details": "custom 404",
+   "contents": "not_found(${1:fn(req)})$0"
+  },
+  {
+   "trigger": "limit",
+   "annotation": "app method",
+   "kind": "function",
+   "details": "maximum request body (default 10 MB)",
+   "contents": "limit(${1:bytes})$0"
+  },
+  {
+   "trigger": "logging",
+   "annotation": "app method",
+   "kind": "function",
+   "details": "access log on/off (errors are always logged)",
+   "contents": "logging(${1:bool})$0"
+  },
+  {
+   "trigger": "request",
+   "annotation": "app method",
+   "kind": "function",
+   "details": "simulate a request (for tests); options: headers, json, form, body",
+   "contents": "request(${1:method}, ${2:path})$0"
+  },
+  {
+   "trigger": "listen",
+   "annotation": "app method",
+   "kind": "function",
+   "details": "start serving (blocks)",
+   "contents": "listen(${1:port})$0"
+  },
+  {
+   "trigger": "exec",
+   "annotation": "connection method",
+   "kind": "function",
+   "details": "{ affected, last_id }",
+   "contents": "exec(${1:sql})$0"
+  },
+  {
+   "trigger": "query",
+   "annotation": "connection method",
+   "kind": "function",
+   "details": "rows / first row / first value",
+   "contents": "query(${1:sql})$0"
+  },
+  {
+   "trigger": "one",
+   "annotation": "connection method",
+   "kind": "function",
+   "details": "rows / first row / first value",
+   "contents": "one(${1:sql})$0"
+  },
+  {
+   "trigger": "value",
+   "annotation": "connection method",
+   "kind": "function",
+   "details": "rows / first row / first value",
+   "contents": "value(${1:sql})$0"
+  },
+  {
+   "trigger": "transaction",
+   "annotation": "connection method",
+   "kind": "function",
+   "details": "commit on success, rollback on error",
+   "contents": "transaction(${1:fn(tx)})$0"
+  },
+  {
+   "trigger": "close",
+   "annotation": "connection method",
+   "kind": "function",
+   "details": "close",
+   "contents": "close()$0"
+  },
+  {
+   "trigger": "len",
+   "annotation": "range method",
+   "kind": "function",
+   "details": "Number of integers in the range.",
+   "contents": "len()$0"
+  },
+  {
+   "trigger": "contains",
+   "annotation": "range method",
+   "kind": "function",
+   "details": "true if n is in the range.",
+   "contents": "contains(${1:n})$0"
+  },
+  {
+   "trigger": "to_array",
+   "annotation": "range method",
+   "kind": "function",
+   "details": "The range as an array of ints.",
+   "contents": "to_array()$0"
+  },
+  {
+   "trigger": "let",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "let"
+  },
+  {
+   "trigger": "const",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "const"
+  },
+  {
+   "trigger": "fn",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "fn"
+  },
+  {
+   "trigger": "return",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "return"
+  },
+  {
+   "trigger": "if",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "if"
+  },
+  {
+   "trigger": "else",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "else"
+  },
+  {
+   "trigger": "while",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "while"
+  },
+  {
+   "trigger": "for",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "for"
+  },
+  {
+   "trigger": "in",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "in"
+  },
+  {
+   "trigger": "break",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "break"
+  },
+  {
+   "trigger": "continue",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "continue"
+  },
+  {
+   "trigger": "match",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "match"
+  },
+  {
+   "trigger": "struct",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "struct"
+  },
+  {
+   "trigger": "impl",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "impl"
+  },
+  {
+   "trigger": "try",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "try"
+  },
+  {
+   "trigger": "catch",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "catch"
+  },
+  {
+   "trigger": "finally",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "finally"
+  },
+  {
+   "trigger": "throw",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "throw"
+  },
+  {
+   "trigger": "import",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "import"
+  },
+  {
+   "trigger": "as",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "as"
+  },
+  {
+   "trigger": "true",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "true"
+  },
+  {
+   "trigger": "false",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "false"
+  },
+  {
+   "trigger": "null",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "null"
+  },
+  {
+   "trigger": "and",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "and"
+  },
+  {
+   "trigger": "or",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "or"
+  },
+  {
+   "trigger": "not",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "not"
+  },
+  {
+   "trigger": "self",
+   "annotation": "keyword",
+   "kind": "keyword",
+   "contents": "self"
+  }
+ ]
+}

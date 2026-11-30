@@ -1,0 +1,73 @@
+// Workload suite: everyday operations, not just a loop.
+// Same programs in suite.php / suite.js / suite.py; run them all with suite.sh.
+// Each case runs once to warm up, then once timed.
+
+struct Point
+    x: int
+    y: int
+
+impl Point
+    fn len2(self) => self.x * self.x + self.y * self.y
+
+fn fib(n)
+    if n < 2
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+fn bench(name, f)
+    f()
+    let t = clock()
+    let r = f()
+    print(name.pad_end(14), (clock() - t).fixed(2).pad_start(9), "ms", r)
+
+// 50 ms of work first so the CPU is at full clock speed (same in every language).
+let warm = clock()
+while clock() - warm < 50
+    fib(20)
+
+bench("fib(27)", fn() => fib(27))
+bench("array index", fn()
+    let a = range(0, 1000000)
+    let s = 0
+    for i in 0..a.len()
+        s += a[i]
+    return s
+)
+bench("for-in array", fn()
+    let s = 0
+    for v in range(0, 1000000)
+        s += v
+    return s
+)
+bench("map str keys", fn()
+    let m = {}
+    for i in 0..200000
+        m["k{i}"] = i
+    let s = 0
+    for i in 0..200000
+        s += m["k{i}"]
+    return s
+)
+bench("string build", fn()
+    let parts = []
+    for i in 0..200000
+        parts.push("item-{i}")
+    return parts.join(",").len()
+)
+bench("struct+method", fn()
+    let s = 0
+    for i in 0..300000
+        let p = Point(x: i, y: i + 1)
+        s += p.len2() % 7
+    return s
+)
+bench("float math", fn()
+    let s = 0.0
+    for i in 0..1000000
+        s += i * 0.5
+    return s
+)
+bench("map/filter", fn()
+    let a = range(0, 300000)
+    return a.map(fn(v) => v * 2).filter(fn(v) => v % 3 == 0).sum()
+)

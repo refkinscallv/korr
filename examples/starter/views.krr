@@ -1,0 +1,32 @@
+// HTML views. html"..." templates escape every {value} automatically,
+// so user input can never inject <script> tags (XSS-safe by default).
+
+fn layout(title, body)
+    return html"""
+        <!doctype html>
+        <html lang="en">
+        <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>{title} · Korr</title>
+            <link rel="icon" href="/public/favicon.svg" type="image/svg+xml">
+            <link rel="stylesheet" href="/public/style.css">
+        </head>
+        <body>
+            <main>{body}</main>
+        </body>
+        </html>
+        """
+
+fn home(todos)
+    let done = todos.count(fn(t) => t.done)
+    let items = [html"<li class='{t.done ? "done" : ""}'>{t.title}</li>" for t in todos]
+    return layout("Todos", html"""
+        <h1>My todos</h1>
+        <p class="muted">{done} of {len(todos)} done</p>
+        <ul>{items}</ul>
+        <form method="post" action="/api/todos">
+            <input name="title" placeholder="What needs doing?" required>
+            <button>Add</button>
+        </form>
+        """)

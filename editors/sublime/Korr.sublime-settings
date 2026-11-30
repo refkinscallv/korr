@@ -1,0 +1,6 @@
+// Editor settings for .krr files (Korr uses 4-space indentation).
+{
+	"tab_size": 4,
+	"translate_tabs_to_spaces": true,
+	"auto_complete_selector": "source.korr - comment",
+}
