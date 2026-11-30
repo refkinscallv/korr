@@ -216,7 +216,7 @@ impl Value {
             Value::Map(_) => "map".into(),
             Value::Func(_) | Value::Native(_) | Value::Bound(_) => "fn".into(),
             Value::Struct(_) => "struct".into(),
-            Value::Instance(i) => i.def.decl.name.to_string(),
+            Value::Instance(i) => i.def.decl.variant_of.as_deref().unwrap_or(&i.def.decl.name).to_string(),
             Value::Range(..) => "range".into(),
             Value::Error(_) => "error".into(),
             Value::Boxed(b) => b.borrow().type_name(),
@@ -324,6 +324,21 @@ impl Value {
             }
             Value::Struct(s) => {
                 let _ = write!(out, "<struct {}>", s.decl.name);
+            }
+            Value::Instance(inst) if inst.def.decl.variant_of.is_some() => {
+                // Shape.Circle(r: 2.0), or Shape.Empty
+                let _ = write!(out, "{}.{}", inst.def.decl.variant_of.as_deref().unwrap_or(""), inst.def.decl.name);
+                if !inst.def.decl.fields.is_empty() {
+                    out.push('(');
+                    for (i, (f, v)) in inst.def.decl.fields.iter().zip(inst.fields.borrow().iter()).enumerate() {
+                        if i > 0 {
+                            out.push_str(", ");
+                        }
+                        let _ = write!(out, "{}: ", f.name);
+                        v.write_repr(out, depth + 1);
+                    }
+                    out.push(')');
+                }
             }
             Value::Instance(inst) => {
                 let _ = write!(out, "{} {{ ", inst.def.decl.name);

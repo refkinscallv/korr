@@ -19,10 +19,11 @@ This is the complete reference for Korr's syntax and semantics.
 [match](#12-pattern-matching-with-match) |
 [Functions](#13-functions) |
 [Structs](#14-structs-and-methods) |
-[Errors](#15-errors) |
-[Modules](#16-modules) |
-[Type annotations](#17-type-annotations) |
-[Keywords](#18-keywords)
+[Enums](#15-enums) |
+[Errors](#16-errors) |
+[Modules](#17-modules) |
+[Type annotations](#18-type-annotations) |
+[Keywords](#19-keywords)
 
 ---
 
@@ -461,7 +462,71 @@ print(ana)            // User { name: "Ana", email: "ana@example.com", age: 20, 
   JSON objects with `json.encode`, and can be spread into maps (`{ ...ana }`).
 * `ana.is_adult` without parentheses is a bound method you can pass around.
 
-## 15. Errors
+## 15. Enums
+
+An enum is a type with a fixed set of variants. A variant can carry data, like a
+small struct:
+
+```korr
+enum Shape
+    Circle(r: float)
+    Rect(w: float, h: float)
+    Empty
+
+let a = Shape.Circle(2.0)
+let b = Shape.Rect(w: 3.0, h: 4.0)     // named fields work too
+let c = Shape.Empty                     // a variant without data is a value
+
+print(a)            // Shape.Circle(r: 2.0)
+print(type(a))      // Shape
+```
+
+Take variants apart with `match`. The fields are matched by position:
+
+```korr
+// no-check
+fn area(s: Shape) -> float
+    return match s
+        Shape.Circle(r) => 3.14 * r * r
+        Shape.Rect(w, h) => w * h
+        Shape.Empty => 0.0
+```
+
+Korr checks enums **before the program runs**:
+
+* `Shape.Circel(1.0)` is an error: *Enum Shape has no variant 'Circel'* (with a
+  "did you mean" hint);
+* a pattern with the wrong number of fields is an error;
+* a `match` whose arms are variants of one enum must handle **every** variant,
+  or have a `_ =>` arm: forgetting a case is reported instead of failing later.
+
+Arms can use guards (`Shape.Circle(r) if r > 10 => ...`), `_` for fields you do
+not need (`Shape.Circle(_)`), a variant without parentheses to match any of its
+values (`Shape.Rect`), and `|` (`Shape.Rect | Shape.Empty => ...`).
+
+Methods work like on structs: `impl Shape` adds methods (with `self`) to every
+variant, and functions without `self` are called on the enum:
+
+```korr
+// no-check
+impl Shape
+    fn area(self) -> float
+        return match self
+            Shape.Circle(r) => 3.14 * r * r
+            Shape.Rect(w, h) => w * h
+            Shape.Empty => 0.0
+
+    fn square(side: float) -> Shape
+        return Shape.Rect(side, side)
+
+print(Shape.square(2.0).area())   // 4.0
+```
+
+Enum values compare by variant and fields (`Shape.Empty == Shape.Empty`), work as
+type annotations (`fn draw(s: Shape)`), and `json.encode` writes the variant
+name: `{"variant":"Circle","r":2.0}`.
+
+## 16. Errors
 
 ```korr
 fn load(path)
@@ -501,7 +566,7 @@ fn risky()
     throw error("gone", "NotFound")
 ```
 
-## 16. Modules
+## 17. Modules
 
 Every `.krr` file is a module. Import with a relative path:
 
@@ -533,7 +598,7 @@ if os.is_main()
     create_app().listen(8080)
 ```
 
-## 17. Type annotations
+## 18. Type annotations
 
 Annotations are optional and **checked at runtime**: a wrong type is a `TypeError`
 naming the parameter, field or variable.
@@ -558,10 +623,10 @@ fn find(id: int) -> ?str   // ?T means "T or null"
 | `error`, `html`, `range` | those built-in types |
 | `?T` | `T` or `null` |
 
-## 18. Keywords
+## 19. Keywords
 
-`let const fn return if else while for in break continue match struct impl try
-catch finally throw import as true false null and or not`
+`let const fn return if else while for in break continue match struct impl enum
+try catch finally throw import as true false null and or not`
 
 Special names: `self` (first parameter of methods), `_` (wildcard pattern),
 `__dir__`, `__file__`.

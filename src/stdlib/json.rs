@@ -107,8 +107,12 @@ fn encode(v: &Value, pretty: bool, depth: usize, out: &mut String) -> R<()> {
             encode_object(m.iter().map(|(k, v)| (k.clone(), v.clone())).collect(), pretty, depth, out)?;
         }
         Value::Instance(inst) => {
-            let pairs =
-                inst.def.decl.fields.iter().map(|f| f.name.clone()).zip(inst.fields.borrow().iter().cloned()).collect();
+            let mut pairs: Vec<(std::rc::Rc<str>, Value)> = Vec::new();
+            if inst.def.decl.variant_of.is_some() {
+                // enum values say which variant they are
+                pairs.push((std::rc::Rc::from("variant"), Value::Str(inst.def.decl.name.clone())));
+            }
+            pairs.extend(inst.def.decl.fields.iter().map(|f| f.name.clone()).zip(inst.fields.borrow().iter().cloned()));
             encode_object(pairs, pretty, depth, out)?;
         }
         Value::Range(a, b) => {

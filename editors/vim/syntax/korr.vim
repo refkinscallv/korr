@@ -1,7 +1,7 @@
 " Vim syntax file for Korr (.krr)
 if exists("b:current_syntax") | finish | endif
 
-syn keyword korrKeyword let const fn return if else while for in break continue match struct impl try catch finally throw import as and or not
+syn keyword korrKeyword let const fn return if else while for in break continue match struct impl enum try catch finally throw import as and or not
 syn keyword korrConstant true false null
 syn keyword korrSelf self
 syn keyword korrType int float str bool array map any error range
@@ -10,7 +10,7 @@ syn keyword korrModule math json fs os time encoding crypto html http db log re 
 syn match korrNumber "\<\d[0-9_]*\(\.\d[0-9_]*\)\?\([eE][+-]\?\d\+\)\?\>"
 syn match korrNumber "\<0x[0-9a-fA-F_]\+\>"
 syn match korrFunction "\<fn\s\+\zs[A-Za-z_]\w*"
-syn match korrStruct "\<\(struct\|impl\)\s\+\zs[A-Za-z_]\w*"
+syn match korrStruct "\<\(struct\|impl\|enum\)\s\+\zs[A-Za-z_]\w*"
 syn match korrOperator "|>\|??\|?\.\|\.\.=\|\.\.\|=>\|[-+*/%=<>!]=\?"
 syn region korrInterp matchgroup=korrInterpDelim start="{" end="}" contained contains=TOP
 syn region korrString start=+\(html\)\?"+ skip=+\\\\\|\\"+ end=+"+ contains=korrEscape,korrInterp

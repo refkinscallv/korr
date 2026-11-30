@@ -154,6 +154,13 @@ pub enum Op {
     RangeTest(Reg, Reg, Reg, bool, u32),
     /// subject, element count, has rest, fail
     ArrayPat(Reg, u16, bool, u32),
+    /// `Enum.Variant` pattern: jump to target unless the value is that variant
+    /// (names[k] is "Enum.Variant").
+    VariantPat(Reg, u32, u32),
+    /// a = field i of the struct or enum instance in s
+    FieldAt(Reg, Reg, u16),
+    /// a = the enum declared at enums[k] (a map from variant names to constructors)
+    Enum(Reg, u32),
     IndexConst(Reg, Reg, u16),
     SliceFrom(Reg, Reg, u16),
     /// source, first destination, count, has rest
@@ -208,6 +215,7 @@ pub struct Proto {
     pub upvals: Vec<UpvalDesc>,
     pub checks: Vec<TypeCheckInfo>,
     pub structs: Vec<StructInfo>,
+    pub enums: Vec<Rc<crate::syntax::ast::EnumDecl>>,
     pub impls: Vec<(Rc<str>, Vec<u32>)>,
     /// (pc of a call, callee variable name): for "'x' is not a function" errors
     pub callee_names: Vec<(u32, Rc<str>)>,
@@ -1346,6 +1354,39 @@ impl Interp {
             Op::Impl(s, k) => {
                 let (name, children) = &proto.impls[k as usize];
                 let target = r!(s).clone();
+                if let Value::Map(variants) = &target {
+                    // `impl` on an enum: methods go to every variant, functions
+                    // without `self` become `Enum.name(...)`
+                    let is_enum = variants.borrow().values().iter().all(|v| match v {
+                        Value::Struct(sd) => sd.decl.variant_of.is_some(),
+                        Value::Instance(i) => i.def.decl.variant_of.is_some(),
+                        _ => false,
+                    });
+                    if is_enum {
+                        let defs: Vec<Rc<StructDef>> = variants
+                            .borrow()
+                            .values()
+                            .iter()
+                            .filter_map(|v| match v {
+                                Value::Struct(sd) => Some(sd.clone()),
+                                Value::Instance(i) => Some(i.def.clone()),
+                                _ => None,
+                            })
+                            .collect();
+                        for ci in children {
+                            let child = &proto.children[*ci as usize];
+                            let c = self.make_closure(child, base, closure);
+                            if child.params.first().is_some_and(|p| &*p.name == "self") {
+                                for sd in &defs {
+                                    sd.methods.borrow_mut().insert(child.name.clone(), c.clone());
+                                }
+                            } else {
+                                variants.borrow_mut().set(&child.name, Value::Func(c));
+                            }
+                        }
+                        return Next::Go(pc);
+                    }
+                }
                 let Value::Struct(sd) = &target else {
                     fail!(type_error(format!(
                         "'impl {}' needs a struct, but '{}' is {}",
@@ -1529,6 +1570,45 @@ impl Interp {
                 if !ok {
                     pc = t as usize;
                 }
+            }
+            Op::Enum(a, k) => {
+                let decl = &proto.enums[k as usize];
+                let mut m = Map::new();
+                for v in &decl.variants {
+                    let sd = Rc::new(StructDef {
+                        decl: v.clone(),
+                        defaults: vec![None; v.fields.len()],
+                        methods: RefCell::new(MethodMap::default()),
+                    });
+                    // a variant without fields is a value; one with fields is a constructor
+                    let value = if v.fields.is_empty() {
+                        Value::Instance(Rc::new(Instance { def: sd, fields: RefCell::new(Vec::new()) }))
+                    } else {
+                        Value::Struct(sd)
+                    };
+                    m.set(&v.name, value);
+                }
+                r!(a) = Value::map(m);
+            }
+            Op::VariantPat(s, k, t) => {
+                let full = &proto.names[k as usize];
+                let (enum_name, variant) = full.split_once('.').unwrap_or(("", full));
+                let ok = match &r!(s) {
+                    Value::Instance(i) => {
+                        &*i.def.decl.name == variant && i.def.decl.variant_of.as_deref() == Some(enum_name)
+                    }
+                    _ => false,
+                };
+                if !ok {
+                    pc = t as usize;
+                }
+            }
+            Op::FieldAt(a, s, i) => {
+                let v = match &r!(s) {
+                    Value::Instance(inst) => inst.fields.borrow().get(i as usize).cloned().unwrap_or(Value::Null),
+                    _ => Value::Null,
+                };
+                r!(a) = v;
             }
             Op::ArrayPat(s, n, rest, t) => {
                 let ok = match &r!(s) {

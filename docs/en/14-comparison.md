@@ -621,7 +621,6 @@ Being honest about gaps helps you choose the right tool. The
 | Central package registry | Git-based packages: `korr add github:user/repo@v1` |
 | HTTPS in the built-in *server* | terminate TLS in a reverse proxy (the HTTP *client* supports HTTPS) |
 | Inheritance, interfaces / traits | composition (a struct field holding another struct) |
-| Enums | constants + `match` |
 | Sets | maps with `true` values, `array.unique()` |
 | Big integers / decimals | floats, or integer cents for money |
 | Named time zones with daylight saving (IANA, e.g. `Europe/Berlin`) | fixed UTC offsets: `time.format(fmt, ms, 420)` |

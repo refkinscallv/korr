@@ -42,6 +42,10 @@ pub struct Resolver {
     /// Absolute directory and path of the file being compiled (`__dir__`, `__file__`).
     pub dir: Rc<str>,
     pub file: Rc<str>,
+    /// Enums declared in this module: variant names with their field counts,
+    /// and the functions added with `impl` (for compile-time checks).
+    enums: HashMap<String, Vec<(Rc<str>, usize)>>,
+    enum_fns: HashMap<String, Vec<Rc<str>>>,
 }
 
 pub struct ProgramInfo {
@@ -61,6 +65,8 @@ impl Resolver {
             repl: false,
             dir: Rc::from("."),
             file: Rc::from("<input>"),
+            enums: HashMap::new(),
+            enum_fns: HashMap::new(),
         }
     }
 
@@ -146,10 +152,44 @@ impl Resolver {
             let line = s.line;
             match &mut s.kind {
                 StmtKind::Fn(var, _) | StmtKind::Struct(var, _) => self.declare(var, true, None, line)?,
+                StmtKind::Enum(var, decl) => {
+                    self.declare(var, true, None, line)?;
+                    self.enums.insert(
+                        decl.name.to_string(),
+                        decl.variants.iter().map(|v| (v.name.clone(), v.fields.len())).collect(),
+                    );
+                }
                 _ => {}
             }
         }
+        for s in stmts.iter() {
+            if let StmtKind::Impl(var, methods) = &s.kind {
+                if self.enums.contains_key(&*var.name) {
+                    let list = self.enum_fns.entry(var.name.to_string()).or_default();
+                    list.extend(methods.iter().map(|m| m.name.clone()));
+                }
+            }
+        }
         Ok(())
+    }
+
+    /// `Enum.name` where Enum is an enum of this module: name must be a variant
+    /// or a function from `impl Enum`.
+    fn check_enum_member(&self, object: &Expr, name: &str, line: u32) -> CResult<()> {
+        let ExprKind::Var(v) = &object.kind else { return Ok(()) };
+        let Some(variants) = self.enums.get(&*v.name) else { return Ok(()) };
+        let fns = self.enum_fns.get(&*v.name);
+        if variants.iter().any(|(n, _)| &**n == name) || fns.is_some_and(|f| f.iter().any(|n| &**n == name)) {
+            return Ok(());
+        }
+        let candidates: Vec<&str> =
+            variants.iter().map(|(n, _)| &**n).chain(fns.into_iter().flatten().map(|n| &**n)).collect();
+        let mut e = name_err(format!("Enum {} has no variant '{}'", v.name, name), line);
+        e = match suggest(name, candidates.iter().copied()) {
+            Some(s) => e.hint(format!("did you mean '{}'?", s)),
+            None => e.hint(format!("the variants are: {}", candidates.join(", "))),
+        };
+        Err(e)
     }
 
     fn block(&mut self, stmts: &mut [Stmt]) -> CResult<()> {
@@ -267,6 +307,11 @@ impl Resolver {
                     if let Some(def) = &mut f.default {
                         self.expr(def)?;
                     }
+                }
+            }
+            StmtKind::Enum(var, _) => {
+                if var.slot == Slot::Unresolved {
+                    self.declare(var, true, None, line)?;
                 }
             }
             StmtKind::Impl(var, methods) => {
@@ -393,12 +438,16 @@ impl Resolver {
                 self.expr(b)?;
                 self.expr(c)?;
             }
-            ExprKind::Field(o, _, _) => self.expr(o)?,
+            ExprKind::Field(o, name, _) => {
+                self.check_enum_member(o, name, line)?;
+                self.expr(o)?
+            }
             ExprKind::Call(f, args) => {
                 self.expr(f)?;
                 self.args(args)?;
             }
-            ExprKind::Method(o, _, args, _) => {
+            ExprKind::Method(o, name, args, _) => {
+                self.check_enum_member(o, name, line)?;
                 self.expr(o)?;
                 self.args(args)?;
             }
@@ -416,13 +465,85 @@ impl Resolver {
                     }
                     self.fns.last_mut().unwrap().blocks.pop();
                 }
+                self.check_exhaustive(m, line)?;
             }
         }
         Ok(())
     }
 
+    /// A `match` whose arms are all variants of one enum of this module, with
+    /// no catch-all arm, must handle every variant.
+    fn check_exhaustive(&self, m: &MatchExpr, line: u32) -> CResult<()> {
+        fn irrefutable(p: &Pattern) -> bool {
+            matches!(p, Pattern::Wildcard | Pattern::Bind(_))
+        }
+        let mut enum_name: Option<Rc<str>> = None;
+        let mut covered: Vec<Rc<str>> = Vec::new();
+        for arm in &m.arms {
+            let alts: Vec<&Pattern> = match &arm.pattern {
+                Pattern::Or(ps) => ps.iter().collect(),
+                p => vec![p],
+            };
+            for p in alts {
+                match p {
+                    Pattern::Variant(e, v, args) => {
+                        if enum_name.as_ref().is_some_and(|n| n != e) {
+                            return Ok(()); // several enums: no check
+                        }
+                        enum_name = Some(e.clone());
+                        if arm.guard.is_none() && args.iter().flatten().all(irrefutable) {
+                            covered.push(v.clone());
+                        }
+                    }
+                    p if irrefutable(p) && arm.guard.is_none() => return Ok(()),
+                    _ => return Ok(()),
+                }
+            }
+        }
+        let Some(e) = enum_name else { return Ok(()) };
+        let Some(variants) = self.enums.get(&*e) else { return Ok(()) };
+        let missing: Vec<String> =
+            variants.iter().filter(|(v, _)| !covered.contains(v)).map(|(v, _)| format!("{}.{}", e, v)).collect();
+        if missing.is_empty() {
+            return Ok(());
+        }
+        Err(KorrError::new("MatchError", format!("This match does not handle {}", missing.join(", ")), line).hint(
+            format!("add an arm for {}, or a catch-all arm: _ => ...", if missing.len() == 1 { "it" } else { "each" }),
+        ))
+    }
+
     fn pattern(&mut self, p: &mut Pattern, line: u32, in_or: bool) -> CResult<()> {
         match p {
+            Pattern::Variant(e, v, args) => {
+                if let Some(variants) = self.enums.get(&**e) {
+                    match variants.iter().find(|(n, _)| n == v) {
+                        None => {
+                            let mut err = name_err(format!("Enum {} has no variant '{}'", e, v), line);
+                            if let Some(s) = suggest(v, variants.iter().map(|(n, _)| &**n)) {
+                                err = err.hint(format!("did you mean '{}'?", s));
+                            }
+                            return Err(err);
+                        }
+                        Some((_, count)) => {
+                            if let Some(a) = args {
+                                if a.len() != *count {
+                                    return Err(KorrError::new(
+                                        "SyntaxError",
+                                        format!("{}.{} has {} field(s), but the pattern has {}", e, v, count, a.len()),
+                                        line,
+                                    )
+                                    .hint(format!("write {}.{} without parentheses to match any value of it", e, v)));
+                                }
+                            }
+                        }
+                    }
+                }
+                if let Some(a) = args {
+                    for p in a.iter_mut() {
+                        self.pattern(p, line, in_or)?;
+                    }
+                }
+            }
             Pattern::Wildcard => {}
             Pattern::Lit(e) => self.expr(e)?,
             Pattern::Range(a, b, _) => {

@@ -72,7 +72,7 @@ Moving closer to Rust's promise of catching bugs before the program runs:
 * Planned: **Optional static type checking** (`korr check --types`): use the existing
   annotations (`fn f(n: int) -> str`) to report type errors at compile time,
   and infer types where annotations are missing.
-* Planned: **Enums with data** (sum types) and exhaustive `match`.
+* Done (0.10): **Enums with data** (sum types) and exhaustive `match`, checked before the program runs.
 * Planned: **Interfaces / traits** for structs.
 * Planned: **Cycle collection**, so data structures that reference themselves are
   freed (today they live until the program exits).

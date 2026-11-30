@@ -311,3 +311,48 @@ fn test_recursion_limit()
     assert(raises(fn() => forever(0), "RecursionError"))
 
 fn forever(n) => forever(n + 1)
+
+// ---------- enums ----------
+
+enum Shape
+    Circle(r: float)
+    Rect(w: float, h: float)
+    Empty
+
+impl Shape
+    fn area(self) -> float
+        return match self
+            Shape.Circle(r) => 3.0 * r * r
+            Shape.Rect(w, h) => w * h
+            Shape.Empty => 0.0
+
+    fn square(side: float) -> Shape
+        return Shape.Rect(side, side)
+
+fn label(s: Shape) -> str
+    return match s
+        Shape.Circle(r) if r > 10 => "big circle"
+        Shape.Circle(_) => "circle"
+        Shape.Rect | Shape.Empty => "other"
+
+fn test_enums()
+    let c = Shape.Circle(2.0)
+    assert_eq(c.area(), 12.0)
+    assert_eq(Shape.Rect(w: 2.0, h: 3.0).area(), 6.0)
+    assert_eq(Shape.Empty.area(), 0.0)
+    assert_eq(Shape.square(3.0).area(), 9.0)
+    assert_eq(type(c), "Shape")
+    assert_eq(str(c), "Shape.Circle(r: 2.0)")
+    assert_eq(str(Shape.Empty), "Shape.Empty")
+    assert_eq(label(Shape.Circle(11.0)), "big circle")
+    assert_eq(label(c), "circle")
+    assert_eq(label(Shape.Empty), "other")
+    assert(Shape.Empty == Shape.Empty)
+    assert(Shape.Circle(1.0) == Shape.Circle(1.0))
+    assert(Shape.Circle(1.0) != Shape.Circle(2.0))
+    assert_eq(json.encode(c), '{"variant":"Circle","r":2.0}')
+    try
+        label("text")
+        assert(false, "expected a TypeError")
+    catch e
+        assert_eq(e.kind, "TypeError")

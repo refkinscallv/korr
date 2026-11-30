@@ -105,7 +105,7 @@
           "captures": { "1": { "name": "storage.type.function.korr" }, "2": { "name": "entity.name.function.korr" } }
         },
         {
-          "match": "\\b(struct|impl)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "match": "\\b(struct|impl|enum)\\s+([A-Za-z_][A-Za-z0-9_]*)",
           "captures": { "1": { "name": "storage.type.struct.korr" }, "2": { "name": "entity.name.type.struct.korr" } }
         },
         {
@@ -122,7 +122,7 @@
       "patterns": [
         { "name": "keyword.control.korr", "match": "\\b(if|else|while|for|in|break|continue|return|match|try|catch|finally|throw|as)\\b" },
         { "name": "keyword.operator.logical.korr", "match": "\\b(and|or|not)\\b" },
-        { "name": "storage.type.korr", "match": "\\b(let|const|fn|struct|impl)\\b" },
+        { "name": "storage.type.korr", "match": "\\b(let|const|fn|struct|impl|enum)\\b" },
         { "name": "variable.language.self.korr", "match": "\\bself\\b" }
       ]
     },

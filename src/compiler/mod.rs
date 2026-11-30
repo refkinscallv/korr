@@ -49,6 +49,7 @@ struct FnState<'a> {
     upval_map: HashMap<(usize, u32), u16>,
     checks: Vec<TypeCheckInfo>,
     structs: Vec<StructInfo>,
+    enums: Vec<Rc<EnumDecl>>,
     impls: Vec<(Rc<str>, Vec<u32>)>,
     callee_names: Vec<(u32, Rc<str>)>,
     params: Vec<ParamInfo>,
@@ -78,6 +79,7 @@ impl<'a> FnState<'a> {
             upval_map: HashMap::new(),
             checks: Vec::new(),
             structs: Vec::new(),
+            enums: Vec::new(),
             impls: Vec::new(),
             callee_names: Vec::new(),
             params: Vec::new(),
@@ -276,6 +278,7 @@ impl Scan {
                 }
             }
             StmtKind::Import(_, v) => self.var(v),
+            StmtKind::Enum(v, _) => self.var(v),
         }
     }
     fn pattern(&mut self, p: &Pattern) {
@@ -294,6 +297,7 @@ impl Scan {
                     self.var(v);
                 }
             }
+            Pattern::Variant(_, _, args) => args.iter().flatten().for_each(|p| self.pattern(p)),
         }
     }
     fn args(&mut self, args: &[Arg]) {
@@ -482,6 +486,7 @@ impl<'a> Compiler<'a> {
             Op::ForPrep(c, e, i, _) => Op::ForPrep(c, e, i, t),
             Op::IterNext(it, d, two, _) => Op::IterNext(it, d, two, t),
             Op::TryBegin(_, e) => Op::TryBegin(t, e),
+            Op::VariantPat(s, k, _) => Op::VariantPat(s, k, t),
             Op::IfGiven(a, _) => Op::IfGiven(a, t),
             Op::RangeTest(s, l, h, i, _) => Op::RangeTest(s, l, h, i, t),
             Op::ArrayPat(s, n, r, _) => Op::ArrayPat(s, n, r, t),
@@ -553,6 +558,7 @@ impl<'a> Compiler<'a> {
             upvals: st.upvals,
             checks: st.checks,
             structs: st.structs,
+            enums: st.enums,
             impls: st.impls,
             callee_names: st.callee_names,
         }
@@ -698,7 +704,7 @@ impl<'a> Compiler<'a> {
         if !hoist {
             return self.block(stmts);
         }
-        let is_decl = |s: &Stmt| matches!(s.kind, StmtKind::Fn(..) | StmtKind::Struct(..));
+        let is_decl = |s: &Stmt| matches!(s.kind, StmtKind::Fn(..) | StmtKind::Struct(..) | StmtKind::Enum(..));
         for s in stmts.iter().filter(|s| is_decl(s)) {
             self.stmt(s);
         }
@@ -806,6 +812,14 @@ impl<'a> Compiler<'a> {
                 let k = (f.structs.len() - 1) as u32;
                 let t = self.tmp();
                 self.emit(Op::Struct(t, k));
+                self.store(var, t);
+            }
+            StmtKind::Enum(var, decl) => {
+                let f = self.f();
+                f.enums.push(decl.clone());
+                let k = (f.enums.len() - 1) as u32;
+                let t = self.tmp();
+                self.emit(Op::Enum(t, k));
                 self.store(var, t);
             }
             StmtKind::Impl(var, methods) => {
@@ -1535,6 +1549,15 @@ impl<'a> Compiler<'a> {
                     let t = self.tmp();
                     self.emit(Op::SliceFrom(t, s, ps.len() as u16));
                     self.store(v, t);
+                }
+            }
+            Pattern::Variant(enum_name, variant, args) => {
+                let k = self.name(&Rc::from(format!("{enum_name}.{variant}").as_str()));
+                fails.push(self.emit(Op::VariantPat(s, k, 0)));
+                for (i, p) in args.iter().flatten().enumerate() {
+                    let t = self.tmp();
+                    self.emit(Op::FieldAt(t, s, i as u16));
+                    self.pattern(p, t, fails);
                 }
             }
         }

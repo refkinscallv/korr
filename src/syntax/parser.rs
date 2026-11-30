@@ -34,6 +34,7 @@ fn name_like(t: &Tok) -> Option<String> {
         | Tok::Match
         | Tok::Struct
         | Tok::Impl
+        | Tok::Enum
         | Tok::Try
         | Tok::Catch
         | Tok::Finally
@@ -212,6 +213,7 @@ impl Parser {
                 StmtKind::Continue
             }
             Tok::Struct => self.struct_stmt()?,
+            Tok::Enum => self.enum_stmt()?,
             Tok::Impl => {
                 self.advance();
                 let name = self.ident("struct name after 'impl'")?;
@@ -397,6 +399,58 @@ impl Parser {
         Ok(StmtKind::If(cond, then, els))
     }
 
+    /// `enum Name` followed by indented variants: `Variant` or `Variant(field: type, ...)`.
+    fn enum_stmt(&mut self) -> CResult<StmtKind> {
+        self.advance();
+        let name = self.ident("enum name")?;
+        if !self.eat(&Tok::Newline) || !self.eat(&Tok::Indent) {
+            return Err(self
+                .err("Expected an indented list of variants after 'enum'")
+                .hint("enum Shape\n    Circle(r: float)\n    Empty"));
+        }
+        let enum_name: Rc<str> = Rc::from(name.as_str());
+        let mut variants: Vec<Rc<StructDecl>> = Vec::new();
+        self.skip_newlines();
+        while !matches!(self.peek(), Tok::Dedent | Tok::Eof) {
+            let vname = self.ident("variant name")?;
+            if !vname.starts_with(|c: char| c.is_ascii_uppercase()) {
+                return Err(self
+                    .err(format!("Enum variant '{}' must start with an upper-case letter", vname))
+                    .hint("enum Status\n    Active\n    Banned(reason: str)"));
+            }
+            if variants.iter().any(|v| *v.name == *vname) {
+                return Err(self.err(format!("Variant '{}' is declared twice in enum {}", vname, name)));
+            }
+            let mut fields = Vec::new();
+            if self.eat(&Tok::LParen) {
+                while !self.check(&Tok::RParen) {
+                    let fname = self.ident("field name")?;
+                    if fields.iter().any(|f: &FieldDecl| *f.name == *fname) {
+                        return Err(self.err(format!("Field '{}' is declared twice in {}.{}", fname, name, vname)));
+                    }
+                    let ty = if self.eat(&Tok::Colon) { Some(self.type_ann()?) } else { None };
+                    fields.push(FieldDecl { name: Rc::from(fname.as_str()), ty, default: None });
+                    if !self.eat(&Tok::Comma) {
+                        break;
+                    }
+                }
+                self.expect(Tok::RParen, "to close the variant's fields")?;
+            }
+            self.end_stmt()?;
+            variants.push(Rc::new(StructDecl {
+                name: Rc::from(vname.as_str()),
+                fields,
+                variant_of: Some(enum_name.clone()),
+            }));
+            self.skip_newlines();
+        }
+        self.eat(&Tok::Dedent);
+        if variants.is_empty() {
+            return Err(self.err(format!("Enum {} has no variants", name)));
+        }
+        Ok(StmtKind::Enum(Var::new(&name), Rc::new(EnumDecl { name: enum_name, variants })))
+    }
+
     fn struct_stmt(&mut self) -> CResult<StmtKind> {
         self.advance();
         let name = self.ident("struct name")?;
@@ -416,7 +470,10 @@ impl Parser {
             self.skip_newlines();
         }
         self.eat(&Tok::Dedent);
-        Ok(StmtKind::Struct(Var::new(&name), Rc::new(StructDecl { name: Rc::from(name.as_str()), fields })))
+        Ok(StmtKind::Struct(
+            Var::new(&name),
+            Rc::new(StructDecl { name: Rc::from(name.as_str()), fields, variant_of: None }),
+        ))
     }
 
     fn type_ann(&mut self) -> CResult<TypeAnn> {
@@ -913,6 +970,26 @@ impl Parser {
             Tok::Ident(n) if n == "_" => {
                 self.advance();
                 Ok(Pattern::Wildcard)
+            }
+            Tok::Ident(n) if n.starts_with(|c: char| c.is_ascii_uppercase()) && self.peek_n(1) == &Tok::Dot => {
+                // Enum.Variant or Enum.Variant(patterns)
+                self.advance();
+                self.advance();
+                let variant = self.ident("variant name after '.'")?;
+                let args = if self.eat(&Tok::LParen) {
+                    let mut ps = Vec::new();
+                    while !self.check(&Tok::RParen) {
+                        ps.push(self.pattern()?);
+                        if !self.eat(&Tok::Comma) {
+                            break;
+                        }
+                    }
+                    self.expect(Tok::RParen, "to close the variant pattern")?;
+                    Some(ps)
+                } else {
+                    None
+                };
+                Ok(Pattern::Variant(Rc::from(n.as_str()), Rc::from(variant.as_str()), args))
             }
             Tok::Ident(n) => {
                 self.advance();

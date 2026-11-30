@@ -670,7 +670,7 @@ impl Interp {
             TypeAnn::Fn => v.is_callable(),
             TypeAnn::Null => matches!(v, Value::Null),
             TypeAnn::Named(n) => match v {
-                Value::Instance(i) => i.def.decl.name == *n,
+                Value::Instance(i) => i.def.decl.name == *n || i.def.decl.variant_of.as_deref() == Some(&**n),
                 Value::Error(_) => &**n == "error",
                 Value::Html(_) => &**n == "html",
                 Value::Range(..) => &**n == "range",

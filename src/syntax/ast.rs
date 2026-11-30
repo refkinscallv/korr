@@ -166,6 +166,8 @@ pub enum Pattern {
     Or(Vec<Pattern>),
     /// `[a, b, ...rest]`
     Array(Vec<Pattern>, Option<Option<Var>>),
+    /// `Shape.Circle(r)` or `Shape.Empty`: enum name, variant name, field patterns
+    Variant(Rc<str>, Rc<str>, Option<Vec<Pattern>>),
 }
 
 #[derive(Debug, Clone)]
@@ -231,6 +233,7 @@ pub enum StmtKind {
     Return(Option<Expr>),
     Fn(Var, Rc<FnDecl>),
     Struct(Var, Rc<StructDecl>),
+    Enum(Var, Rc<EnumDecl>),
     Impl(Var, Vec<Rc<FnDecl>>),
     Try(Vec<Stmt>, Option<(Option<Var>, Vec<Stmt>)>, Option<Vec<Stmt>>),
     Throw(Expr),
@@ -266,4 +269,13 @@ pub struct FieldDecl {
 pub struct StructDecl {
     pub name: Rc<str>,
     pub fields: Vec<FieldDecl>,
+    /// For a variant of an enum: the enum's name (`Shape` for `Shape.Circle`).
+    pub variant_of: Option<Rc<str>>,
+}
+
+/// `enum Shape` with its variants; each variant is a struct-like declaration.
+#[derive(Debug, Clone)]
+pub struct EnumDecl {
+    pub name: Rc<str>,
+    pub variants: Vec<Rc<StructDecl>>,
 }
