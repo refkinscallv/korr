@@ -139,6 +139,16 @@ tooling described in the docs are implemented and covered by tests
 the HTTP server handles one request at a time and there is no async/await yet — are
 listed in [the comparison guide](docs/en/07-comparison.md#not-in-korr-yet).
 
+## Contributing
+
+Contributions are welcome — bug reports, docs, examples, packages and code. Read
+[CONTRIBUTING.md](CONTRIBUTING.md) to get started, and follow the
+[Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as
+described in [SECURITY.md](SECURITY.md). Changes are listed in
+[CHANGELOG.md](CHANGELOG.md).
+
+Korr is created and maintained by [refkinscallv](https://github.com/refkinscallv).
+
 ## License
 
-Add your license of choice here (for example MIT or Apache-2.0).
+[MIT](LICENSE)

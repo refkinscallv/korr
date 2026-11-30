@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest a language feature, built-in, command or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and why is it hard today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How could it look in Korr? A short code example helps.
+      render: korr
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and other languages
+      description: Workarounds you use now, or how Node.js / PHP / Python / Rust solve it.

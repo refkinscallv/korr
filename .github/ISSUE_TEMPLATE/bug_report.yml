@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in Korr does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: program
+    attributes:
+      label: Smallest program that shows the problem
+      description: A short .krr program (or the commands you ran).
+      render: korr
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Paste the full output or error message.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Korr version
+      description: Output of `korr version`
+      placeholder: korr 0.8.1
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Ubuntu 24.04 / macOS 15 / Windows 11
+    validations:
+      required: true
