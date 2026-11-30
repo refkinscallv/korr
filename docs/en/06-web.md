@@ -195,13 +195,13 @@ fn test_signup_requires_email()
     assert_eq(res.status, 422)
 ```
 
-Run `korr test`. See [CLI](05-cli.md#korr-test).
+Run `korr test`. See [CLI](08-cli.md#korr-test).
 
 ## Databases and calling other APIs
 
-Store data with the built-in [`db` module](10-database.md) (SQLite, PostgreSQL,
+Store data with the built-in [`db` module](07-databases.md) (SQLite, PostgreSQL,
 MySQL/MariaDB) and call external services with the
-[HTTP client](03-standard-library.md#http-client):
+[HTTP client](05-standard-library.md#http-client):
 
 ```korr
 // no-check
@@ -234,43 +234,15 @@ without starting the server.
 ## Deployment
 
 ```bash
-korr build main.krr -o myapp        # single executable (includes all imports)
-scp myapp public/ server:/srv/myapp/
-PORT=8080 ./myapp
+korr build main.krr -o myapp        # one executable with all your modules
 ```
 
-Production checklist:
+Copy it to the server with the `public/` folder next to it, run it as a service
+and put a reverse proxy in front for HTTPS. The built-in server handles one request
+at a time, so production sites run behind Caddy or Nginx, often as several
+instances. Step by step — systemd, launchd, Windows services, Caddy, Nginx,
+scaling, Docker, logs and a checklist — in [Deployment](10-deployment.md).
 
-* Run behind a reverse proxy (Caddy, Nginx) for **HTTPS**, compression and
-  concurrency. The built-in server handles **one request at a time** with 15-second
-  socket timeouts, which is fine for small sites, internal tools and development.
-* Listen on `127.0.0.1` and let the proxy face the internet.
-* Ship the `public/` folder next to the executable (static files are not bundled).
-* Store secrets in environment variables (`os.env("SECRET_KEY")`).
-* Use `secure: true` cookies once HTTPS is enabled.
+---
 
-Example Caddyfile:
-
-```text
-example.com {
-    reverse_proxy 127.0.0.1:8080
-}
-```
-
-Example systemd unit:
-
-```ini
-[Unit]
-Description=My Korr app
-After=network.target
-
-[Service]
-WorkingDirectory=/srv/myapp
-ExecStart=/srv/myapp/myapp
-Environment=PORT=8080
-Restart=always
-User=www-data
-
-[Install]
-WantedBy=multi-user.target
-```
+[← Standard library](05-standard-library.md) · [Docs index](README.md) · [Databases →](07-databases.md)

@@ -610,8 +610,8 @@ box**:
 
 ## Not in Korr yet
 
-Being honest about gaps helps you choose the right tool. These are planned or under
-consideration:
+Being honest about gaps helps you choose the right tool. The
+[roadmap](../../ROADMAP.md) shows what is planned and in which order:
 
 | Missing | Workaround today |
 |---|---|
@@ -624,7 +624,7 @@ consideration:
 | Enums | constants + `match` |
 | Sets | maps with `true` values, `array.unique()` |
 | Big integers / decimals | floats, or integer cents for money |
-| Time zones and date formatting | `time.iso()`, `time.date()` (UTC) |
+| Named time zones with daylight saving (IANA, e.g. `Europe/Berlin`) | fixed UTC offsets: `time.format(fmt, ms, 420)` |
 | Threads / workers | separate processes with `os.exec` |
 | WebSockets, streaming responses | — |
 
@@ -683,3 +683,7 @@ What this means today:
 * Map keys use std's randomly keyed SipHash on purpose: it is a little slower than
   a simple hash but protects servers against hash-flooding attacks from crafted
   JSON or form input.
+
+---
+
+[← Extending Korr with Rust](13-extending-with-rust.md) · [Docs index](README.md)

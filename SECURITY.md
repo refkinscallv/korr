@@ -4,7 +4,7 @@ Security is a core goal of Korr: programs are run by a memory-safe interpreter
 written in safe Rust, and the standard library is designed so that the easy way is
 the safe way (escaped HTML templates, parameterised SQL, no shell in `os.exec`,
 linear-time regular expressions, verified HTTPS, request size limits). See the
-[Security model](docs/en/09-security.md) for details.
+[Security model](docs/en/11-security.md) for details.
 
 ## Supported versions
 
@@ -57,4 +57,4 @@ Out of scope:
   your files.
 * Denial of service caused by the documented single-threaded HTTP server design;
   run Korr behind a reverse proxy in production (see
-  [the comparison guide](docs/en/07-comparison.md#not-in-korr-yet)).
+  [the comparison guide](docs/en/14-comparison.md#not-in-korr-yet)).

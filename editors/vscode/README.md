@@ -64,7 +64,7 @@ The built-in API (names, signatures and descriptions) is in
 python3 editors/tools/gen-editors.py
 ```
 
-Run it after changing `docs/en/03-standard-library.md` so autocomplete stays in sync
+Run it after changing `docs/en/05-standard-library.md` so autocomplete stays in sync
 with the docs.
 
 ## Optional: build a .vsix package

@@ -76,3 +76,7 @@ A package is code that runs with the same permissions as your program — the sa
 as npm, Composer or pip packages. Add packages you trust, pin versions with tags,
 and review changes when you update. The lock file makes sure nobody silently gets
 different code: a package changes only when you run `korr add` again.
+
+---
+
+[← CLI apps and the `korr` command](08-cli.md) · [Docs index](README.md) · [Deployment →](10-deployment.md)

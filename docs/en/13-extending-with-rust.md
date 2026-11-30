@@ -182,3 +182,7 @@ You also get Rust's ideas without writing Rust:
 | checked arithmetic in debug builds | always checked |
 | immutable bindings | `const` |
 | `cargo build --release` single binary | `korr build` single binary |
+
+---
+
+[← Building Korr from source](12-building-from-source.md) · [Docs index](README.md) · [Node.js vs PHP vs Python vs Korr →](14-comparison.md)

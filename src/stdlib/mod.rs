@@ -1,7 +1,7 @@
 //! Built-in functions and modules.
 //!
 //! Every built-in is an ordinary `Value::Native`, so adding a new one in Rust
-//! is a single closure (see docs/en/08-extending-with-rust.md).
+//! is a single closure (see docs/en/13-extending-with-rust.md).
 
 pub mod crypto;
 pub mod db;

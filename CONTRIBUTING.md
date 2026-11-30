@@ -18,13 +18,14 @@ Security problems go through [SECURITY.md](SECURITY.md), not public issues.
 * **Improve the docs** — typos, unclear explanations and missing examples are
   among the most useful contributions. Docs live in `docs/en/`.
 * **Write a package** — share reusable Korr code as a Git repository; see
-  [Packages](docs/en/11-packages.md).
+  [Packages](docs/en/09-packages.md).
 * **Fix an issue** — issues labelled `good first issue` are a good start. Comment
   on the issue so others know you are working on it.
 
 ## Development setup
 
-You need [Rust](https://rustup.rs) 1.85 or newer and Git.
+You need the latest stable [Rust](https://rustup.rs) (`rustup update stable`; 1.85
+is the minimum), a C compiler and Git. `./install.sh` sets all of them up.
 
 ```bash
 git clone https://github.com/refkinscallv/korr.git
@@ -88,7 +89,7 @@ approved, the maintainer merges it.
 * **Security first.** User input must never reach a shell (`os.exec` passes
   arguments directly), HTML templates escape by default, SQL uses parameters,
   and limits (body size, nesting depth, recursion) stay in place. Read
-  [Security model](docs/en/09-security.md) before touching these areas.
+  [Security model](docs/en/11-security.md) before touching these areas.
 * **Speed matters, measured.** For changes to the compiler or VM, run
   `bench/run.sh` and `bench/suite.sh` before and after, and include the numbers
   in the pull request. Do not trade safety for speed.
@@ -116,7 +117,7 @@ approved, the maintainer merges it.
 * Code blocks marked `korr` must run as written; mark a block that only
   illustrates syntax with a first line `// no-check`.
 * After changing the standard-library tables in
-  `docs/en/03-standard-library.md`, regenerate the editor completion data:
+  `docs/en/05-standard-library.md`, regenerate the editor completion data:
   `python3 editors/tools/gen-editors.py`.
 * Note user-visible changes in [CHANGELOG.md](CHANGELOG.md) under *Unreleased*.
 

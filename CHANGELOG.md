@@ -7,6 +7,26 @@ contain breaking changes).
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-11-30
+
+### Added
+
+- Static Linux builds (`korr-linux-*-musl`) that run on any distribution,
+  including Alpine and releases older than glibc 2.34; `install.sh` picks them
+  automatically.
+- `install.sh` installs missing requirements after asking (Git; for source builds
+  a C compiler and Rust through rustup) and always builds with the latest stable
+  Rust (`rustup update stable`). New options: `--source`, `--static`, `--yes`,
+  `--no-rust-update`. `install.ps1` offers to install Git with winget.
+- Documentation reorganised: new Introduction (strengths, limitations, Korr and
+  Rust), Installation and Deployment guides; navigation on every page;
+  `ROADMAP.md`.
+
+### Changed
+
+- Windows builds link the C runtime statically: no Visual C++ Redistributable
+  needed.
+
 ## [0.8.1] - 2026-11-30
 
 ### Added
@@ -43,6 +63,7 @@ contain breaking changes).
 - Programs built with `korr build` find files next to the executable
   (`__dir__` is the executable's folder) wherever they are started from.
 
-[Unreleased]: https://github.com/refkinscallv/korr/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/refkinscallv/korr/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/refkinscallv/korr/releases/tag/v0.8.2
 [0.8.1]: https://github.com/refkinscallv/korr/releases/tag/v0.8.1
-[0.8.0]: https://github.com/refkinscallv/korr/releases/tag/v0.8.1
+[0.8.0]: https://github.com/refkinscallv/korr/releases/tag/v0.8.0

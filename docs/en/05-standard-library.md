@@ -228,7 +228,7 @@ print(crypto.verify_password("correct horse battery staple", stored))   // true
 
 ## http
 
-`http.app()` creates a web application. See [Full-stack web](04-web.md) for a guide.
+`http.app()` creates a web application. See [Full-stack web](06-web.md) for a guide.
 
 | Function | Description |
 |---|---|
@@ -284,7 +284,7 @@ print(created.status)
 ## db
 
 SQLite, PostgreSQL and MySQL/MariaDB with one API — see the
-[database guide](10-database.md).
+[database guide](07-databases.md).
 
 | Function | Description |
 |---|---|
@@ -370,3 +370,6 @@ print(rows[0].city)                         // Bandung
 print(csv.encode([{ name: "Budi", city: "Jakarta, ID" }]))
 ```
 
+---
+
+[← Language guide](04-language-guide.md) · [Docs index](README.md) · [Full-stack web with Korr →](06-web.md)

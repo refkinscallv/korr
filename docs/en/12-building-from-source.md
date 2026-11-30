@@ -1,4 +1,4 @@
-# Compiling the Korr binary
+# Building Korr from source
 
 [← Docs index](README.md)
 
@@ -8,29 +8,41 @@ the database drivers, regex engine and HTTPS client are optional
 
 ## 1. Prerequisites
 
+The easiest way is to let the installer handle everything: inside a clone,
+`./install.sh` installs or updates Rust, installs a C compiler and Git when they
+are missing (after asking), builds Korr and installs it. See
+[Installation](02-installation.md#option-5--from-source).
+
+To do it by hand:
+
 | Requirement | Why |
 |---|---|
-| Rust **1.85 or newer** (stable) | The crate uses the Rust 2024 edition. |
-| A C compiler and linker | Rust uses the system linker, and the default build compiles SQLite (C) and the TLS crypto library: `build-essential` (Debian/Ubuntu), Xcode Command Line Tools (macOS), or the MSVC Build Tools (Windows). |
+| **Rust, latest stable** (minimum 1.85) | The crate uses the Rust 2024 edition. Always build with the latest stable release: `rustup update stable`. |
+| A C compiler and linker | Rust uses the system linker, and the default build compiles SQLite (C) and the TLS crypto library: `build-essential` (Debian/Ubuntu), `gcc make` (Fedora/RHEL), `base-devel` (Arch), `build-base` (Alpine), Xcode Command Line Tools (macOS), or the MSVC Build Tools (Windows). |
 | Internet access on the first build | Cargo downloads the dependencies from crates.io once (`cargo fetch` pre-downloads them for offline builds). |
 
-Install Rust with rustup:
+Install or update Rust with rustup:
 
 ```bash
-# Linux / macOS
+# Linux / macOS: install (once)
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 source "$HOME/.cargo/env"
-rustc --version        # must be 1.85+
 
-# Debian / Ubuntu linker
-sudo apt install build-essential
+# Update to the latest stable release (before building)
+rustup update stable
+rustc --version
 
-# macOS linker
-xcode-select --install
+# C compiler
+sudo apt install build-essential     # Debian / Ubuntu
+xcode-select --install               # macOS
 ```
 
 On Windows, download `rustup-init.exe` from <https://rustup.rs> and accept the
-prompt to install the Visual Studio C++ Build Tools.
+prompt to install the Visual Studio C++ Build Tools; update later with
+`rustup update stable`.
+
+A Rust installed by your Linux distribution (`apt install rustc`) is often too old;
+prefer rustup.
 
 ## 2. Build
 
@@ -87,100 +99,17 @@ cargo test --release              # Rust unit tests + integration tests
 ./target/release/korr test tests  # the Korr test suites
 ```
 
-## 4. Install
-
-Prebuilt releases (no Rust needed) — see [Getting started](01-getting-started.md#1-install):
-`curl -fsSL https://raw.githubusercontent.com/refkinscallv/korr/main/install.sh | bash`
-on Linux / macOS, `irm https://raw.githubusercontent.com/refkinscallv/korr/main/install.ps1 | iex`
-on Windows.
-
-From a clone, `install.sh` builds Korr, copies the binary to `/usr/local/bin`
-(asking for sudo only for that step) and installs editor support for every editor
-it finds — VS Code, VSCodium, Cursor, Windsurf, Sublime Text, Vim and Neovim:
+## 4. Install your build
 
 ```bash
-./install.sh                     # build + /usr/local/bin + editors
-./install.sh --prefix ~/.local   # install to ~/.local/bin (no sudo)
-./install.sh --minimal           # build without the optional features
-./install.sh --no-editors        # binary only
-./install.sh --download          # use a prebuilt release instead of building
-./install.sh --uninstall         # remove what it installed
+./install.sh --no-rust-update        # build + install + editor support (inside the clone)
+./target/release/korr setup          # or: install the binary you just built
+cargo install --path .               # or: into ~/.cargo/bin
 ```
 
-Run it as your normal user, not with `sudo ./install.sh` (if you do, it switches
-back to your user so the editor files land in your home folder). Restart your
-editor afterwards.
-
-The same steps are built into the binary itself, so any `korr` can install itself:
-
-```bash
-korr setup                       # copy to the PATH + editor support
-korr setup --prefix ~/.local     # binary in ~/.local/bin
-korr setup --editors-only        # editor support only
-korr setup --uninstall           # remove both
-```
-
-A file named `korr-setup-*` (the release installers) runs `korr setup` when started
-without arguments.
-
-Manual alternatives:
-
-```bash
-# Option A: cargo puts it in ~/.cargo/bin (already on PATH after rustup)
-cargo install --path .
-
-# Option B: system-wide on Linux / macOS
-sudo install -m 755 target/release/korr /usr/local/bin/korr
-
-# Option C: Windows (PowerShell) — copy and add the folder to PATH
-New-Item -ItemType Directory -Force "$env:USERPROFILE\bin"
-Copy-Item target\release\korr.exe "$env:USERPROFILE\bin\"
-[Environment]::SetEnvironmentVariable("Path", "$env:Path;$env:USERPROFILE\bin", "User")
-```
-
-### Running Korr after the build
-
-```bash
-korr app.krr arg1 arg2        # run a script (same as: korr run app.krr arg1 arg2)
-korr -e 'print(1 + 2)'        # run a one-liner
-korr repl                     # interactive shell (type exit or press Ctrl+D to quit)
-korr check app.krr            # check syntax and names without running
-korr test                     # run test_* functions in *_test.krr files
-korr new myapp                # create a full-stack project
-```
-
-Without installing, use the path to the binary: `./target/release/korr app.krr`.
-
-### Running a program you built with `korr build`
-
-`korr build` turns a program into **one executable that does not need Korr
-installed**:
-
-```bash
-korr build main.krr           # → ./main  (Windows: main.exe)
-korr build main.krr -o myapp  # choose the name
-./myapp                       # run it; arguments go to os.args()
-```
-
-All imported `.krr` modules are inside the executable. Other files — `public/`,
-templates, `.env`, a SQLite database — are not: keep them next to the executable.
-`__dir__` points at the executable's folder, so the program finds them wherever
-it is started from. To deploy a web app, copy the executable and its `public/`
-folder to the server and run it, for example with systemd:
-
-```ini
-# /etc/systemd/system/myapp.service
-[Service]
-ExecStart=/srv/myapp/myapp
-Environment=PORT=8080
-Restart=always
-User=www-data
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Put a reverse proxy (nginx, Caddy) in front for HTTPS.
+All installation options are in [Installation](02-installation.md); running and
+shipping programs in [Getting started](03-getting-started.md) and
+[Deployment](10-deployment.md).
 
 ## 5. Cross-compiling
 
@@ -302,3 +231,7 @@ git push origin v0.8.0
 | `src/value.rs` | runtime values |
 | `src/error.rs` | error reporting |
 | `src/stdlib/` | built-in functions and modules (`http`, `json`, `crypto`, `fs`, ...) |
+
+---
+
+[← Security model](11-security.md) · [Docs index](README.md) · [Extending Korr with Rust →](13-extending-with-rust.md)

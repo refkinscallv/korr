@@ -16,15 +16,24 @@ jobs:
         include:
           - { name: linux-x86_64,   os: ubuntu-22.04,     target: x86_64-unknown-linux-gnu }
           - { name: linux-aarch64,  os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
+          # Static builds: no glibc needed (older distros, Alpine, minimal containers)
+          - { name: linux-x86_64-musl,  os: ubuntu-22.04,     target: x86_64-unknown-linux-musl, musl: true }
+          - { name: linux-aarch64-musl, os: ubuntu-22.04-arm, target: aarch64-unknown-linux-musl, musl: true }
           - { name: macos-aarch64,  os: macos-latest,     target: aarch64-apple-darwin }
           - { name: macos-x86_64,   os: macos-latest,     target: x86_64-apple-darwin }
           - { name: windows-x86_64, os: windows-latest,   target: x86_64-pc-windows-msvc }
     runs-on: ${{ matrix.os }}
+    env:
+      CC_x86_64_unknown_linux_musl: musl-gcc
+      CC_aarch64_unknown_linux_musl: musl-gcc
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+      - name: Install musl tools
+        if: matrix.musl
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
       - name: Build
         run: cargo build --release --target ${{ matrix.target }}
       - name: Smoke test

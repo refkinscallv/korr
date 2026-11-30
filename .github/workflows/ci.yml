@@ -25,3 +25,32 @@ jobs:
           ./target/release/korr test examples
       - name: Minimal build (no optional features)
         run: cargo build --release --no-default-features
+
+  # Static Linux build (musl): tests, plus timings next to the glibc build.
+  musl:
+    runs-on: ubuntu-22.04
+    env:
+      CC_x86_64_unknown_linux_musl: musl-gcc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Build glibc and musl
+        run: |
+          cargo build --release
+          cargo build --release --target x86_64-unknown-linux-musl
+          ldd target/x86_64-unknown-linux-musl/release/korr || true
+      - name: Korr test suites (musl)
+        run: |
+          ./target/x86_64-unknown-linux-musl/release/korr test tests
+          ./target/x86_64-unknown-linux-musl/release/korr test examples
+      - name: Speed, glibc vs musl
+        run: |
+          for b in target/release/korr target/x86_64-unknown-linux-musl/release/korr; do
+            echo "== $b"
+            "$b" bench/loop.krr 10000000
+            "$b" bench/suite.krr
+          done

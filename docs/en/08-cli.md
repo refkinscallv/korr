@@ -15,7 +15,7 @@
 | `korr build <file.krr> [-o out] [--runtime bin]` | Bundle a program and all its imports into one executable. |
 | `korr new <name>` | Create a full-stack starter project. |
 | `korr setup [--prefix dir] [--editors-only] [--uninstall]` | Install this `korr` on the PATH and add editor support. |
-| `korr init` / `korr add <source>` / `korr install` / `korr remove <name>` / `korr list` | Manage [packages](11-packages.md). |
+| `korr init` / `korr add <source>` / `korr install` / `korr remove <name>` / `korr list` | Manage [packages](09-packages.md). |
 | `korr version` / `korr help` | Version / usage. |
 
 Exit codes: `0` success, `1` runtime or compile error (or failing tests),
@@ -70,7 +70,7 @@ Useful building blocks:
   `input() ?? ""` is safe when piping).
 * **Output:** `print()` for stdout. Errors you do not catch are printed to stderr
   with exit code 1.
-* **Files:** the [`fs` module](03-standard-library.md#fs).
+* **Files:** the [`fs` module](05-standard-library.md#fs).
 * **Processes:** `os.exec("git", ["status", "--short"])` returns
   `{ code, ok, stdout, stderr }` and never goes through a shell.
 * **Environment:** `os.env("HOME")`, `os.env("PORT", "8080")`.
@@ -121,8 +121,12 @@ name error). Imports must stay inside the project folder. Data files you read wi
 `fs` and static web folders are not bundled — ship them next to the executable.
 
 To build for another operating system, pass that platform's `korr` binary as the
-runtime (see [Compiling the Korr binary](06-building.md#5-cross-compiling)):
+runtime (see [Building Korr from source](12-building-from-source.md#5-cross-compiling)):
 
 ```bash
 korr build tool.krr --runtime dist/korr-windows-x86_64.exe -o tool.exe
 ```
+
+---
+
+[← Databases](07-databases.md) · [Docs index](README.md) · [Packages →](09-packages.md)

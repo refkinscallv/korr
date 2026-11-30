@@ -79,3 +79,6 @@ widely used set for the optional features: `rusqlite` (SQLite), `postgres`, `mys
 updates like your own code, and build with `--no-default-features` (plus only the
 features you need) to shrink the dependency tree.
 
+---
+
+[← Deployment](10-deployment.md) · [Docs index](README.md) · [Building Korr from source →](12-building-from-source.md)

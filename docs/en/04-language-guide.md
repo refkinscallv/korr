@@ -171,10 +171,10 @@ let list = html"<ul>{items}</ul>"   // arrays of html are joined, not re-escaped
 ```
 
 `html.raw(text)` marks trusted HTML that should not be escaped. See
-[Full-stack web](04-web.md#templates).
+[Full-stack web](06-web.md#templates).
 
 String methods (`upper`, `split`, `replace`, ...) are listed in the
-[standard library](03-standard-library.md#str-methods).
+[standard library](05-standard-library.md#str-methods).
 
 ## 6. Arrays
 
@@ -518,7 +518,7 @@ print(money.format(1500))
   `ImportError`.
 * Paths are relative to the importing file, not the working directory.
 * A bare name imports an installed package: `import "slug"` (see
-  [Packages](11-packages.md)).
+  [Packages](09-packages.md)).
 * `__dir__` and `__file__` are the absolute directory and path of the current file.
 * `os.is_main()` is `true` only in the file passed to `korr` — use it to run code
   (like starting a server) only when the file is executed directly, not imported:
@@ -565,3 +565,7 @@ catch finally throw import as true false null and or not`
 
 Special names: `self` (first parameter of methods), `_` (wildcard pattern),
 `__dir__`, `__file__`.
+
+---
+
+[← Getting started](03-getting-started.md) · [Docs index](README.md) · [Standard library →](05-standard-library.md)

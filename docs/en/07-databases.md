@@ -25,7 +25,7 @@ print(local.driver, db.drivers)                      // "sqlite" ["sqlite", "pos
 | `mysql://user:pass@host:port/db` or `mariadb://...` (`?socket=/path` for a Unix socket) | MySQL / MariaDB |
 
 Keep credentials out of source code: `db.open(os.env("DATABASE_URL"))` together
-with [`os.load_env()`](03-standard-library.md#os).
+with [`os.load_env()`](05-standard-library.md#os).
 
 SQLite connections enable foreign keys and wait up to 5 seconds when the file is
 locked.
@@ -150,7 +150,11 @@ app.listen(8080)
 * PostgreSQL and MySQL connections are plain TCP (or a Unix socket); use them on a
   trusted network or over a local socket. TLS to the database is not supported yet.
 * A Korr built with `--no-default-features` has no database drivers
-  (`db.drivers` is `[]`); see [Compiling](06-building.md#feature-flags).
+  (`db.drivers` is `[]`); see [Compiling](12-building-from-source.md#feature-flags).
 * PostgreSQL support uses the widely used `postgres` crate; Korr's own tests cover
   SQLite and MariaDB end-to-end. Run the PostgreSQL tests against your server with
   `KORR_TEST_POSTGRES=postgres://... korr test tests`.
+
+---
+
+[← Full-stack web with Korr](06-web.md) · [Docs index](README.md) · [CLI apps and the `korr` command →](08-cli.md)

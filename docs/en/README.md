@@ -2,23 +2,44 @@
 
 **Simple to write. Safe to run. Ready to ship.**
 
+Read the first three pages in order; after that, jump to what you need.
 
-| Guide | What you will learn |
+### Start here
+
+| Page | What you will learn |
 |---|---|
-| [1. Getting started](01-getting-started.md) | Install, first program, REPL, your first web project, reading errors |
-| [2. Language guide](02-language-guide.md) | Every piece of syntax: variables, types, strings, collections, operators, loops, `match`, functions, structs, errors, modules, type annotations |
-| [3. Standard library](03-standard-library.md) | Built-in functions, methods on str/array/map/numbers, and the `math`, `json`, `fs`, `os`, `time`, `encoding`, `crypto`, `html`, `http`, `db`, `log`, `re`, `path`, `csv` modules |
-| [4. Full-stack web](04-web.md) | Routing, requests and responses, templates, forms, cookies, static files, testing, deployment |
-| [5. CLI apps & the `korr` command](05-cli.md) | Command reference, writing tools, `korr test`, `korr build` |
-| [6. Compiling the Korr binary](06-building.md) | Building from source, installing, cross-compiling, CI |
-| [7. Node.js vs PHP vs Python vs Korr](07-comparison.md) | Feature-by-feature comparison, Korr's design choices, gaps and performance |
-| [8. Extending Korr with Rust](08-extending-with-rust.md) | Writing native functions and modules |
-| [9. Security model](09-security.md) | What Korr protects against and what is still your job |
-| [10. Databases](10-database.md) | SQLite, PostgreSQL and MySQL/MariaDB: queries, parameters, transactions, type mapping |
-| [11. Packages](11-packages.md) | `korr add`, `korr.json`, `korr.lock`, importing and publishing Git-based packages |
+| [1. Introduction](01-introduction.md) | What Korr is for, how it runs your code, strengths, current limitations, how it relates to Rust |
+| [2. Installation](02-installation.md) | Every way to install on Linux, macOS and Windows, requirements, editor support, updating, uninstalling, troubleshooting |
+| [3. Getting started](03-getting-started.md) | Your first program, the REPL, a full-stack project in 30 seconds, reading errors |
 
-Editor support: the VS Code extension in [`editors/vscode`](../../editors/vscode/README.md)
-adds syntax highlighting, the `.krr` file icon and snippets.
+### Guides
+
+| Page | What you will learn |
+|---|---|
+| [4. Language guide](04-language-guide.md) | Every piece of syntax: variables, types, strings, collections, operators, loops, `match`, functions, structs, errors, modules, type annotations |
+| [6. Full-stack web](06-web.md) | Routing, requests and responses, templates, forms, cookies, static files, middleware, testing |
+| [7. Databases](07-databases.md) | SQLite, PostgreSQL and MySQL/MariaDB: queries, parameters, transactions, type mapping |
+| [8. CLI apps & the `korr` command](08-cli.md) | Command reference, writing tools, `korr test`, `korr build` |
+| [9. Packages](09-packages.md) | `korr add`, `korr.json`, `korr.lock`, importing and publishing Git-based packages |
+
+### Reference
+
+| Page | What you will learn |
+|---|---|
+| [5. Standard library (API)](05-standard-library.md) | Every built-in function and method, and the `math`, `json`, `fs`, `os`, `time`, `encoding`, `crypto`, `html`, `http`, `db`, `log`, `re`, `path`, `csv` modules |
+| [11. Security model](11-security.md) | What Korr protects against and what is still your job |
+| [14. Node.js vs PHP vs Python vs Korr](14-comparison.md) | Feature-by-feature comparison, design choices, gaps and benchmarks |
+
+### Operations and contributing
+
+| Page | What you will learn |
+|---|---|
+| [10. Deployment](10-deployment.md) | One executable, configuration, systemd/launchd/Windows services, HTTPS with Caddy or Nginx, scaling, Docker, logs, updates, checklist |
+| [12. Building from source](12-building-from-source.md) | Compiling Korr, feature flags, cross-compiling, release automation, source layout |
+| [13. Extending Korr with Rust](13-extending-with-rust.md) | Writing native functions and modules |
+
+Project documents: [Roadmap](../../ROADMAP.md) · [Contributing](../../CONTRIBUTING.md) ·
+[Security policy](../../SECURITY.md) · [Changelog](../../CHANGELOG.md)
 
 ## Cheat sheet
 

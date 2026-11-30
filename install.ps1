@@ -5,7 +5,9 @@
 # Downloads the latest release, installs korr.exe to
 # %LOCALAPPDATA%\Programs\Korr, adds it to your user PATH and installs editor
 # support (VS Code, VSCodium, Cursor, Windsurf, Sublime Text, Vim, Neovim).
-# No administrator rights needed.
+# No administrator rights needed, and nothing else is required: korr.exe has no
+# runtime dependencies. Git is optional (only the package manager uses it); the
+# script offers to install it with winget.
 #
 # Options (when running the file directly):
 #   .\install.ps1 -Version v0.8.0    a specific release
@@ -15,6 +17,7 @@
 param(
     [string]$Version = "latest",
     [switch]$NoEditors,
+    [switch]$Yes,
     [switch]$Uninstall
 )
 
@@ -53,4 +56,18 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "korr setup failed" }
 } finally {
     Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+}
+
+# Optional: Git for packages (korr add / korr install).
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+    Write-Host ""
+    Write-Host "Optional: Git is not installed (needed for packages: korr add, korr install)."
+    if (Get-Command winget -ErrorAction SilentlyContinue) {
+        $answer = if ($Yes) { "y" } else { Read-Host "Install Git with winget? [Y/n]" }
+        if ($answer -eq "" -or $answer -match "^[yY]") {
+            winget install --id Git.Git -e --source winget --accept-package-agreements --accept-source-agreements
+        }
+    } else {
+        Write-Host "  Install it from https://git-scm.com/download/win"
+    }
 }

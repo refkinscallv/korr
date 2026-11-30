@@ -4,45 +4,19 @@
 
 ## 1. Install
 
-Korr is a single executable called `korr`.
-
-**Linux / macOS** — one command, no Rust needed:
-
 ```bash
+# Linux / macOS
 curl -fsSL https://raw.githubusercontent.com/refkinscallv/korr/main/install.sh | bash
 ```
 
-**Windows** (PowerShell, no administrator rights needed):
-
 ```powershell
+# Windows (PowerShell)
 irm https://raw.githubusercontent.com/refkinscallv/korr/main/install.ps1 | iex
 ```
 
-**Or download the installer** from the
-[latest release](https://github.com/refkinscallv/korr/releases/latest) and run it:
-`korr-setup-windows-x86_64.exe` (double-click), `korr-setup-macos-aarch64` /
-`korr-setup-macos-x86_64` or `korr-setup-linux-x86_64` / `-aarch64`
-(`chmod +x` it and run it from a terminal).
-
-Every method does the same three steps: puts `korr` on your PATH, installs editor
-support for the editors it finds (VS Code, VSCodium, Cursor, Windsurf, Sublime
-Text, Vim, Neovim — syntax highlighting, file icon, autocomplete with docs), and
-then `korr` is ready to use. Open a new terminal and restart your editor.
-
-```bash
-korr version          # korr 0.8.1
-```
-
-**From source** (needs Rust 1.85+, full guide: [Compiling the Korr binary](06-building.md)):
-
-```bash
-git clone https://github.com/refkinscallv/korr.git && cd korr
-./install.sh          # builds, installs to /usr/local/bin, sets up your editors
-```
-
-Later: `korr setup --editors-only` reinstalls editor support, `korr setup --uninstall`
-removes everything. Using Material Icon Theme or another icon theme? See
-[editors/vscode/README.md](../../editors/vscode/README.md).
+Open a new terminal and check that it works with `korr version`. Other options
+(installer files, archives, building from source), requirements and
+troubleshooting are in [Installation](02-installation.md).
 
 ## 2. Your first program
 
@@ -143,6 +117,10 @@ error[NameError]: Undefined variable 'totl'
 
 ## Next steps
 
-* [Language guide](02-language-guide.md) — every piece of syntax.
-* [Standard library](03-standard-library.md) — built-in functions and modules.
-* [Full-stack web](04-web.md) — routing, JSON, forms, templates, deployment.
+* [Language guide](04-language-guide.md) — every piece of syntax.
+* [Standard library](05-standard-library.md) — built-in functions and modules.
+* [Full-stack web](06-web.md) — routing, JSON, forms, templates, deployment.
+
+---
+
+[← Installation](02-installation.md) · [Docs index](README.md) · [Language guide →](04-language-guide.md)

@@ -1,0 +1,322 @@
+# Deployment
+
+[← Docs index](README.md)
+
+This guide takes a Korr program from your machine to a server: building one
+executable, configuring it, running it as a service, putting HTTPS in front,
+scaling, Docker, logs and updates. Examples use a web app made with
+`korr new myapp`, but everything except the proxy part applies to CLI tools too.
+
+## 1. Build one executable
+
+```bash
+cd myapp
+korr test                       # make sure the tests pass
+korr build main.krr -o myapp    # → ./myapp (Windows: myapp.exe)
+```
+
+`korr build` compiles every `.krr` file your program imports (including
+[packages](09-packages.md) from `korr_modules/`) and appends them to a copy of the
+`korr` runtime. The result:
+
+* runs on a machine **without Korr installed** and needs no system libraries;
+* is about 8 MB;
+* fails to build if any module has a syntax or name error, so a broken file never
+  reaches production.
+
+**Not inside the executable:** files your program reads at run time — `public/`
+(static files), `.env`, uploaded files, a SQLite database. Keep them **next to the
+executable**. Inside a built program, `__dir__` is the executable's folder, so
+`app.static("/public", "{__dir__}/public")` works wherever the program is started
+from.
+
+```text
+/srv/myapp/
+├── myapp          # the executable
+├── public/        # static files
+└── .env           # configuration (optional)
+```
+
+### Building for another system
+
+The executable contains the runtime it was built with, so build on the same
+operating system and CPU as the server — or pass another platform's `korr` with
+`--runtime`. Release archives contain exactly that runtime:
+
+```bash
+# On a Mac, build a Linux server binary:
+curl -fsSLO https://github.com/refkinscallv/korr/releases/latest/download/korr-linux-x86_64-musl.tar.gz
+tar -xzf korr-linux-x86_64-musl.tar.gz
+korr build main.krr --runtime ./korr -o myapp-linux
+```
+
+Use the `-musl` runtime for Linux servers: it is fully static and runs on any
+distribution, including Alpine and older releases.
+
+## 2. Configuration
+
+Read settings from environment variables, with defaults for development:
+
+```korr
+// no-check
+os.load_env("{__dir__}/.env")                  // optional; real env vars win
+let port = int(os.env("PORT", "8080"))
+let conn = db.open(os.env("DATABASE_URL", "sqlite:{__dir__}/app.db"))
+let secret = os.env("SECRET_KEY")
+if secret == null
+    throw error("SECRET_KEY is not set")
+```
+
+* Never commit secrets; keep `.env` out of Git and readable only by the service
+  user (`chmod 600 .env`).
+* `os.env` values are strings: convert with `int(...)`, compare with `== "true"`.
+
+## 3. Run as a service
+
+### Linux (systemd)
+
+```ini
+# /etc/systemd/system/myapp.service
+[Unit]
+Description=myapp (Korr)
+After=network.target
+
+[Service]
+User=myapp
+WorkingDirectory=/srv/myapp
+ExecStart=/srv/myapp/myapp
+Environment=PORT=8080
+EnvironmentFile=-/srv/myapp/.env
+Restart=always
+RestartSec=2
+
+# Hardening: the app can only write its own folder
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/myapp
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo useradd --system --home /srv/myapp --shell /usr/sbin/nologin myapp
+sudo chown -R myapp:myapp /srv/myapp
+sudo systemctl daemon-reload
+sudo systemctl enable --now myapp
+systemctl status myapp
+journalctl -u myapp -f          # logs
+```
+
+### macOS (launchd)
+
+```xml
+<!-- ~/Library/LaunchAgents/com.example.myapp.plist -->
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>com.example.myapp</string>
+    <key>ProgramArguments</key><array><string>/Users/me/myapp/myapp</string></array>
+    <key>EnvironmentVariables</key><dict><key>PORT</key><string>8080</string></dict>
+    <key>RunAtLoad</key><true/>
+    <key>KeepAlive</key><true/>
+    <key>StandardOutPath</key><string>/Users/me/myapp/myapp.log</string>
+    <key>StandardErrorPath</key><string>/Users/me/myapp/myapp.log</string>
+</dict>
+</plist>
+```
+
+```bash
+launchctl load ~/Library/LaunchAgents/com.example.myapp.plist
+```
+
+### Windows
+
+Windows services need a wrapper; [NSSM](https://nssm.cc) and
+[WinSW](https://github.com/winsw/winsw) both work:
+
+```powershell
+nssm install myapp C:\apps\myapp\myapp.exe
+nssm set myapp AppDirectory C:\apps\myapp
+nssm set myapp AppEnvironmentExtra PORT=8080
+nssm set myapp AppStdout C:\apps\myapp\myapp.log
+nssm set myapp AppStderr C:\apps\myapp\myapp.log
+nssm start myapp
+```
+
+## 4. HTTPS and a reverse proxy
+
+The built-in server speaks plain HTTP and handles **one request at a time**. In
+production, always put a reverse proxy in front of it. The proxy:
+
+* provides **HTTPS** (certificates, HTTP/2, compression),
+* reads slow clients' requests completely before passing them on, so one slow
+  connection cannot block your app,
+* spreads requests over several app instances ([scaling](#scaling)).
+
+Make the app listen on `127.0.0.1` only (the default for `app.listen(port)`), so it
+is reachable only through the proxy.
+
+### Caddy (automatic HTTPS)
+
+```text
+# /etc/caddy/Caddyfile
+example.com {
+    encode gzip
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+### Nginx
+
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name example.com;
+    ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+
+    client_max_body_size 10m;          # match app.limit(...)
+    gzip on;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 30s;
+    }
+}
+```
+
+Once HTTPS works, create cookies with `secure: true`
+(`http.cookie("sid", token, { secure: true })`).
+
+## Scaling
+
+Because one Korr process serves one request at a time, scale by running several
+processes and letting the proxy balance between them — roughly one per CPU core.
+
+```ini
+# /etc/systemd/system/myapp@.service — one instance per port
+[Service]
+User=myapp
+WorkingDirectory=/srv/myapp
+ExecStart=/srv/myapp/myapp
+Environment=PORT=%i
+EnvironmentFile=-/srv/myapp/.env
+Restart=always
+```
+
+```bash
+sudo systemctl enable --now myapp@8081 myapp@8082 myapp@8083 myapp@8084
+```
+
+```nginx
+upstream myapp {
+    server 127.0.0.1:8081;
+    server 127.0.0.1:8082;
+    server 127.0.0.1:8083;
+    server 127.0.0.1:8084;
+}
+# in the server block: proxy_pass http://myapp;
+```
+
+Caddy: `reverse_proxy 127.0.0.1:8081 127.0.0.1:8082 127.0.0.1:8083 127.0.0.1:8084`.
+
+With several instances, keep **all shared state in the database**: a map in one
+process (for example in-memory sessions) is not visible to the others. SQLite works
+with several processes on one machine (Korr waits up to 5 seconds for a lock); for
+heavier write loads or several machines use PostgreSQL or MySQL.
+
+## 5. Docker
+
+Use the static Linux runtime, so the image needs no build tools:
+
+```dockerfile
+# Dockerfile
+FROM alpine:3.20 AS build
+ARG KORR_VERSION=latest
+RUN apk add --no-cache curl \
+ && if [ "$KORR_VERSION" = latest ]; then base=https://github.com/refkinscallv/korr/releases/latest/download; \
+    else base=https://github.com/refkinscallv/korr/releases/download/$KORR_VERSION; fi \
+ && curl -fsSL "$base/korr-linux-$(uname -m)-musl.tar.gz" | tar -xz -C /usr/local/bin korr
+WORKDIR /app
+COPY . .
+RUN korr test && korr build main.krr -o /app/server
+
+FROM alpine:3.20
+RUN apk add --no-cache ca-certificates && adduser -D -H app
+WORKDIR /app
+COPY --from=build /app/server /app/server
+COPY --from=build /app/public /app/public
+USER app
+ENV PORT=8080
+EXPOSE 8080
+CMD ["/app/server"]
+```
+
+Inside a container the app must listen on all interfaces, so start the server with
+`app.listen(port, "0.0.0.0")` (for example when `os.env("IN_DOCKER")` is set).
+
+```bash
+docker build -t myapp .
+docker run -p 8080:8080 -e SECRET_KEY=... myapp
+```
+
+## 6. Logs and health checks
+
+* The server prints one access-log line per request to stdout and errors to
+  stderr; systemd, launchd, NSSM and Docker collect both.
+* Structured logs for log tools: `log.format("json")`; to a file:
+  `log.output("{__dir__}/app.log")`.
+* Add a cheap endpoint for load balancers and uptime monitors:
+
+```korr
+// no-check
+app.get("/health", fn(req) => { ok: true })
+```
+
+## 7. Database
+
+* **SQLite:** back up with the `sqlite3` tool (`sqlite3 app.db ".backup backup.db"`)
+  or by copying the file while the app is stopped.
+* **Schema changes:** keep numbered SQL files (`migrations/001_users.sql`, ...) and
+  apply the ones that have not run yet at start-up, recording them in a
+  `schema_migrations` table — inside `conn.transaction(...)`.
+* Use a database user with only the rights the app needs.
+
+See [Databases](07-databases.md) for the API.
+
+## 8. Updates and rollback
+
+```bash
+korr build main.krr -o myapp.new
+scp myapp.new server:/srv/myapp/
+ssh server 'cd /srv/myapp && cp myapp myapp.prev && mv myapp.new myapp && sudo systemctl restart myapp'
+# roll back: mv myapp.prev myapp && sudo systemctl restart myapp
+```
+
+Update Korr itself regularly (re-run the installer) and rebuild, so your
+executables include the latest fixes.
+
+## Production checklist
+
+- [ ] HTTPS through a reverse proxy; the app listens on `127.0.0.1`
+- [ ] Several instances if traffic needs it ([scaling](#scaling)), shared state in the database
+- [ ] Secrets in environment variables or a `chmod 600` `.env`, never in Git
+- [ ] Cookies with `secure: true`; passwords with `crypto.hash_password`
+- [ ] Request body limit set with `app.limit(...)` and the proxy's body limit
+- [ ] Service runs as its own non-root user, writes only its own folder
+- [ ] Logs collected; `/health` endpoint monitored
+- [ ] Database backups scheduled and restore tested
+- [ ] `korr test` passes before every deploy
+
+See also the [Security model](11-security.md).
+
+---
+
+[← Packages](09-packages.md) · [Docs index](README.md) · [Security model →](11-security.md)

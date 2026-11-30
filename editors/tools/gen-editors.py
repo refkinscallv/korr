@@ -3,7 +3,7 @@
 
     python3 editors/tools/gen-editors.py
 
-Reads docs/en/03-standard-library.md and
+Reads docs/en/05-standard-library.md and
 editors/vscode/syntaxes/korr.tmLanguage.json, and writes:
 
   editors/vscode/api.json                   completion/hover data (VS Code)
@@ -18,7 +18,7 @@ import plistlib
 import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-EN = os.path.join(ROOT, "docs/en/03-standard-library.md")
+EN = os.path.join(ROOT, "docs/en/05-standard-library.md")
 
 MODULES = ["math", "json", "fs", "os", "time", "encoding", "crypto", "html", "http", "db", "log", "re", "path", "csv"]
 # Variable names used in the docs for values of a type.

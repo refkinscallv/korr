@@ -37,36 +37,25 @@ app.listen(8080)
 |---|---|
 | **Easy to learn** | Indentation-based blocks, one obvious way to do things, and error messages that point at the line, explain the problem and suggest a fix (`did you mean 'total'?`). |
 | **Safe by default** | No silent type coercion (`"1" + 1` is an error, not `"11"`), checked integer overflow, bounds-checked indexing, XSS-safe `html"..."` templates, safe static file serving, secure HTTP headers, constant-time comparisons, PBKDF2 password hashing. The interpreter itself is written in safe Rust. |
-| **Fast** | Compiled to bytecode for a register VM written in safe Rust: loops and arithmetic run on par with PHP 8.4 and ~6× faster than Python 3.12 (see the [benchmarks](docs/en/07-comparison.md#performance)). One native binary that starts in milliseconds. |
+| **Fast** | Compiled to bytecode for a register VM written in safe Rust: loops and arithmetic run on par with PHP 8.4 and ~6× faster than Python 3.12 (see the [benchmarks](docs/en/14-comparison.md#performance)). One native binary that starts in milliseconds. |
 | **Databases built in** | SQLite, PostgreSQL and MySQL/MariaDB through one API, with bound parameters by default (no SQL injection through values) and transactions. |
 | **Full-stack out of the box** | HTTP server and router, HTTP client, JSON, cookies, form/JSON bodies, static files, templates, logging, regex, CSV, `.env` files, a request simulator for tests — no framework or package needed. |
 | **Great for the command line** | `os.args()`, `input()`, `fs`, `os.exec` (no shell injection), exit codes, and `korr build` turns any script into a standalone executable. |
 | **Rust-powered** | `struct` + `impl`, `match` with ranges/guards/array patterns, `..` / `..=` ranges, `->` return types, and native modules are plain Rust closures. |
 
-## Quick start
+## Install
 
-**Linux / macOS** — one command, no Rust needed:
+| System | Command |
+|---|---|
+| **Linux, macOS** | `curl -fsSL https://raw.githubusercontent.com/refkinscallv/korr/main/install.sh \| bash` |
+| **Windows** (PowerShell) | `irm https://raw.githubusercontent.com/refkinscallv/korr/main/install.ps1 \| iex` |
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/refkinscallv/korr/main/install.sh | bash
-```
-
-**Windows** (PowerShell, no administrator rights needed):
-
-```powershell
-irm https://raw.githubusercontent.com/refkinscallv/korr/main/install.ps1 | iex
-```
-
-**Or download the installer** from the
-[latest release](https://github.com/refkinscallv/korr/releases/latest) and run it:
-`korr-setup-windows-x86_64.exe` (double-click), `korr-setup-macos-aarch64` /
-`korr-setup-macos-x86_64` or `korr-setup-linux-x86_64` / `-aarch64`
-(`chmod +x` it and run it from a terminal).
-
-Every method does the same three steps: puts `korr` on your PATH, installs editor
-support for the editors it finds (VS Code, VSCodium, Cursor, Windsurf, Sublime
-Text, Vim, Neovim — syntax highlighting, file icon, autocomplete with docs), and
-then `korr` is ready to use. Open a new terminal and restart your editor.
+Or download an installer (`korr-setup-*`) from the
+[latest release](https://github.com/refkinscallv/korr/releases/latest). Prebuilt
+releases need nothing else installed. The installer puts `korr` on your PATH and
+sets up VS Code, Cursor, VSCodium, Windsurf, Sublime Text, Vim and Neovim
+(highlighting, file icon, autocomplete with docs). All options, requirements and
+building from source: **[Installation](docs/en/02-installation.md)**.
 
 ```bash
 korr -e 'print("Hello, Korr!")'
@@ -76,9 +65,6 @@ korr main.krr            # http://localhost:8080
 korr test                # run its tests
 korr build main.krr      # ./main is a single executable you can deploy
 ```
-
-From source: `git clone https://github.com/refkinscallv/korr.git && cd korr && ./install.sh`
-(needs Rust 1.85+, see [Compiling the Korr binary](docs/en/06-building.md)).
 
 ## A taste of the language
 
@@ -117,31 +103,29 @@ catch err
 
 ## Documentation
 
-| Guide |
-|---|
-| [Getting started](docs/en/01-getting-started.md) |
-| [Language guide](docs/en/02-language-guide.md) |
-| [Standard library](docs/en/03-standard-library.md) |
-| [Full-stack web](docs/en/04-web.md) |
-| [CLI apps & the `korr` command](docs/en/05-cli.md) |
-| [Compiling the Korr binary](docs/en/06-building.md) |
-| [Node.js vs PHP vs Python vs Korr](docs/en/07-comparison.md) |
-| [Extending Korr with Rust](docs/en/08-extending-with-rust.md) |
-| [Security model](docs/en/09-security.md) |
-| [Databases](docs/en/10-database.md) |
-| [Packages](docs/en/11-packages.md) |
+| Start here | Guides | Reference & operations |
+|---|---|---|
+| [Introduction](docs/en/01-introduction.md) — what Korr is, strengths, limits | [Language guide](docs/en/04-language-guide.md) | [Standard library (API)](docs/en/05-standard-library.md) |
+| [Installation](docs/en/02-installation.md) — every OS, every option | [Full-stack web](docs/en/06-web.md) | [Deployment](docs/en/10-deployment.md) |
+| [Getting started](docs/en/03-getting-started.md) — first program and web app | [Databases](docs/en/07-databases.md) | [Security model](docs/en/11-security.md) |
+| | [CLI apps & the `korr` command](docs/en/08-cli.md) | [Building from source](docs/en/12-building-from-source.md) |
+| | [Packages](docs/en/09-packages.md) | [Extending Korr with Rust](docs/en/13-extending-with-rust.md) |
+| | | [Node.js vs PHP vs Python vs Korr](docs/en/14-comparison.md) |
 
 ## Status
 
-Korr 0.8 is a young language. The core language, standard library, web server and
-tooling described in the docs are implemented and covered by tests
-(`cargo test --release` and `korr test tests`). Honest limitations — for example,
-the HTTP server handles one request at a time and there is no async/await yet — are
-listed in [the comparison guide](docs/en/07-comparison.md#not-in-korr-yet).
+Korr 0.8 is young: the language, standard library, web server and tooling in the
+docs are implemented and tested on Linux, macOS and Windows. It is a good fit for
+APIs, websites and internal tools with modest traffic, and for CLI tools. Know the
+limits before you choose it — the built-in server handles one request at a time,
+types are checked at run time, and there are no WebSockets yet: see
+[Introduction → Limitations](docs/en/01-introduction.md#limitations-today) and the
+[roadmap](ROADMAP.md).
 
 ## Contributing
 
-Contributions are welcome — bug reports, docs, examples, packages and code. Read
+Contributions are welcome — bug reports, docs, examples, packages and code. See
+what is planned in the [roadmap](ROADMAP.md), then read
 [CONTRIBUTING.md](CONTRIBUTING.md) to get started, and follow the
 [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as
 described in [SECURITY.md](SECURITY.md). Changes are listed in
