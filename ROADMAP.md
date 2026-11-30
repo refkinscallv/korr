@@ -32,7 +32,7 @@ In 0.9 "Agate":
 * Done: Migrations with `conn.migrate(dir)`
 * Done: Source tree organised by component, rustfmt and Clippy in CI, developer documentation
 
-In 0.10 "Basalt" (in progress, not released yet):
+In 0.10 "Basalt":
 
 * Done: Enums with data and exhaustive `match`
 * Done: Command-line programs: `cli.parse` (options, arguments, generated help), the
@@ -42,7 +42,7 @@ In 0.10 "Basalt" (in progress, not released yet):
   formatting, errors as you type
 * Done: Benchmark suite with 23 workloads, start-up time and memory (`bench/run.py`)
 
-## Phase 1: production-ready backend (0.10 "Basalt" and later)
+## Phase 1: production-ready backend (0.11 "Corundum" and later)
 
 The biggest limit today is that the server handles one request at a time.
 

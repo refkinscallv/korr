@@ -7,7 +7,10 @@ contain breaking changes).
 
 ## [Unreleased]
 
-Work towards 0.10 "Basalt".
+## [0.10.0] "Basalt" - 2026-12-01
+
+A release for command-line programs and for the editor, with enums as the first
+step towards a safer language.
 
 ### Added
 
