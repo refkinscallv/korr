@@ -15,7 +15,7 @@ use std::rc::{Rc, Weak};
 
 use super::json::{decode as json_decode, encode_value};
 use super::{arity, fn_arg, make_module, str_arg};
-use crate::runtime::interp::{rt, rt_hint, type_error, Flow, Interp, R};
+use crate::runtime::interp::{Flow, Interp, R, rt, rt_hint, type_error};
 use crate::runtime::value::{Map, Value};
 
 /// Driver-neutral value used for parameters and results.
@@ -72,6 +72,7 @@ fn db_err(msg: impl Into<String>) -> Flow {
 /// Rewrites placeholders for the target driver.
 /// * array params: `?` placeholders (rewritten to `$1, $2` for PostgreSQL)
 /// * map params:   `:name` placeholders (rewritten to `?` / `$n`)
+///
 /// Quoted strings, quoted identifiers and comments are left untouched.
 fn prepare_sql(sql: &str, kind: Kind, params: &Value) -> R<(String, Vec<DbVal>)> {
     let named = match params {
@@ -87,7 +88,7 @@ fn prepare_sql(sql: &str, kind: Kind, params: &Value) -> R<(String, Vec<DbVal>)>
                 "TypeError",
                 format!("SQL parameters must be an array or a map, got {}", other.type_name()),
                 "conn.query(\"... WHERE id = ?\", [id]) or conn.query(\"... WHERE id = :id\", { id: id })",
-            ))
+            ));
         }
     };
     let chars: Vec<char> = sql.chars().collect();
@@ -141,7 +142,10 @@ fn prepare_sql(sql: &str, kind: Kind, params: &Value) -> R<(String, Vec<DbVal>)>
             '?' if named.is_none() => {
                 count += 1;
                 let v = positional.get(count - 1).ok_or_else(|| {
-                    rt("DatabaseError", format!("SQL has more '?' placeholders than the {} value(s) given", positional.len()))
+                    rt(
+                        "DatabaseError",
+                        format!("SQL has more '?' placeholders than the {} value(s) given", positional.len()),
+                    )
                 })?;
                 vals.push(to_dbval(v)?);
                 push_placeholder(&mut out, count);
@@ -159,7 +163,9 @@ fn prepare_sql(sql: &str, kind: Kind, params: &Value) -> R<(String, Vec<DbVal>)>
                 }
                 let name: String = chars[start..j].iter().collect();
                 let m = named.as_ref().unwrap();
-                let v = m.get(&name).ok_or_else(|| rt("DatabaseError", format!("No value given for SQL parameter ':{}'", name)))?;
+                let v = m
+                    .get(&name)
+                    .ok_or_else(|| rt("DatabaseError", format!("No value given for SQL parameter ':{}'", name)))?;
                 count += 1;
                 vals.push(to_dbval(v)?);
                 push_placeholder(&mut out, count);
@@ -268,8 +274,9 @@ mod sqlite_impl {
     }
 
     pub fn open(path: &str) -> Result<rusqlite::Connection, String> {
-        let c = if path == ":memory:" { rusqlite::Connection::open_in_memory() } else { rusqlite::Connection::open(path) }
-            .map_err(|e| e.to_string())?;
+        let c =
+            if path == ":memory:" { rusqlite::Connection::open_in_memory() } else { rusqlite::Connection::open(path) }
+                .map_err(|e| e.to_string())?;
         c.busy_timeout(std::time::Duration::from_secs(5)).map_err(|e| e.to_string())?;
         c.execute_batch("PRAGMA foreign_keys = ON;").map_err(|e| e.to_string())?;
         Ok(c)
@@ -290,7 +297,8 @@ mod sqlite_impl {
     pub fn query(c: &mut rusqlite::Connection, sql: &str, params: Vec<DbVal>) -> Result<Rows, String> {
         let mut stmt = c.prepare(sql).map_err(|e| e.to_string())?;
         let cols: Vec<String> = stmt.column_names().iter().map(|s| s.to_string()).collect();
-        let mut rows = stmt.query(rusqlite::params_from_iter(params.into_iter().map(param))).map_err(|e| e.to_string())?;
+        let mut rows =
+            stmt.query(rusqlite::params_from_iter(params.into_iter().map(param))).map_err(|e| e.to_string())?;
         let mut out = Vec::new();
         while let Some(row) = rows.next().map_err(|e| e.to_string())? {
             let mut vals = Vec::with_capacity(cols.len());
@@ -488,9 +496,9 @@ mod pg_impl {
 #[cfg(feature = "mysql")]
 mod mysql_impl {
     use super::{DbVal, Rows};
+    use mysql::Value as MV;
     use mysql::consts::ColumnType as CT;
     use mysql::prelude::Queryable;
-    use mysql::Value as MV;
 
     fn param(v: DbVal) -> MV {
         match v {
@@ -506,7 +514,13 @@ mod mysql_impl {
         match v {
             MV::NULL => DbVal::Null,
             MV::Int(n) => DbVal::Int(n),
-            MV::UInt(n) => if n <= i64::MAX as u64 { DbVal::Int(n as i64) } else { DbVal::Float(n as f64) },
+            MV::UInt(n) => {
+                if n <= i64::MAX as u64 {
+                    DbVal::Int(n as i64)
+                } else {
+                    DbVal::Float(n as f64)
+                }
+            }
             MV::Float(f) => DbVal::Float(f as f64),
             MV::Double(f) => DbVal::Float(f),
             MV::Date(y, mo, d, h, mi, s, us) => {
@@ -523,9 +537,15 @@ mod mysql_impl {
             MV::Bytes(b) => {
                 let text = String::from_utf8_lossy(&b).to_string();
                 match ty {
-                    CT::MYSQL_TYPE_TINY | CT::MYSQL_TYPE_SHORT | CT::MYSQL_TYPE_LONG | CT::MYSQL_TYPE_LONGLONG
-                    | CT::MYSQL_TYPE_INT24 | CT::MYSQL_TYPE_YEAR => text.parse().map(DbVal::Int).unwrap_or(DbVal::Text(text)),
-                    CT::MYSQL_TYPE_FLOAT | CT::MYSQL_TYPE_DOUBLE => text.parse().map(DbVal::Float).unwrap_or(DbVal::Text(text)),
+                    CT::MYSQL_TYPE_TINY
+                    | CT::MYSQL_TYPE_SHORT
+                    | CT::MYSQL_TYPE_LONG
+                    | CT::MYSQL_TYPE_LONGLONG
+                    | CT::MYSQL_TYPE_INT24
+                    | CT::MYSQL_TYPE_YEAR => text.parse().map(DbVal::Int).unwrap_or(DbVal::Text(text)),
+                    CT::MYSQL_TYPE_FLOAT | CT::MYSQL_TYPE_DOUBLE => {
+                        text.parse().map(DbVal::Float).unwrap_or(DbVal::Text(text))
+                    }
                     CT::MYSQL_TYPE_JSON => DbVal::Json(text),
                     _ => DbVal::Text(text),
                 }
@@ -606,9 +626,12 @@ fn open(url: &str) -> R<Conn> {
     if lower.starts_with("mysql://") || lower.starts_with("mariadb://") {
         #[cfg(feature = "mysql")]
         {
-            let fixed = if lower.starts_with("mariadb://") { format!("mysql://{}", &url[10..]) } else { url.to_string() };
+            let fixed =
+                if lower.starts_with("mariadb://") { format!("mysql://{}", &url[10..]) } else { url.to_string() };
             let opts = mysql::Opts::from_url(&fixed).map_err(|e| db_err(format!("Invalid MySQL URL: {}", e)))?;
-            return mysql::Conn::new(opts).map(Conn::Mysql).map_err(|e| db_err(format!("Cannot connect to MySQL: {}", e)));
+            return mysql::Conn::new(opts)
+                .map(Conn::Mysql)
+                .map_err(|e| db_err(format!("Cannot connect to MySQL: {}", e)));
         }
         #[cfg(not(feature = "mysql"))]
         return Err(db_err("This Korr was built without MySQL support (feature 'mysql')"));
@@ -661,66 +684,84 @@ fn connection(conn: Conn) -> Value {
     let Value::Map(m) = &map else { unreachable!() };
     let weak: Weak<RefCell<Map>> = Rc::downgrade(m);
     let mut mm = m.borrow_mut();
-    mm.set("driver", Value::str(match kind {
-        Kind::Sqlite => "sqlite",
-        Kind::Postgres => "postgres",
-        Kind::Mysql => "mysql",
-    }));
+    mm.set(
+        "driver",
+        Value::str(match kind {
+            Kind::Sqlite => "sqlite",
+            Kind::Postgres => "postgres",
+            Kind::Mysql => "mysql",
+        }),
+    );
 
     let c = shared.clone();
-    mm.set("exec", Value::native("conn.exec", move |_, args| {
-        arity("exec", &args, 1, 2)?;
-        let sql = str_arg("exec", &args, 0)?;
-        let params = args.get(1).cloned().unwrap_or(Value::Null);
-        with_conn(&c, |conn| {
-            let (sql, vals) = prepare_sql(&sql, conn.kind(), &params)?;
-            let (affected, id) = conn.exec(&sql, vals).map_err(db_err)?;
-            let mut r = Map::new();
-            r.set("affected", Value::Int(affected));
-            r.set("last_id", id.map(Value::Int).unwrap_or(Value::Null));
-            Ok(Value::map(r))
-        })
-    }));
+    mm.set(
+        "exec",
+        Value::native("conn.exec", move |_, args| {
+            arity("exec", &args, 1, 2)?;
+            let sql = str_arg("exec", &args, 0)?;
+            let params = args.get(1).cloned().unwrap_or(Value::Null);
+            with_conn(&c, |conn| {
+                let (sql, vals) = prepare_sql(&sql, conn.kind(), &params)?;
+                let (affected, id) = conn.exec(&sql, vals).map_err(db_err)?;
+                let mut r = Map::new();
+                r.set("affected", Value::Int(affected));
+                r.set("last_id", id.map(Value::Int).unwrap_or(Value::Null));
+                Ok(Value::map(r))
+            })
+        }),
+    );
     let c = shared.clone();
     mm.set("query", Value::native("conn.query", move |_, args| Ok(Value::array(run_query(&c, "query", &args)?))));
     let c = shared.clone();
-    mm.set("one", Value::native("conn.one", move |_, args| {
-        Ok(run_query(&c, "one", &args)?.into_iter().next().unwrap_or(Value::Null))
-    }));
+    mm.set(
+        "one",
+        Value::native("conn.one", move |_, args| {
+            Ok(run_query(&c, "one", &args)?.into_iter().next().unwrap_or(Value::Null))
+        }),
+    );
     let c = shared.clone();
-    mm.set("value", Value::native("conn.value", move |_, args| {
-        let first = run_query(&c, "value", &args)?.into_iter().next();
-        Ok(match first {
-            Some(Value::Map(m)) => m.borrow().values().first().cloned().unwrap_or(Value::Null),
-            _ => Value::Null,
-        })
-    }));
+    mm.set(
+        "value",
+        Value::native("conn.value", move |_, args| {
+            let first = run_query(&c, "value", &args)?.into_iter().next();
+            Ok(match first {
+                Some(Value::Map(m)) => m.borrow().values().first().cloned().unwrap_or(Value::Null),
+                _ => Value::Null,
+            })
+        }),
+    );
     let c = shared.clone();
-    mm.set("transaction", Value::native("conn.transaction", move |it: &mut Interp, args| {
-        arity("transaction", &args, 1, 1)?;
-        let f = fn_arg("transaction", &args, 0)?;
-        let begin = match with_conn(&c, |conn| Ok(conn.kind()))? {
-            Kind::Mysql => "START TRANSACTION",
-            _ => "BEGIN",
-        };
-        with_conn(&c, |conn| conn.exec(begin, Vec::new()).map_err(db_err))?;
-        let this = weak.upgrade().map(Value::Map).unwrap_or(Value::Null);
-        match it.call_simple(&f, vec![this]) {
-            Ok(v) => {
-                with_conn(&c, |conn| conn.exec("COMMIT", Vec::new()).map_err(db_err))?;
-                Ok(v)
+    mm.set(
+        "transaction",
+        Value::native("conn.transaction", move |it: &mut Interp, args| {
+            arity("transaction", &args, 1, 1)?;
+            let f = fn_arg("transaction", &args, 0)?;
+            let begin = match with_conn(&c, |conn| Ok(conn.kind()))? {
+                Kind::Mysql => "START TRANSACTION",
+                _ => "BEGIN",
+            };
+            with_conn(&c, |conn| conn.exec(begin, Vec::new()).map_err(db_err))?;
+            let this = weak.upgrade().map(Value::Map).unwrap_or(Value::Null);
+            match it.call_simple(&f, vec![this]) {
+                Ok(v) => {
+                    with_conn(&c, |conn| conn.exec("COMMIT", Vec::new()).map_err(db_err))?;
+                    Ok(v)
+                }
+                Err(e) => {
+                    let _ = with_conn(&c, |conn| conn.exec("ROLLBACK", Vec::new()).map_err(db_err));
+                    Err(e)
+                }
             }
-            Err(e) => {
-                let _ = with_conn(&c, |conn| conn.exec("ROLLBACK", Vec::new()).map_err(db_err));
-                Err(e)
-            }
-        }
-    }));
+        }),
+    );
     let c = shared;
-    mm.set("close", Value::native("conn.close", move |_, _| {
-        c.borrow_mut().take();
-        Ok(Value::Null)
-    }));
+    mm.set(
+        "close",
+        Value::native("conn.close", move |_, _| {
+            c.borrow_mut().take();
+            Ok(Value::Null)
+        }),
+    );
     drop(mm);
     map
 }
@@ -739,11 +780,14 @@ fn drivers() -> Vec<&'static str> {
 
 pub fn module() -> Value {
     make_module(vec![
-        ("open", Value::native("db.open", |_, args| {
-            arity("db.open", &args, 1, 1)?;
-            let url = str_arg("db.open", &args, 0)?;
-            Ok(connection(open(&url)?))
-        })),
+        (
+            "open",
+            Value::native("db.open", |_, args| {
+                arity("db.open", &args, 1, 1)?;
+                let url = str_arg("db.open", &args, 0)?;
+                Ok(connection(open(&url)?))
+            }),
+        ),
         ("drivers", Value::array(drivers().into_iter().map(Value::str).collect())),
     ])
 }
@@ -758,7 +802,13 @@ mod tests {
 
     #[test]
     fn placeholders_skip_strings_and_comments() {
-        let (sql, vals) = prepare_sql("SELECT '?', \"a?\" -- ?\n FROM t WHERE a = ? /* ? */", Kind::Postgres, &arr(vec![Value::Int(1)])).ok().unwrap();
+        let (sql, vals) = prepare_sql(
+            "SELECT '?', \"a?\" -- ?\n FROM t WHERE a = ? /* ? */",
+            Kind::Postgres,
+            &arr(vec![Value::Int(1)]),
+        )
+        .ok()
+        .unwrap();
         assert_eq!(sql, "SELECT '?', \"a?\" -- ?\n FROM t WHERE a = $1 /* ? */");
         assert_eq!(vals.len(), 1);
     }
@@ -767,7 +817,10 @@ mod tests {
     fn named_parameters_and_casts() {
         let mut m = Map::new();
         m.set("id", Value::Int(7));
-        let (sql, vals) = prepare_sql("SELECT x::text FROM t WHERE id = :id OR parent = :id", Kind::Postgres, &Value::map(m)).ok().unwrap();
+        let (sql, vals) =
+            prepare_sql("SELECT x::text FROM t WHERE id = :id OR parent = :id", Kind::Postgres, &Value::map(m))
+                .ok()
+                .unwrap();
         assert_eq!(sql, "SELECT x::text FROM t WHERE id = $1 OR parent = $2");
         assert_eq!(vals.len(), 2);
     }

@@ -30,6 +30,8 @@ pub(super) fn new_project(name: &str) -> i32 {
         eprintln!("error: cannot create project: {}", e);
         return 1;
     }
-    println!("Created {name}/\n\n  cd {name}\n  korr main.krr        # start the dev server on http://localhost:8080\n  korr test            # run the tests\n  korr build main.krr  # ship a single executable");
+    println!(
+        "Created {name}/\n\n  cd {name}\n  korr main.krr        # start the dev server on http://localhost:8080\n  korr test            # run the tests\n  korr build main.krr  # ship a single executable"
+    );
     0
 }

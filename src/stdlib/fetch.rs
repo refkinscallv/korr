@@ -16,7 +16,7 @@ use std::time::Duration;
 use super::json::{decode as json_decode, encode_value};
 use super::sys::url_encode;
 use super::{arity, str_arg};
-use crate::runtime::interp::{rt, rt_hint, type_error, R};
+use crate::runtime::interp::{R, rt, rt_hint, type_error};
 use crate::runtime::value::{Map, Value};
 
 const MAX_RESPONSE: u64 = 50 * 1024 * 1024;
@@ -93,7 +93,8 @@ pub fn request(method: &str, url: &str, options: Option<&Value>) -> R<Value> {
         }
         hmap.set(k.as_str(), Value::string(val));
     }
-    let bytes = response.into_body().with_config().limit(MAX_RESPONSE).read_to_vec().map_err(|e| fail(e.to_string()))?;
+    let bytes =
+        response.into_body().with_config().limit(MAX_RESPONSE).read_to_vec().map_err(|e| fail(e.to_string()))?;
     let text = String::from_utf8_lossy(&bytes).to_string();
     let json = if content_type.contains("json") { json_decode(&text).unwrap_or(Value::Null) } else { Value::Null };
     let mut out = Map::new();
@@ -109,17 +110,23 @@ pub fn natives() -> Vec<(&'static str, Value)> {
     let mut v = Vec::new();
     for (name, method) in [("get", "GET"), ("post", "POST"), ("put", "PUT"), ("patch", "PATCH"), ("delete", "DELETE")] {
         let full = format!("http.{}", name);
-        v.push((name, Value::native(&full.clone(), move |_, args| {
-            arity(&full, &args, 1, 2)?;
-            let url = str_arg(&full, &args, 0)?;
-            request(method, &url, args.get(1))
-        })));
+        v.push((
+            name,
+            Value::native(&full.clone(), move |_, args| {
+                arity(&full, &args, 1, 2)?;
+                let url = str_arg(&full, &args, 0)?;
+                request(method, &url, args.get(1))
+            }),
+        ));
     }
-    v.push(("fetch", Value::native("http.fetch", |_, args| {
-        arity("http.fetch", &args, 2, 3)?;
-        let method = str_arg("http.fetch", &args, 0)?.to_uppercase();
-        let url = str_arg("http.fetch", &args, 1)?;
-        request(&method, &url, args.get(2))
-    })));
+    v.push((
+        "fetch",
+        Value::native("http.fetch", |_, args| {
+            arity("http.fetch", &args, 2, 3)?;
+            let method = str_arg("http.fetch", &args, 0)?.to_uppercase();
+            let url = str_arg("http.fetch", &args, 1)?;
+            request(&method, &url, args.get(2))
+        }),
+    ));
     v
 }

@@ -18,14 +18,7 @@ pub struct KorrError {
 
 impl KorrError {
     pub fn new(kind: &str, message: impl Into<String>, line: u32) -> Self {
-        Self {
-            kind: kind.to_string(),
-            message: message.into(),
-            line,
-            file: None,
-            hint: None,
-            trace: Vec::new(),
-        }
+        Self { kind: kind.to_string(), message: message.into(), line, file: None, hint: None, trace: Vec::new() }
     }
 
     pub fn hint(mut self, hint: impl Into<String>) -> Self {
@@ -45,11 +38,8 @@ impl KorrError {
     /// ```
     pub fn render(&self, source: Option<&str>) -> String {
         let color = std::io::stderr().is_terminal() && std::env::var_os("NO_COLOR").is_none();
-        let (red, blue, bold, dim, reset) = if color {
-            ("\x1b[31;1m", "\x1b[34;1m", "\x1b[1m", "\x1b[2m", "\x1b[0m")
-        } else {
-            ("", "", "", "", "")
-        };
+        let (red, blue, bold, dim, reset) =
+            if color { ("\x1b[31;1m", "\x1b[34;1m", "\x1b[1m", "\x1b[2m", "\x1b[0m") } else { ("", "", "", "", "") };
         let mut out = format!("{red}error[{}]{reset}{bold}: {}{reset}\n", self.kind, self.message);
         let file = self.file.as_deref().unwrap_or("<input>");
         if self.line > 0 {

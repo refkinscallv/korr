@@ -6,23 +6,77 @@ use std::rc::Rc;
 
 use super::{arity, call_cb, fn_arg, int_arg, num_arg, opt_int, opt_str, str_arg};
 use crate::error::suggest;
-use crate::runtime::interp::{compare, norm_index, rt, rt_hint, slice_bounds, type_error, Interp, R};
-use crate::runtime::value::{fmt_float, values_equal, Map, Value};
+use crate::runtime::interp::{Interp, R, compare, norm_index, rt, rt_hint, slice_bounds, type_error};
+use crate::runtime::value::{Map, Value, fmt_float, values_equal};
 
 const STR_METHODS: &[&str] = &[
-    "len", "upper", "lower", "trim", "trim_start", "trim_end", "split", "lines", "chars", "contains", "starts_with",
-    "ends_with", "index_of", "replace", "repeat", "reverse", "is_empty", "pad_start", "pad_end", "capitalize", "slice",
+    "len",
+    "upper",
+    "lower",
+    "trim",
+    "trim_start",
+    "trim_end",
+    "split",
+    "lines",
+    "chars",
+    "contains",
+    "starts_with",
+    "ends_with",
+    "index_of",
+    "replace",
+    "repeat",
+    "reverse",
+    "is_empty",
+    "pad_start",
+    "pad_end",
+    "capitalize",
+    "slice",
     "count",
 ];
 const ARRAY_METHODS: &[&str] = &[
-    "len", "push", "pop", "shift", "unshift", "insert", "remove_at", "remove", "clear", "contains", "index_of", "join",
-    "reverse", "sort", "map", "filter", "reduce", "each", "find", "find_index", "any", "all", "count", "sum", "min",
-    "max", "first", "last", "slice", "concat", "unique", "flatten", "chunk", "zip", "is_empty", "copy", "get", "take",
-    "skip", "group_by",
+    "len",
+    "push",
+    "pop",
+    "shift",
+    "unshift",
+    "insert",
+    "remove_at",
+    "remove",
+    "clear",
+    "contains",
+    "index_of",
+    "join",
+    "reverse",
+    "sort",
+    "map",
+    "filter",
+    "reduce",
+    "each",
+    "find",
+    "find_index",
+    "any",
+    "all",
+    "count",
+    "sum",
+    "min",
+    "max",
+    "first",
+    "last",
+    "slice",
+    "concat",
+    "unique",
+    "flatten",
+    "chunk",
+    "zip",
+    "is_empty",
+    "copy",
+    "get",
+    "take",
+    "skip",
+    "group_by",
 ];
-const MAP_METHODS: &[&str] = &[
-    "len", "keys", "values", "entries", "has", "get", "set", "remove", "merge", "is_empty", "copy", "each", "filter",
-];
+const MAP_METHODS: &[&str] =
+    &["len", "keys", "values", "entries", "has", "get", "set", "remove", "merge", "is_empty", "copy", "each", "filter"];
 const NUM_METHODS: &[&str] = &["abs", "round", "floor", "ceil", "fixed", "clamp"];
 
 fn no_method(v: &Value, name: &str, list: &[&str]) -> crate::runtime::interp::Flow {
@@ -180,7 +234,9 @@ fn sort_values(it: &mut Interp, items: Vec<Value>, key: Option<&Value>) -> R<Vec
     idx.sort_by(|&a, &b| match compare(&keys[a], &keys[b]) {
         Some(o) => o,
         None => {
-            err.borrow_mut().get_or_insert_with(|| format!("Cannot sort: cannot compare {} with {}", keys[a].type_name(), keys[b].type_name()));
+            err.borrow_mut().get_or_insert_with(|| {
+                format!("Cannot sort: cannot compare {} with {}", keys[a].type_name(), keys[b].type_name())
+            });
             Ordering::Equal
         }
     });
@@ -309,7 +365,13 @@ fn array_method(it: &mut Interp, arr: Rc<RefCell<Vec<Value>>>, obj: &Value, name
             let mut items = snapshot().into_iter();
             let mut acc = match args.get(1) {
                 Some(init) => init.clone(),
-                None => items.next().ok_or_else(|| rt_hint("ValueError", "reduce() of an empty array with no initial value", "pass an initial value: arr.reduce(fn(a, b) => a + b, 0)"))?,
+                None => items.next().ok_or_else(|| {
+                    rt_hint(
+                        "ValueError",
+                        "reduce() of an empty array with no initial value",
+                        "pass an initial value: arr.reduce(fn(a, b) => a + b, 0)",
+                    )
+                })?,
             };
             for v in items {
                 acc = it.call2(&f, acc, v)?;
@@ -365,8 +427,14 @@ fn array_method(it: &mut Interp, arr: Rc<RefCell<Vec<Value>>>, obj: &Value, name
                 best = Some(match best {
                     None => v,
                     Some(b) => {
-                        let o = compare(&v, &b).ok_or_else(|| type_error(format!("Cannot compare {} with {}", v.type_name(), b.type_name())))?;
-                        if (name == "min" && o == Ordering::Less) || (name == "max" && o == Ordering::Greater) { v } else { b }
+                        let o = compare(&v, &b).ok_or_else(|| {
+                            type_error(format!("Cannot compare {} with {}", v.type_name(), b.type_name()))
+                        })?;
+                        if (name == "min" && o == Ordering::Less) || (name == "max" && o == Ordering::Greater) {
+                            v
+                        } else {
+                            b
+                        }
                     }
                 });
             }
@@ -378,7 +446,9 @@ fn array_method(it: &mut Interp, arr: Rc<RefCell<Vec<Value>>>, obj: &Value, name
             arity(n, &args, 1, 2)?;
             let i = int_arg(n, &args, 0)?;
             let a = arr.borrow();
-            Ok(norm_index(i, a.len()).map(|k| a[k].clone()).unwrap_or_else(|| args.get(1).cloned().unwrap_or(Value::Null)))
+            Ok(norm_index(i, a.len())
+                .map(|k| a[k].clone())
+                .unwrap_or_else(|| args.get(1).cloned().unwrap_or(Value::Null)))
         }
         "slice" => {
             arity(n, &args, 1, 2)?;
@@ -523,7 +593,9 @@ fn num_method(obj: &Value, name: &str, args: Vec<Value>) -> R<Value> {
     };
     match name {
         "abs" => Ok(match obj {
-            Value::Int(i) => Value::Int(i.checked_abs().ok_or_else(|| rt("OverflowError", "Integer overflow in abs()"))?),
+            Value::Int(i) => {
+                Value::Int(i.checked_abs().ok_or_else(|| rt("OverflowError", "Integer overflow in abs()"))?)
+            }
             _ => Value::Float(x.abs()),
         }),
         "floor" => Ok(Value::Int(super::to_int(&Value::Float(x.floor()))?)),
@@ -549,7 +621,9 @@ fn num_method(obj: &Value, name: &str, args: Vec<Value>) -> R<Value> {
                 return Err(rt("ValueError", "clamp(lo, hi) needs lo <= hi"));
             }
             Ok(match obj {
-                Value::Int(i) if matches!((&args[0], &args[1]), (Value::Int(_), Value::Int(_))) => Value::Int((*i).clamp(lo as i64, hi as i64)),
+                Value::Int(i) if matches!((&args[0], &args[1]), (Value::Int(_), Value::Int(_))) => {
+                    Value::Int((*i).clamp(lo as i64, hi as i64))
+                }
                 _ => Value::Float(x.clamp(lo, hi)),
             })
         }

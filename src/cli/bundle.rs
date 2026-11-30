@@ -95,7 +95,9 @@ pub(super) fn build(args: &[String]) -> i32 {
         for imp in imports {
             if pkg::is_package_import(&imp) {
                 // korr_modules/<name>/<entry>, relative to the project folder
-                let abs_root = std::fs::canonicalize(if root.as_os_str().is_empty() { Path::new(".") } else { root.as_path() }).unwrap_or_else(|_| root.clone());
+                let abs_root =
+                    std::fs::canonicalize(if root.as_os_str().is_empty() { Path::new(".") } else { root.as_path() })
+                        .unwrap_or_else(|_| root.clone());
                 let Some(dir) = pkg::find_package(&abs_root.join(&parent), &imp) else {
                     eprintln!("error: package '{}' (imported in {}) is not installed — run 'korr install'", imp, key);
                     return 1;
@@ -110,7 +112,10 @@ pub(super) fn build(args: &[String]) -> i32 {
                         queue.push(k);
                     }
                     None => {
-                        eprintln!("error: package '{}' is installed outside the project folder; run 'korr install' in the project", imp);
+                        eprintln!(
+                            "error: package '{}' is installed outside the project folder; run 'korr install' in the project",
+                            imp
+                        );
                         return 1;
                     }
                 }
@@ -165,7 +170,8 @@ pub(super) fn build(args: &[String]) -> i32 {
         let len = u64::from_le_bytes(exe[exe.len() - 16..exe.len() - 8].try_into().unwrap()) as usize;
         exe.truncate(exe.len().saturating_sub(16 + len));
     }
-    let windows_target = runtime_path.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) || (runtime.is_none() && cfg!(windows));
+    let windows_target =
+        runtime_path.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) || (runtime.is_none() && cfg!(windows));
     let out_name = output.unwrap_or_else(|| {
         let stem = main_file.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "app".into());
         if windows_target { format!("{}.exe", stem) } else { stem }

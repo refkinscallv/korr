@@ -21,7 +21,7 @@ use std::time::{Duration, Instant};
 use super::json::{decode as json_decode, encode_value};
 use super::sys::{http_date, url_decode};
 use super::{arity, fn_arg, int_arg, make_module, opt_int, opt_str, str_arg};
-use crate::runtime::interp::{korr_error_from_value, rt, rt_hint, type_error, Flow, Interp, R};
+use crate::runtime::interp::{Flow, Interp, R, korr_error_from_value, rt, rt_hint, type_error};
 use crate::runtime::value::{Map, Value};
 
 const MAX_HEADER_BYTES: usize = 64 * 1024;
@@ -92,64 +92,113 @@ fn make_response(status: i64, content_type: &str, body: Value, extra: Option<&Va
 pub fn module() -> Value {
     #[allow(unused_mut)]
     let mut items = vec![
-        ("app", Value::native("http.app", |_, args| {
-            arity("http.app", &args, 0, 0)?;
-            Ok(make_app())
-        })),
-        ("json", Value::native("http.json", |_, args| {
-            arity("http.json", &args, 1, 3)?;
-            let body = encode_value(&args[0])?;
-            make_response(opt_int("http.json", &args, 1, 200)?, "application/json; charset=utf-8", Value::string(body), args.get(2))
-        })),
-        ("html", Value::native("http.html", |_, args| {
-            arity("http.html", &args, 1, 3)?;
-            make_response(opt_int("http.html", &args, 1, 200)?, "text/html; charset=utf-8", args[0].clone(), args.get(2))
-        })),
-        ("text", Value::native("http.text", |_, args| {
-            arity("http.text", &args, 1, 3)?;
-            make_response(opt_int("http.text", &args, 1, 200)?, "text/plain; charset=utf-8", Value::string(args[0].to_display()), args.get(2))
-        })),
-        ("redirect", Value::native("http.redirect", |_, args| {
-            arity("http.redirect", &args, 1, 2)?;
-            let url = str_arg("http.redirect", &args, 0)?;
-            let mut h = Map::new();
-            h.set("location", Value::Str(url));
-            make_response(opt_int("http.redirect", &args, 1, 302)?, "text/plain; charset=utf-8", Value::str(""), Some(&Value::map(h)))
-        })),
-        ("response", Value::native("http.response", |_, args| {
-            arity("http.response", &args, 1, 3)?;
-            make_response(opt_int("http.response", &args, 1, 200)?, "text/plain; charset=utf-8", args[0].clone(), args.get(2))
-        })),
-        ("cookie", Value::native("http.cookie", |_, args| {
-            // Builds a Set-Cookie header value with secure defaults.
-            arity("http.cookie", &args, 2, 3)?;
-            let name = str_arg("http.cookie", &args, 0)?;
-            let value = str_arg("http.cookie", &args, 1)?;
-            if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)) {
-                return Err(rt("ValueError", "Invalid cookie name"));
-            }
-            let mut out = format!("{}={}", name, super::sys::url_encode(&value));
-            let opts = match args.get(2) {
-                Some(Value::Map(m)) => m.borrow().clone(),
-                _ => Map::new(),
-            };
-            out.push_str(&format!("; Path={}", opts.get("path").map(|v| v.to_display()).unwrap_or_else(|| "/".into())));
-            if let Some(v) = opts.get("max_age") {
-                out.push_str(&format!("; Max-Age={}", super::to_int(v)?));
-            }
-            if opts.get("http_only").map(|v| v.truthy()).unwrap_or(true) {
-                out.push_str("; HttpOnly");
-            }
-            if opts.get("secure").map(|v| v.truthy()).unwrap_or(false) {
-                out.push_str("; Secure");
-            }
-            let same_site = opts.get("same_site").map(|v| v.to_display()).unwrap_or_else(|| "Lax".into());
-            out.push_str(&format!("; SameSite={}", same_site));
-            if out.contains(['\r', '\n']) {
-                return Err(rt("ValueError", "Cookie contains invalid characters"));
-            }
-            Ok(Value::string(out))
-        })),
+        (
+            "app",
+            Value::native("http.app", |_, args| {
+                arity("http.app", &args, 0, 0)?;
+                Ok(make_app())
+            }),
+        ),
+        (
+            "json",
+            Value::native("http.json", |_, args| {
+                arity("http.json", &args, 1, 3)?;
+                let body = encode_value(&args[0])?;
+                make_response(
+                    opt_int("http.json", &args, 1, 200)?,
+                    "application/json; charset=utf-8",
+                    Value::string(body),
+                    args.get(2),
+                )
+            }),
+        ),
+        (
+            "html",
+            Value::native("http.html", |_, args| {
+                arity("http.html", &args, 1, 3)?;
+                make_response(
+                    opt_int("http.html", &args, 1, 200)?,
+                    "text/html; charset=utf-8",
+                    args[0].clone(),
+                    args.get(2),
+                )
+            }),
+        ),
+        (
+            "text",
+            Value::native("http.text", |_, args| {
+                arity("http.text", &args, 1, 3)?;
+                make_response(
+                    opt_int("http.text", &args, 1, 200)?,
+                    "text/plain; charset=utf-8",
+                    Value::string(args[0].to_display()),
+                    args.get(2),
+                )
+            }),
+        ),
+        (
+            "redirect",
+            Value::native("http.redirect", |_, args| {
+                arity("http.redirect", &args, 1, 2)?;
+                let url = str_arg("http.redirect", &args, 0)?;
+                let mut h = Map::new();
+                h.set("location", Value::Str(url));
+                make_response(
+                    opt_int("http.redirect", &args, 1, 302)?,
+                    "text/plain; charset=utf-8",
+                    Value::str(""),
+                    Some(&Value::map(h)),
+                )
+            }),
+        ),
+        (
+            "response",
+            Value::native("http.response", |_, args| {
+                arity("http.response", &args, 1, 3)?;
+                make_response(
+                    opt_int("http.response", &args, 1, 200)?,
+                    "text/plain; charset=utf-8",
+                    args[0].clone(),
+                    args.get(2),
+                )
+            }),
+        ),
+        (
+            "cookie",
+            Value::native("http.cookie", |_, args| {
+                // Builds a Set-Cookie header value with secure defaults.
+                arity("http.cookie", &args, 2, 3)?;
+                let name = str_arg("http.cookie", &args, 0)?;
+                let value = str_arg("http.cookie", &args, 1)?;
+                if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)) {
+                    return Err(rt("ValueError", "Invalid cookie name"));
+                }
+                let mut out = format!("{}={}", name, super::sys::url_encode(&value));
+                let opts = match args.get(2) {
+                    Some(Value::Map(m)) => m.borrow().clone(),
+                    _ => Map::new(),
+                };
+                out.push_str(&format!(
+                    "; Path={}",
+                    opts.get("path").map(|v| v.to_display()).unwrap_or_else(|| "/".into())
+                ));
+                if let Some(v) = opts.get("max_age") {
+                    out.push_str(&format!("; Max-Age={}", super::to_int(v)?));
+                }
+                if opts.get("http_only").map(|v| v.truthy()).unwrap_or(true) {
+                    out.push_str("; HttpOnly");
+                }
+                if opts.get("secure").map(|v| v.truthy()).unwrap_or(false) {
+                    out.push_str("; Secure");
+                }
+                let same_site = opts.get("same_site").map(|v| v.to_display()).unwrap_or_else(|| "Lax".into());
+                out.push_str(&format!("; SameSite={}", same_site));
+                if out.contains(['\r', '\n']) {
+                    return Err(rt("ValueError", "Cookie contains invalid characters"));
+                }
+                Ok(Value::string(out))
+            }),
+        ),
     ];
     #[cfg(feature = "http-client")]
     items.extend(super::fetch::natives());
@@ -207,115 +256,155 @@ fn make_app() -> Value {
     for method in ["get", "post", "put", "patch", "delete", "any"] {
         let st = state.clone();
         let name = format!("app.{}", method);
-        m.set(method, Value::native(&name.clone(), move |_, args| {
-            arity(&name, &args, 2, 2)?;
-            let path = str_arg(&name, &args, 0)?;
-            if !path.starts_with('/') {
-                return Err(rt_hint("ValueError", format!("Route path '{}' must start with '/'", path), "app.get(\"/users/:id\", handler)"));
-            }
-            let handler = fn_arg(&name, &args, 1)?;
-            st.borrow_mut().routes.push(Route { method: method.to_uppercase(), segs: parse_pattern(&path), handler });
-            Ok(Value::Null)
-        }));
+        m.set(
+            method,
+            Value::native(&name.clone(), move |_, args| {
+                arity(&name, &args, 2, 2)?;
+                let path = str_arg(&name, &args, 0)?;
+                if !path.starts_with('/') {
+                    return Err(rt_hint(
+                        "ValueError",
+                        format!("Route path '{}' must start with '/'", path),
+                        "app.get(\"/users/:id\", handler)",
+                    ));
+                }
+                let handler = fn_arg(&name, &args, 1)?;
+                st.borrow_mut().routes.push(Route {
+                    method: method.to_uppercase(),
+                    segs: parse_pattern(&path),
+                    handler,
+                });
+                Ok(Value::Null)
+            }),
+        );
     }
     let st = state.clone();
-    m.set("static", Value::native("app.static", move |_, args| {
-        arity("app.static", &args, 2, 2)?;
-        let prefix = str_arg("app.static", &args, 0)?;
-        let dir = str_arg("app.static", &args, 1)?;
-        let root = PathBuf::from(&*dir)
-            .canonicalize()
-            .map_err(|_| rt("IOError", format!("Static directory '{}' does not exist", dir)))?;
-        let prefix = format!("/{}", prefix.trim_matches('/'));
-        st.borrow_mut().statics.push((prefix, root));
-        Ok(Value::Null)
-    }));
+    m.set(
+        "static",
+        Value::native("app.static", move |_, args| {
+            arity("app.static", &args, 2, 2)?;
+            let prefix = str_arg("app.static", &args, 0)?;
+            let dir = str_arg("app.static", &args, 1)?;
+            let root = PathBuf::from(&*dir)
+                .canonicalize()
+                .map_err(|_| rt("IOError", format!("Static directory '{}' does not exist", dir)))?;
+            let prefix = format!("/{}", prefix.trim_matches('/'));
+            st.borrow_mut().statics.push((prefix, root));
+            Ok(Value::Null)
+        }),
+    );
     let st = state.clone();
-    m.set("before", Value::native("app.before", move |_, args| {
-        arity("app.before", &args, 1, 1)?;
-        st.borrow_mut().before.push(fn_arg("app.before", &args, 0)?);
-        Ok(Value::Null)
-    }));
+    m.set(
+        "before",
+        Value::native("app.before", move |_, args| {
+            arity("app.before", &args, 1, 1)?;
+            st.borrow_mut().before.push(fn_arg("app.before", &args, 0)?);
+            Ok(Value::Null)
+        }),
+    );
     let st = state.clone();
-    m.set("not_found", Value::native("app.not_found", move |_, args| {
-        arity("app.not_found", &args, 1, 1)?;
-        st.borrow_mut().not_found = Some(fn_arg("app.not_found", &args, 0)?);
-        Ok(Value::Null)
-    }));
+    m.set(
+        "not_found",
+        Value::native("app.not_found", move |_, args| {
+            arity("app.not_found", &args, 1, 1)?;
+            st.borrow_mut().not_found = Some(fn_arg("app.not_found", &args, 0)?);
+            Ok(Value::Null)
+        }),
+    );
     let st = state.clone();
-    m.set("limit", Value::native("app.limit", move |_, args| {
-        let n = int_arg("app.limit", &args, 0)?;
-        if n < 0 {
-            return Err(rt("ValueError", "app.limit() needs a non-negative byte count"));
-        }
-        st.borrow_mut().max_body = n as usize;
-        Ok(Value::Null)
-    }));
+    m.set(
+        "limit",
+        Value::native("app.limit", move |_, args| {
+            let n = int_arg("app.limit", &args, 0)?;
+            if n < 0 {
+                return Err(rt("ValueError", "app.limit() needs a non-negative byte count"));
+            }
+            st.borrow_mut().max_body = n as usize;
+            Ok(Value::Null)
+        }),
+    );
     let st = state.clone();
-    m.set("logging", Value::native("app.logging", move |_, args| {
-        st.borrow_mut().log = args.first().is_some_and(|v| v.truthy());
-        Ok(Value::Null)
-    }));
+    m.set(
+        "logging",
+        Value::native("app.logging", move |_, args| {
+            st.borrow_mut().log = args.first().is_some_and(|v| v.truthy());
+            Ok(Value::Null)
+        }),
+    );
     let st = state.clone();
-    m.set("request", Value::native("app.request", move |it, args| {
-        // Simulates a request without opening a socket — ideal for tests.
-        arity("app.request", &args, 2, 3)?;
-        let method = str_arg("app.request", &args, 0)?.to_uppercase();
-        let target = str_arg("app.request", &args, 1)?;
-        let mut headers = Vec::new();
-        let mut body = Vec::new();
-        if let Some(Value::Map(opts)) = args.get(2) {
-            let opts = opts.borrow();
-            if let Some(Value::Map(h)) = opts.get("headers") {
-                for (k, v) in h.borrow().iter() {
-                    headers.push((k.to_lowercase(), v.to_display()));
+    m.set(
+        "request",
+        Value::native("app.request", move |it, args| {
+            // Simulates a request without opening a socket — ideal for tests.
+            arity("app.request", &args, 2, 3)?;
+            let method = str_arg("app.request", &args, 0)?.to_uppercase();
+            let target = str_arg("app.request", &args, 1)?;
+            let mut headers = Vec::new();
+            let mut body = Vec::new();
+            if let Some(Value::Map(opts)) = args.get(2) {
+                let opts = opts.borrow();
+                if let Some(Value::Map(h)) = opts.get("headers") {
+                    for (k, v) in h.borrow().iter() {
+                        headers.push((k.to_lowercase(), v.to_display()));
+                    }
+                }
+                if let Some(j) = opts.get("json") {
+                    body = encode_value(j)?.into_bytes();
+                    headers.push(("content-type".into(), "application/json".into()));
+                } else if let Some(Value::Map(form)) = opts.get("form") {
+                    let enc: Vec<String> = form
+                        .borrow()
+                        .iter()
+                        .map(|(k, v)| {
+                            format!("{}={}", super::sys::url_encode(k), super::sys::url_encode(&v.to_display()))
+                        })
+                        .collect();
+                    body = enc.join("&").into_bytes();
+                    headers.push(("content-type".into(), "application/x-www-form-urlencoded".into()));
+                } else if let Some(b) = opts.get("body") {
+                    body = b.to_display().into_bytes();
                 }
             }
-            if let Some(j) = opts.get("json") {
-                body = encode_value(j)?.into_bytes();
-                headers.push(("content-type".into(), "application/json".into()));
-            } else if let Some(Value::Map(form)) = opts.get("form") {
-                let enc: Vec<String> = form
-                    .borrow()
-                    .iter()
-                    .map(|(k, v)| format!("{}={}", super::sys::url_encode(k), super::sys::url_encode(&v.to_display())))
-                    .collect();
-                body = enc.join("&").into_bytes();
-                headers.push(("content-type".into(), "application/x-www-form-urlencoded".into()));
-            } else if let Some(b) = opts.get("body") {
-                body = b.to_display().into_bytes();
+            let raw =
+                RawReq { method: method.clone(), target: target.to_string(), headers, body, peer: "127.0.0.1".into() };
+            let resp = handle(it, &st, raw);
+            let mut out = Map::new();
+            out.set("status", Value::Int(resp.status as i64));
+            let mut h = Map::new();
+            for (k, v) in &resp.headers {
+                h.set(k, Value::str(v));
             }
-        }
-        let raw = RawReq { method: method.clone(), target: target.to_string(), headers, body, peer: "127.0.0.1".into() };
-        let resp = handle(it, &st, raw);
-        let mut out = Map::new();
-        out.set("status", Value::Int(resp.status as i64));
-        let mut h = Map::new();
-        for (k, v) in &resp.headers {
-            h.set(k, Value::str(v));
-        }
-        out.set("headers", Value::map(h));
-        out.set("body", Value::string(String::from_utf8_lossy(&resp.body).to_string()));
-        Ok(Value::map(out))
-    }));
+            out.set("headers", Value::map(h));
+            out.set("body", Value::string(String::from_utf8_lossy(&resp.body).to_string()));
+            Ok(Value::map(out))
+        }),
+    );
     let st = state;
-    m.set("listen", Value::native("app.listen", move |it, args| {
-        arity("app.listen", &args, 1, 2)?;
-        let port = int_arg("app.listen", &args, 0)?;
-        if !(0..=65535).contains(&port) {
-            return Err(rt("ValueError", format!("Invalid port {}", port)));
-        }
-        let host = opt_str("app.listen", &args, 1)?.map(|s| s.to_string()).unwrap_or_else(|| "127.0.0.1".into());
-        serve(it, &st, &host, port as u16)
-    }));
+    m.set(
+        "listen",
+        Value::native("app.listen", move |it, args| {
+            arity("app.listen", &args, 1, 2)?;
+            let port = int_arg("app.listen", &args, 0)?;
+            if !(0..=65535).contains(&port) {
+                return Err(rt("ValueError", format!("Invalid port {}", port)));
+            }
+            let host = opt_str("app.listen", &args, 1)?.map(|s| s.to_string()).unwrap_or_else(|| "127.0.0.1".into());
+            serve(it, &st, &host, port as u16)
+        }),
+    );
     Value::map(m)
 }
 
 // ---------- server ----------
 
 fn serve(it: &mut Interp, state: &Rc<RefCell<AppState>>, host: &str, port: u16) -> R<Value> {
-    let listener = TcpListener::bind((host, port))
-        .map_err(|e| rt_hint("IOError", format!("Cannot listen on {}:{}: {}", host, port, e), "is another program already using this port?"))?;
+    let listener = TcpListener::bind((host, port)).map_err(|e| {
+        rt_hint(
+            "IOError",
+            format!("Cannot listen on {}:{}: {}", host, port, e),
+            "is another program already using this port?",
+        )
+    })?;
     let shown = if host == "0.0.0.0" { "localhost" } else { host };
     println!("Korr server listening on http://{}:{}  (press Ctrl+C to stop)", shown, port);
     let _ = std::io::stdout().flush();
@@ -371,7 +460,11 @@ fn read_request(stream: &mut TcpStream, max_body: usize) -> Result<Option<RawReq
     let method = parts.next().unwrap_or("").to_string();
     let target = parts.next().unwrap_or("").to_string();
     let version = parts.next().unwrap_or("");
-    if method.is_empty() || !method.bytes().all(|b| b.is_ascii_uppercase()) || !target.starts_with('/') || !version.starts_with("HTTP/1.") {
+    if method.is_empty()
+        || !method.bytes().all(|b| b.is_ascii_uppercase())
+        || !target.starts_with('/')
+        || !version.starts_with("HTTP/1.")
+    {
         return Err((400, "Bad Request"));
     }
     let mut headers = Vec::new();
@@ -439,9 +532,14 @@ fn build_request(raw: &RawReq) -> (Value, String) {
     req.set("headers", Value::map(headers));
     req.set("cookies", Value::map(cookies));
     let body = String::from_utf8_lossy(&raw.body).to_string();
-    let form = if content_type.starts_with("application/x-www-form-urlencoded") { parse_query(&body) } else { Map::new() };
+    let form =
+        if content_type.starts_with("application/x-www-form-urlencoded") { parse_query(&body) } else { Map::new() };
     req.set("form", Value::map(form));
-    let json = if content_type.starts_with("application/json") { json_decode(&body).unwrap_or(Value::Null) } else { Value::Null };
+    let json = if content_type.starts_with("application/json") {
+        json_decode(&body).unwrap_or(Value::Null)
+    } else {
+        Value::Null
+    };
     req.set("json", json);
     req.set("body", Value::string(body));
     req.set("params", Value::map(Map::new()));
@@ -450,7 +548,11 @@ fn build_request(raw: &RawReq) -> (Value, String) {
 }
 
 fn plain(status: u16, msg: &str) -> Resp {
-    Resp { status, headers: vec![("content-type".into(), "text/plain; charset=utf-8".into())], body: msg.as_bytes().to_vec() }
+    Resp {
+        status,
+        headers: vec![("content-type".into(), "text/plain; charset=utf-8".into())],
+        body: msg.as_bytes().to_vec(),
+    }
 }
 
 fn error_page(status: u16, title: &str) -> Resp {
@@ -554,7 +656,11 @@ fn handler_error(it: &Interp, e: Flow, ctx: &str) -> Resp {
 
 fn to_resp(v: Value, ctx: &str) -> Resp {
     let json_resp = |v: &Value| match encode_value(v) {
-        Ok(s) => Resp { status: 200, headers: vec![("content-type".into(), "application/json; charset=utf-8".into())], body: s.into_bytes() },
+        Ok(s) => Resp {
+            status: 200,
+            headers: vec![("content-type".into(), "application/json; charset=utf-8".into())],
+            body: s.into_bytes(),
+        },
         Err(_) => {
             eprintln!("[korr] 500 while handling {}: response is not JSON-serialisable", ctx);
             error_page(500, "Internal Server Error")
@@ -594,7 +700,11 @@ fn to_resp(v: Value, ctx: &str) -> Resp {
             Resp { status, headers, body }
         }
         Value::Map(_) | Value::Array(_) | Value::Instance(_) => json_resp(&v),
-        other => Resp { status: 200, headers: vec![("content-type".into(), "text/plain; charset=utf-8".into())], body: other.to_display().into_bytes() },
+        other => Resp {
+            status: 200,
+            headers: vec![("content-type".into(), "text/plain; charset=utf-8".into())],
+            body: other.to_display().into_bytes(),
+        },
     }
 }
 
@@ -623,7 +733,10 @@ fn content_type(path: &std::path::Path) -> &'static str {
 /// Serves a file from `root`, refusing anything that would escape it.
 fn serve_static(root: &std::path::Path, rest: &str) -> Option<Resp> {
     let rel = rest.trim_start_matches('/');
-    if rel.contains('\0') || rel.contains('\\') || rel.split('/').any(|s| s == ".." || s.starts_with('.') && s.len() > 1 && s != ".well-known") {
+    if rel.contains('\0')
+        || rel.contains('\\')
+        || rel.split('/').any(|s| s == ".." || s.starts_with('.') && s.len() > 1 && s != ".well-known")
+    {
         return None;
     }
     let mut full = root.join(rel);
@@ -647,20 +760,41 @@ fn serve_static(root: &std::path::Path, rest: &str) -> Option<Resp> {
 
 fn reason(status: u16) -> &'static str {
     match status {
-        200 => "OK", 201 => "Created", 202 => "Accepted", 204 => "No Content",
-        301 => "Moved Permanently", 302 => "Found", 303 => "See Other", 304 => "Not Modified",
-        307 => "Temporary Redirect", 308 => "Permanent Redirect",
-        400 => "Bad Request", 401 => "Unauthorized", 403 => "Forbidden", 404 => "Not Found",
-        405 => "Method Not Allowed", 408 => "Request Timeout", 409 => "Conflict", 411 => "Length Required",
-        413 => "Payload Too Large", 415 => "Unsupported Media Type", 422 => "Unprocessable Entity",
-        429 => "Too Many Requests", 431 => "Request Header Fields Too Large",
-        500 => "Internal Server Error", 501 => "Not Implemented", 502 => "Bad Gateway", 503 => "Service Unavailable",
+        200 => "OK",
+        201 => "Created",
+        202 => "Accepted",
+        204 => "No Content",
+        301 => "Moved Permanently",
+        302 => "Found",
+        303 => "See Other",
+        304 => "Not Modified",
+        307 => "Temporary Redirect",
+        308 => "Permanent Redirect",
+        400 => "Bad Request",
+        401 => "Unauthorized",
+        403 => "Forbidden",
+        404 => "Not Found",
+        405 => "Method Not Allowed",
+        408 => "Request Timeout",
+        409 => "Conflict",
+        411 => "Length Required",
+        413 => "Payload Too Large",
+        415 => "Unsupported Media Type",
+        422 => "Unprocessable Entity",
+        429 => "Too Many Requests",
+        431 => "Request Header Fields Too Large",
+        500 => "Internal Server Error",
+        501 => "Not Implemented",
+        502 => "Bad Gateway",
+        503 => "Service Unavailable",
         _ => "",
     }
 }
 
 fn valid_header(k: &str, v: &str) -> bool {
-    !k.is_empty() && k.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_!#$%&'*+.^`|~".contains(&b)) && !v.contains(['\r', '\n', '\0'])
+    !k.is_empty()
+        && k.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_!#$%&'*+.^`|~".contains(&b))
+        && !v.contains(['\r', '\n', '\0'])
 }
 
 fn write_response(stream: &mut TcpStream, mut resp: Resp, head_only: bool) -> std::io::Result<()> {
@@ -680,7 +814,8 @@ fn write_response(stream: &mut TcpStream, mut resp: Resp, head_only: bool) -> st
             out.push_str(&format!("{}: {}\r\n", k, v));
         }
     }
-    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
+    let now =
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
     out.push_str(&format!("date: {}\r\n", http_date(now)));
     for (k, v) in &resp.headers {
         if k.eq_ignore_ascii_case("content-length") || k.eq_ignore_ascii_case("connection") {

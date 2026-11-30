@@ -2,9 +2,9 @@
 
 use std::rc::Rc;
 
-use crate::syntax::ast::*;
 use crate::error::{CResult, KorrError};
-use crate::syntax::lexer::{tokenize_expr, TPart, Tok, Token};
+use crate::syntax::ast::*;
+use crate::syntax::lexer::{TPart, Tok, Token, tokenize_expr};
 
 pub struct Parser {
     toks: Vec<Token>,
@@ -20,10 +20,32 @@ fn name_like(t: &Tok) -> Option<String> {
     match t {
         Tok::Ident(s) => Some(s.clone()),
         Tok::Str(_) | Tok::Template(..) | Tok::Int(_) | Tok::Float(_) => None,
-        Tok::Let | Tok::Const | Tok::Fn | Tok::Return | Tok::If | Tok::Else | Tok::While | Tok::For
-        | Tok::In | Tok::Break | Tok::Continue | Tok::Match | Tok::Struct | Tok::Impl | Tok::Try
-        | Tok::Catch | Tok::Finally | Tok::Throw | Tok::Import | Tok::As | Tok::True | Tok::False
-        | Tok::Null | Tok::And | Tok::Or | Tok::Not => Some(t.symbol().to_string()),
+        Tok::Let
+        | Tok::Const
+        | Tok::Fn
+        | Tok::Return
+        | Tok::If
+        | Tok::Else
+        | Tok::While
+        | Tok::For
+        | Tok::In
+        | Tok::Break
+        | Tok::Continue
+        | Tok::Match
+        | Tok::Struct
+        | Tok::Impl
+        | Tok::Try
+        | Tok::Catch
+        | Tok::Finally
+        | Tok::Throw
+        | Tok::Import
+        | Tok::As
+        | Tok::True
+        | Tok::False
+        | Tok::Null
+        | Tok::And
+        | Tok::Or
+        | Tok::Not => Some(t.symbol().to_string()),
         _ => None,
     }
 }
@@ -90,7 +112,8 @@ impl Parser {
             }
             Tok::Dedent | Tok::Eof => Ok(()),
             _ if self.pos > 0 && self.toks[self.pos - 1].tok == Tok::Dedent => Ok(()),
-            t => Err(self.err(format!("Expected end of line, found {}", t.describe()))
+            t => Err(self
+                .err(format!("Expected end of line, found {}", t.describe()))
                 .hint("put each statement on its own line")),
         }
     }
@@ -119,7 +142,9 @@ impl Parser {
             } else {
                 "the body of a block goes on the next lines, indented by 4 spaces"
             };
-            return Err(self.err(format!("Expected a new line after {}, found {}", ctx, self.peek().describe())).hint(hint));
+            return Err(self
+                .err(format!("Expected a new line after {}, found {}", ctx, self.peek().describe()))
+                .hint(hint));
         }
         if !self.eat(&Tok::Indent) {
             return Err(self
@@ -151,7 +176,11 @@ impl Parser {
             }
             Tok::Return => {
                 self.advance();
-                let value = if matches!(self.peek(), Tok::Newline | Tok::Dedent | Tok::Eof) { None } else { Some(self.expr()?) };
+                let value = if matches!(self.peek(), Tok::Newline | Tok::Dedent | Tok::Eof) {
+                    None
+                } else {
+                    Some(self.expr()?)
+                };
                 self.end_stmt()?;
                 StmtKind::Return(value)
             }
@@ -165,7 +194,8 @@ impl Parser {
             Tok::For => {
                 self.advance();
                 let first = Var::new(&self.ident("loop variable after 'for'")?);
-                let second = if self.eat(&Tok::Comma) { Some(Var::new(&self.ident("second loop variable")?)) } else { None };
+                let second =
+                    if self.eat(&Tok::Comma) { Some(Var::new(&self.ident("second loop variable")?)) } else { None };
                 self.expect(Tok::In, "after the loop variable")?;
                 let iter = self.expr()?;
                 let body = self.block("'for' header")?;
@@ -234,7 +264,11 @@ impl Parser {
                 self.advance();
                 let path = match self.advance() {
                     Tok::Str(s) => s,
-                    t => return Err(self.err(format!("Expected a file path string after 'import', found {}", t.describe()))),
+                    t => {
+                        return Err(
+                            self.err(format!("Expected a file path string after 'import', found {}", t.describe()))
+                        );
+                    }
                 };
                 let alias = if self.eat(&Tok::As) {
                     self.ident("module alias after 'as'")?
@@ -243,12 +277,19 @@ impl Parser {
                         .file_stem()
                         .map(|s| s.to_string_lossy().replace('-', "_"))
                         .filter(|s| s.chars().all(|c| c.is_alphanumeric() || c == '_'))
-                        .ok_or_else(|| self.err("Cannot derive a module name from this path").hint("write: import \"./file.krr\" as name"))?
+                        .ok_or_else(|| {
+                            self.err("Cannot derive a module name from this path")
+                                .hint("write: import \"./file.krr\" as name")
+                        })?
                 };
                 self.end_stmt()?;
                 StmtKind::Import(Rc::from(path.as_str()), Var::new(&alias))
             }
-            Tok::Else => return Err(self.err("'else' without a matching 'if'").hint("'else' must be at the same indentation as its 'if'")),
+            Tok::Else => {
+                return Err(self
+                    .err("'else' without a matching 'if'")
+                    .hint("'else' must be at the same indentation as its 'if'"));
+            }
             Tok::Catch | Tok::Finally => return Err(self.err("'catch'/'finally' without a matching 'try'")),
             _ => {
                 let target = self.expr()?;
@@ -264,9 +305,14 @@ impl Parser {
                         return Ok(Stmt { kind: StmtKind::Expr(target), line });
                     }
                 };
-                let valid = matches!(target.kind, ExprKind::Var(_) | ExprKind::Index(_, _, false) | ExprKind::Field(_, _, false));
+                let valid = matches!(
+                    target.kind,
+                    ExprKind::Var(_) | ExprKind::Index(_, _, false) | ExprKind::Field(_, _, false)
+                );
                 if !valid {
-                    return Err(self.err("Cannot assign to this expression").hint("you can assign to a variable, x[i] or x.field"));
+                    return Err(self
+                        .err("Cannot assign to this expression")
+                        .hint("you can assign to a variable, x[i] or x.field"));
                 }
                 self.advance();
                 let value = self.expr()?;
@@ -309,7 +355,8 @@ impl Parser {
                 while !self.check(&Tok::RBrace) {
                     let key = name_like(self.peek()).ok_or_else(|| self.err("Expected a key name in destructuring"))?;
                     self.advance();
-                    let alias = if self.eat(&Tok::Colon) { self.ident("variable name after ':'")? } else { key.clone() };
+                    let alias =
+                        if self.eat(&Tok::Colon) { self.ident("variable name after ':'")? } else { key.clone() };
                     pairs.push((Rc::from(key.as_str()), Var::new(&alias)));
                     if !self.eat(&Tok::Comma) {
                         break;
@@ -354,7 +401,9 @@ impl Parser {
         self.advance();
         let name = self.ident("struct name")?;
         if !self.eat(&Tok::Newline) || !self.eat(&Tok::Indent) {
-            return Err(self.err("Expected an indented list of fields after 'struct'").hint("struct User\n    name: str\n    age: int = 0"));
+            return Err(self
+                .err("Expected an indented list of fields after 'struct'")
+                .hint("struct User\n    name: str\n    age: int = 0"));
         }
         let mut fields = Vec::new();
         self.skip_newlines();
@@ -388,8 +437,11 @@ impl Parser {
                 "map" => TypeAnn::Map,
                 _ => TypeAnn::Named(Rc::from(n.as_str())),
             },
-            t => return Err(self.err(format!("Expected a type name, found {}", t.describe()))
-                .hint("types: int float num str bool array map fn null any, a struct name, or ?type")),
+            t => {
+                return Err(self
+                    .err(format!("Expected a type name, found {}", t.describe()))
+                    .hint("types: int float num str bool array map fn null any, a struct name, or ?type"));
+            }
         };
         Ok(t)
     }
@@ -408,7 +460,9 @@ impl Parser {
                 return Err(self.err("The '...rest' parameter must be the last parameter"));
             }
             if default.is_none() && !rest && params.iter().any(|p| p.default.is_some()) {
-                return Err(self.err(format!("Parameter '{}' without a default cannot follow parameters with defaults", pname)));
+                return Err(
+                    self.err(format!("Parameter '{}' without a default cannot follow parameters with defaults", pname))
+                );
             }
             params.push(Param { var: Var::new(&pname), ty, default, rest });
             if !self.eat(&Tok::Comma) {
@@ -630,8 +684,9 @@ impl Parser {
                         e = self.mk(ExprKind::Index(Box::new(e), Box::new(idx), true), line);
                         continue;
                     }
-                    let name = name_like(self.peek())
-                        .ok_or_else(|| self.err(format!("Expected a field or method name after '.', found {}", self.peek().describe())))?;
+                    let name = name_like(self.peek()).ok_or_else(|| {
+                        self.err(format!("Expected a field or method name after '.', found {}", self.peek().describe()))
+                    })?;
                     self.advance();
                     if self.check(&Tok::LParen) {
                         self.advance();
@@ -700,7 +755,10 @@ impl Parser {
                             let hint = |mut e: KorrError| {
                                 e.message = format!("In string interpolation {{{}}}: {}", src, e.message);
                                 if e.hint.is_none() {
-                                    e.hint = Some("for a literal '{' write {{, or use a 'single-quoted' string (e.g. for JSON)".into());
+                                    e.hint = Some(
+                                        "for a literal '{' write {{, or use a 'single-quoted' string (e.g. for JSON)"
+                                            .into(),
+                                    );
                                 }
                                 e
                             };
@@ -819,7 +877,9 @@ impl Parser {
     fn match_expr(&mut self, line: u32) -> CResult<Expr> {
         let subject = self.expr()?;
         if !self.eat(&Tok::Newline) || !self.eat(&Tok::Indent) {
-            return Err(self.err("Expected an indented list of arms after 'match'").hint("match x\n    1 => \"one\"\n    _ => \"other\""));
+            return Err(self
+                .err("Expected an indented list of arms after 'match'")
+                .hint("match x\n    1 => \"one\"\n    _ => \"other\""));
         }
         let mut arms = Vec::new();
         self.skip_newlines();

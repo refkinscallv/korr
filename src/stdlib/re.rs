@@ -17,7 +17,7 @@ use std::rc::Rc;
 use regex::Regex;
 
 use super::{arity, make_module, str_arg};
-use crate::runtime::interp::{rt_hint, Interp, R};
+use crate::runtime::interp::{Interp, R, rt_hint};
 use crate::runtime::value::{Map, Value};
 
 type Cache = Rc<RefCell<HashMap<String, Regex>>>;
@@ -26,10 +26,13 @@ fn compile(cache: &Cache, pattern: &str) -> R<Regex> {
     if let Some(r) = cache.borrow().get(pattern) {
         return Ok(r.clone());
     }
-    let r = regex::RegexBuilder::new(pattern)
-        .size_limit(10 * 1024 * 1024)
-        .build()
-        .map_err(|e| rt_hint("ValueError", format!("Invalid regular expression: {}", e), "remember to escape backslashes in strings: \"\\\\d+\""))?;
+    let r = regex::RegexBuilder::new(pattern).size_limit(10 * 1024 * 1024).build().map_err(|e| {
+        rt_hint(
+            "ValueError",
+            format!("Invalid regular expression: {}", e),
+            "remember to escape backslashes in strings: \"\\\\d+\"",
+        )
+    })?;
     let mut c = cache.borrow_mut();
     if c.len() > 256 {
         c.clear();
@@ -48,7 +51,8 @@ fn match_value(re: &Regex, text: &str, caps: &regex::Captures) -> Value {
     m.set("text", Value::str(whole.as_str()));
     m.set("start", Value::Int(char_index(text, whole.start())));
     m.set("end", Value::Int(char_index(text, whole.end())));
-    let groups: Vec<Value> = (1..caps.len()).map(|i| caps.get(i).map(|g| Value::str(g.as_str())).unwrap_or(Value::Null)).collect();
+    let groups: Vec<Value> =
+        (1..caps.len()).map(|i| caps.get(i).map(|g| Value::str(g.as_str())).unwrap_or(Value::Null)).collect();
     m.set("groups", Value::array(groups));
     let mut named = Map::new();
     for name in re.capture_names().flatten() {
@@ -73,58 +77,82 @@ pub fn module() -> Value {
     let c6 = cache.clone();
     let c7 = cache;
     make_module(vec![
-        ("test", Value::native("re.test", move |_, args| {
-            let (p, t) = two("re.test", &args)?;
-            Ok(Value::Bool(compile(&c1, &p)?.is_match(&t)))
-        })),
-        ("find", Value::native("re.find", move |_, args| {
-            let (p, t) = two("re.find", &args)?;
-            Ok(compile(&c2, &p)?.find(&t).map(|m| Value::str(m.as_str())).unwrap_or(Value::Null))
-        })),
-        ("find_all", Value::native("re.find_all", move |_, args| {
-            let (p, t) = two("re.find_all", &args)?;
-            Ok(Value::array(compile(&c3, &p)?.find_iter(&t).map(|m| Value::str(m.as_str())).collect()))
-        })),
-        ("match", Value::native("re.match", move |_, args| {
-            let (p, t) = two("re.match", &args)?;
-            let re = compile(&c4, &p)?;
-            Ok(re.captures(&t).map(|c| match_value(&re, &t, &c)).unwrap_or(Value::Null))
-        })),
-        ("match_all", Value::native("re.match_all", move |_, args| {
-            let (p, t) = two("re.match_all", &args)?;
-            let re = compile(&c5, &p)?;
-            Ok(Value::array(re.captures_iter(&t).map(|c| match_value(&re, &t, &c)).collect()))
-        })),
-        ("replace", Value::native("re.replace", move |it: &mut Interp, args| {
-            // replacement: a string with $1 / ${name}, or fn(match) => str
-            arity("re.replace", &args, 3, 3)?;
-            let p = str_arg("re.replace", &args, 0)?;
-            let t = str_arg("re.replace", &args, 1)?;
-            let re = compile(&c6, &p)?;
-            if args[2].is_callable() {
-                let f = args[2].clone();
-                let mut out = String::with_capacity(t.len());
-                let mut last = 0;
-                for caps in re.captures_iter(&t) {
-                    let whole = caps.get(0).unwrap();
-                    out.push_str(&t[last..whole.start()]);
-                    let r = it.call1(&f, match_value(&re, &t, &caps))?;
-                    out.push_str(&r.to_display());
-                    last = whole.end();
+        (
+            "test",
+            Value::native("re.test", move |_, args| {
+                let (p, t) = two("re.test", &args)?;
+                Ok(Value::Bool(compile(&c1, &p)?.is_match(&t)))
+            }),
+        ),
+        (
+            "find",
+            Value::native("re.find", move |_, args| {
+                let (p, t) = two("re.find", &args)?;
+                Ok(compile(&c2, &p)?.find(&t).map(|m| Value::str(m.as_str())).unwrap_or(Value::Null))
+            }),
+        ),
+        (
+            "find_all",
+            Value::native("re.find_all", move |_, args| {
+                let (p, t) = two("re.find_all", &args)?;
+                Ok(Value::array(compile(&c3, &p)?.find_iter(&t).map(|m| Value::str(m.as_str())).collect()))
+            }),
+        ),
+        (
+            "match",
+            Value::native("re.match", move |_, args| {
+                let (p, t) = two("re.match", &args)?;
+                let re = compile(&c4, &p)?;
+                Ok(re.captures(&t).map(|c| match_value(&re, &t, &c)).unwrap_or(Value::Null))
+            }),
+        ),
+        (
+            "match_all",
+            Value::native("re.match_all", move |_, args| {
+                let (p, t) = two("re.match_all", &args)?;
+                let re = compile(&c5, &p)?;
+                Ok(Value::array(re.captures_iter(&t).map(|c| match_value(&re, &t, &c)).collect()))
+            }),
+        ),
+        (
+            "replace",
+            Value::native("re.replace", move |it: &mut Interp, args| {
+                // replacement: a string with $1 / ${name}, or fn(match) => str
+                arity("re.replace", &args, 3, 3)?;
+                let p = str_arg("re.replace", &args, 0)?;
+                let t = str_arg("re.replace", &args, 1)?;
+                let re = compile(&c6, &p)?;
+                if args[2].is_callable() {
+                    let f = args[2].clone();
+                    let mut out = String::with_capacity(t.len());
+                    let mut last = 0;
+                    for caps in re.captures_iter(&t) {
+                        let whole = caps.get(0).unwrap();
+                        out.push_str(&t[last..whole.start()]);
+                        let r = it.call1(&f, match_value(&re, &t, &caps))?;
+                        out.push_str(&r.to_display());
+                        last = whole.end();
+                    }
+                    out.push_str(&t[last..]);
+                    return Ok(Value::string(out));
                 }
-                out.push_str(&t[last..]);
-                return Ok(Value::string(out));
-            }
-            let rep = str_arg("re.replace", &args, 2)?;
-            Ok(Value::string(re.replace_all(&t, &*rep).to_string()))
-        })),
-        ("split", Value::native("re.split", move |_, args| {
-            let (p, t) = two("re.split", &args)?;
-            Ok(Value::array(compile(&c7, &p)?.split(&t).map(Value::str).collect()))
-        })),
-        ("escape", Value::native("re.escape", |_, args| {
-            arity("re.escape", &args, 1, 1)?;
-            Ok(Value::string(regex::escape(&str_arg("re.escape", &args, 0)?)))
-        })),
+                let rep = str_arg("re.replace", &args, 2)?;
+                Ok(Value::string(re.replace_all(&t, &*rep).to_string()))
+            }),
+        ),
+        (
+            "split",
+            Value::native("re.split", move |_, args| {
+                let (p, t) = two("re.split", &args)?;
+                Ok(Value::array(compile(&c7, &p)?.split(&t).map(Value::str).collect()))
+            }),
+        ),
+        (
+            "escape",
+            Value::native("re.escape", |_, args| {
+                arity("re.escape", &args, 1, 1)?;
+                Ok(Value::string(regex::escape(&str_arg("re.escape", &args, 0)?)))
+            }),
+        ),
     ])
 }

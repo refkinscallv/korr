@@ -4,7 +4,7 @@ use std::io::Write;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use super::{arity, int_arg, make_module, num_arg, opt_int, str_arg, to_int};
-use crate::runtime::interp::{rt, rt_hint, type_error, Interp};
+use crate::runtime::interp::{Interp, rt, rt_hint, type_error};
 use crate::runtime::value::{Map, Value};
 
 // ---------- math ----------
@@ -21,10 +21,13 @@ pub fn next_random(it: &Interp) -> u64 {
 
 fn f1(name: &'static str, f: fn(f64) -> f64) -> (&'static str, Value) {
     let short = name.trim_start_matches("math.");
-    (short, Value::native(name, move |_, args| {
-        arity(name, &args, 1, 1)?;
-        Ok(Value::Float(f(num_arg(name, &args, 0)?)))
-    }))
+    (
+        short,
+        Value::native(name, move |_, args| {
+            arity(name, &args, 1, 1)?;
+            Ok(Value::Float(f(num_arg(name, &args, 0)?)))
+        }),
+    )
 }
 
 fn minmax(name: &'static str, want_max: bool) -> Value {
@@ -38,7 +41,8 @@ fn minmax(name: &'static str, want_max: bool) -> Value {
         }
         let mut best = items[0].clone();
         for v in &items[1..] {
-            let o = crate::runtime::interp::compare(v, &best).ok_or_else(|| type_error(format!("{}() needs numbers", name)))?;
+            let o = crate::runtime::interp::compare(v, &best)
+                .ok_or_else(|| type_error(format!("{}() needs numbers", name)))?;
             if (want_max && o == std::cmp::Ordering::Greater) || (!want_max && o == std::cmp::Ordering::Less) {
                 best = v.clone();
             }
@@ -52,36 +56,59 @@ pub fn math_module() -> Value {
         ("pi", Value::Float(std::f64::consts::PI)),
         ("e", Value::Float(std::f64::consts::E)),
         ("inf", Value::Float(f64::INFINITY)),
-        ("abs", Value::native("math.abs", |_, args| {
-            arity("math.abs", &args, 1, 1)?;
-            match &args[0] {
-                Value::Int(n) => n.checked_abs().map(Value::Int).ok_or_else(|| rt("OverflowError", "Integer overflow in abs()")),
-                Value::Float(f) => Ok(Value::Float(f.abs())),
-                v => Err(type_error(format!("math.abs() needs a number, got {}", v.type_name()))),
-            }
-        })),
-        ("floor", Value::native("math.floor", |_, args| Ok(Value::Int(to_int(&Value::Float(num_arg("math.floor", &args, 0)?.floor()))?)))),
-        ("ceil", Value::native("math.ceil", |_, args| Ok(Value::Int(to_int(&Value::Float(num_arg("math.ceil", &args, 0)?.ceil()))?)))),
-        ("round", Value::native("math.round", |_, args| {
-            arity("math.round", &args, 1, 2)?;
-            let x = num_arg("math.round", &args, 0)?;
-            let d = opt_int("math.round", &args, 1, 0)?;
-            if d <= 0 {
-                Ok(Value::Int(to_int(&Value::Float(x.round()))?))
-            } else {
-                let p = 10f64.powi(d.min(15) as i32);
-                Ok(Value::Float((x * p).round() / p))
-            }
-        })),
-        ("div", Value::native("math.div", |_, args| {
-            arity("math.div", &args, 2, 2)?;
-            let a = int_arg("math.div", &args, 0)?;
-            let b = int_arg("math.div", &args, 1)?;
-            if b == 0 {
-                return Err(rt("ZeroDivisionError", "Division by zero"));
-            }
-            a.checked_div_euclid(b).map(Value::Int).ok_or_else(|| rt("OverflowError", "Integer overflow in math.div()"))
-        })),
+        (
+            "abs",
+            Value::native("math.abs", |_, args| {
+                arity("math.abs", &args, 1, 1)?;
+                match &args[0] {
+                    Value::Int(n) => {
+                        n.checked_abs().map(Value::Int).ok_or_else(|| rt("OverflowError", "Integer overflow in abs()"))
+                    }
+                    Value::Float(f) => Ok(Value::Float(f.abs())),
+                    v => Err(type_error(format!("math.abs() needs a number, got {}", v.type_name()))),
+                }
+            }),
+        ),
+        (
+            "floor",
+            Value::native("math.floor", |_, args| {
+                Ok(Value::Int(to_int(&Value::Float(num_arg("math.floor", &args, 0)?.floor()))?))
+            }),
+        ),
+        (
+            "ceil",
+            Value::native("math.ceil", |_, args| {
+                Ok(Value::Int(to_int(&Value::Float(num_arg("math.ceil", &args, 0)?.ceil()))?))
+            }),
+        ),
+        (
+            "round",
+            Value::native("math.round", |_, args| {
+                arity("math.round", &args, 1, 2)?;
+                let x = num_arg("math.round", &args, 0)?;
+                let d = opt_int("math.round", &args, 1, 0)?;
+                if d <= 0 {
+                    Ok(Value::Int(to_int(&Value::Float(x.round()))?))
+                } else {
+                    let p = 10f64.powi(d.min(15) as i32);
+                    Ok(Value::Float((x * p).round() / p))
+                }
+            }),
+        ),
+        (
+            "div",
+            Value::native("math.div", |_, args| {
+                arity("math.div", &args, 2, 2)?;
+                let a = int_arg("math.div", &args, 0)?;
+                let b = int_arg("math.div", &args, 1)?;
+                if b == 0 {
+                    return Err(rt("ZeroDivisionError", "Division by zero"));
+                }
+                a.checked_div_euclid(b)
+                    .map(Value::Int)
+                    .ok_or_else(|| rt("OverflowError", "Integer overflow in math.div()"))
+            }),
+        ),
         f1("math.sqrt", f64::sqrt),
         f1("math.sin", f64::sin),
         f1("math.cos", f64::cos),
@@ -89,35 +116,52 @@ pub fn math_module() -> Value {
         f1("math.exp", f64::exp),
         f1("math.log10", f64::log10),
         f1("math.log2", f64::log2),
-        ("log", Value::native("math.log", |_, args| {
-            arity("math.log", &args, 1, 2)?;
-            let x = num_arg("math.log", &args, 0)?;
-            Ok(Value::Float(match args.get(1) {
-                Some(_) => x.log(num_arg("math.log", &args, 1)?),
-                None => x.ln(),
-            }))
-        })),
-        ("pow", Value::native("math.pow", |it, args| {
-            arity("math.pow", &args, 2, 2)?;
-            it.binary(crate::syntax::ast::BinOp::Pow, args[0].clone(), args[1].clone())
-        })),
-        ("atan2", Value::native("math.atan2", |_, args| {
-            arity("math.atan2", &args, 2, 2)?;
-            Ok(Value::Float(num_arg("math.atan2", &args, 0)?.atan2(num_arg("math.atan2", &args, 1)?)))
-        })),
+        (
+            "log",
+            Value::native("math.log", |_, args| {
+                arity("math.log", &args, 1, 2)?;
+                let x = num_arg("math.log", &args, 0)?;
+                Ok(Value::Float(match args.get(1) {
+                    Some(_) => x.log(num_arg("math.log", &args, 1)?),
+                    None => x.ln(),
+                }))
+            }),
+        ),
+        (
+            "pow",
+            Value::native("math.pow", |it, args| {
+                arity("math.pow", &args, 2, 2)?;
+                it.binary(crate::syntax::ast::BinOp::Pow, args[0].clone(), args[1].clone())
+            }),
+        ),
+        (
+            "atan2",
+            Value::native("math.atan2", |_, args| {
+                arity("math.atan2", &args, 2, 2)?;
+                Ok(Value::Float(num_arg("math.atan2", &args, 0)?.atan2(num_arg("math.atan2", &args, 1)?)))
+            }),
+        ),
         ("min", minmax("math.min", false)),
         ("max", minmax("math.max", true)),
-        ("random", Value::native("math.random", |it, _| Ok(Value::Float((next_random(it) >> 11) as f64 / (1u64 << 53) as f64)))),
-        ("random_int", Value::native("math.random_int", |it, args| {
-            arity("math.random_int", &args, 2, 2)?;
-            let lo = int_arg("math.random_int", &args, 0)?;
-            let hi = int_arg("math.random_int", &args, 1)?;
-            if lo > hi {
-                return Err(rt("ValueError", "math.random_int(lo, hi) needs lo <= hi"));
-            }
-            let span = (hi as i128 - lo as i128 + 1) as u128;
-            Ok(Value::Int((lo as i128 + (next_random(it) as u128 % span) as i128) as i64))
-        })),
+        (
+            "random",
+            Value::native("math.random", |it, _| {
+                Ok(Value::Float((next_random(it) >> 11) as f64 / (1u64 << 53) as f64))
+            }),
+        ),
+        (
+            "random_int",
+            Value::native("math.random_int", |it, args| {
+                arity("math.random_int", &args, 2, 2)?;
+                let lo = int_arg("math.random_int", &args, 0)?;
+                let hi = int_arg("math.random_int", &args, 1)?;
+                if lo > hi {
+                    return Err(rt("ValueError", "math.random_int(lo, hi) needs lo <= hi"));
+                }
+                let span = (hi as i128 - lo as i128 + 1) as u128;
+                Ok(Value::Int((lo as i128 + (next_random(it) as u128 % span) as i128) as i64))
+            }),
+        ),
     ])
 }
 
@@ -129,68 +173,114 @@ fn io_err(op: &str, path: &str, e: std::io::Error) -> crate::runtime::interp::Fl
 
 pub fn fs_module() -> Value {
     make_module(vec![
-        ("read", Value::native("fs.read", |_, args| {
-            arity("fs.read", &args, 1, 1)?;
-            let p = str_arg("fs.read", &args, 0)?;
-            std::fs::read_to_string(&*p).map(Value::string).map_err(|e| io_err("Cannot read", &p, e))
-        })),
-        ("write", Value::native("fs.write", |_, args| {
-            arity("fs.write", &args, 2, 2)?;
-            let p = str_arg("fs.write", &args, 0)?;
-            std::fs::write(&*p, args[1].to_display()).map_err(|e| io_err("Cannot write", &p, e))?;
-            Ok(Value::Null)
-        })),
-        ("append", Value::native("fs.append", |_, args| {
-            arity("fs.append", &args, 2, 2)?;
-            let p = str_arg("fs.append", &args, 0)?;
-            let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&*p).map_err(|e| io_err("Cannot open", &p, e))?;
-            f.write_all(args[1].to_display().as_bytes()).map_err(|e| io_err("Cannot write", &p, e))?;
-            Ok(Value::Null)
-        })),
-        ("exists", Value::native("fs.exists", |_, args| Ok(Value::Bool(std::path::Path::new(&*str_arg("fs.exists", &args, 0)?).exists())))),
-        ("is_file", Value::native("fs.is_file", |_, args| Ok(Value::Bool(std::path::Path::new(&*str_arg("fs.is_file", &args, 0)?).is_file())))),
-        ("is_dir", Value::native("fs.is_dir", |_, args| Ok(Value::Bool(std::path::Path::new(&*str_arg("fs.is_dir", &args, 0)?).is_dir())))),
-        ("list", Value::native("fs.list", |_, args| {
-            let p = str_arg("fs.list", &args, 0)?;
-            let mut names: Vec<String> = std::fs::read_dir(&*p)
-                .map_err(|e| io_err("Cannot list", &p, e))?
-                .filter_map(|e| e.ok())
-                .map(|e| e.file_name().to_string_lossy().to_string())
-                .collect();
-            names.sort();
-            Ok(Value::array(names.into_iter().map(Value::string).collect()))
-        })),
-        ("mkdir", Value::native("fs.mkdir", |_, args| {
-            let p = str_arg("fs.mkdir", &args, 0)?;
-            std::fs::create_dir_all(&*p).map_err(|e| io_err("Cannot create directory", &p, e))?;
-            Ok(Value::Null)
-        })),
-        ("remove", Value::native("fs.remove", |_, args| {
-            let p = str_arg("fs.remove", &args, 0)?;
-            let path = std::path::Path::new(&*p);
-            let r = if path.is_dir() { std::fs::remove_dir(path) } else { std::fs::remove_file(path) };
-            r.map_err(|e| io_err("Cannot remove", &p, e))?;
-            Ok(Value::Null)
-        })),
-        ("copy", Value::native("fs.copy", |_, args| {
-            arity("fs.copy", &args, 2, 2)?;
-            let a = str_arg("fs.copy", &args, 0)?;
-            let b = str_arg("fs.copy", &args, 1)?;
-            std::fs::copy(&*a, &*b).map_err(|e| io_err("Cannot copy", &a, e))?;
-            Ok(Value::Null)
-        })),
-        ("rename", Value::native("fs.rename", |_, args| {
-            arity("fs.rename", &args, 2, 2)?;
-            let a = str_arg("fs.rename", &args, 0)?;
-            let b = str_arg("fs.rename", &args, 1)?;
-            std::fs::rename(&*a, &*b).map_err(|e| io_err("Cannot rename", &a, e))?;
-            Ok(Value::Null)
-        })),
-        ("size", Value::native("fs.size", |_, args| {
-            let p = str_arg("fs.size", &args, 0)?;
-            let m = std::fs::metadata(&*p).map_err(|e| io_err("Cannot stat", &p, e))?;
-            Ok(Value::Int(m.len() as i64))
-        })),
+        (
+            "read",
+            Value::native("fs.read", |_, args| {
+                arity("fs.read", &args, 1, 1)?;
+                let p = str_arg("fs.read", &args, 0)?;
+                std::fs::read_to_string(&*p).map(Value::string).map_err(|e| io_err("Cannot read", &p, e))
+            }),
+        ),
+        (
+            "write",
+            Value::native("fs.write", |_, args| {
+                arity("fs.write", &args, 2, 2)?;
+                let p = str_arg("fs.write", &args, 0)?;
+                std::fs::write(&*p, args[1].to_display()).map_err(|e| io_err("Cannot write", &p, e))?;
+                Ok(Value::Null)
+            }),
+        ),
+        (
+            "append",
+            Value::native("fs.append", |_, args| {
+                arity("fs.append", &args, 2, 2)?;
+                let p = str_arg("fs.append", &args, 0)?;
+                let mut f = std::fs::OpenOptions::new()
+                    .create(true)
+                    .append(true)
+                    .open(&*p)
+                    .map_err(|e| io_err("Cannot open", &p, e))?;
+                f.write_all(args[1].to_display().as_bytes()).map_err(|e| io_err("Cannot write", &p, e))?;
+                Ok(Value::Null)
+            }),
+        ),
+        (
+            "exists",
+            Value::native("fs.exists", |_, args| {
+                Ok(Value::Bool(std::path::Path::new(&*str_arg("fs.exists", &args, 0)?).exists()))
+            }),
+        ),
+        (
+            "is_file",
+            Value::native("fs.is_file", |_, args| {
+                Ok(Value::Bool(std::path::Path::new(&*str_arg("fs.is_file", &args, 0)?).is_file()))
+            }),
+        ),
+        (
+            "is_dir",
+            Value::native("fs.is_dir", |_, args| {
+                Ok(Value::Bool(std::path::Path::new(&*str_arg("fs.is_dir", &args, 0)?).is_dir()))
+            }),
+        ),
+        (
+            "list",
+            Value::native("fs.list", |_, args| {
+                let p = str_arg("fs.list", &args, 0)?;
+                let mut names: Vec<String> = std::fs::read_dir(&*p)
+                    .map_err(|e| io_err("Cannot list", &p, e))?
+                    .filter_map(|e| e.ok())
+                    .map(|e| e.file_name().to_string_lossy().to_string())
+                    .collect();
+                names.sort();
+                Ok(Value::array(names.into_iter().map(Value::string).collect()))
+            }),
+        ),
+        (
+            "mkdir",
+            Value::native("fs.mkdir", |_, args| {
+                let p = str_arg("fs.mkdir", &args, 0)?;
+                std::fs::create_dir_all(&*p).map_err(|e| io_err("Cannot create directory", &p, e))?;
+                Ok(Value::Null)
+            }),
+        ),
+        (
+            "remove",
+            Value::native("fs.remove", |_, args| {
+                let p = str_arg("fs.remove", &args, 0)?;
+                let path = std::path::Path::new(&*p);
+                let r = if path.is_dir() { std::fs::remove_dir(path) } else { std::fs::remove_file(path) };
+                r.map_err(|e| io_err("Cannot remove", &p, e))?;
+                Ok(Value::Null)
+            }),
+        ),
+        (
+            "copy",
+            Value::native("fs.copy", |_, args| {
+                arity("fs.copy", &args, 2, 2)?;
+                let a = str_arg("fs.copy", &args, 0)?;
+                let b = str_arg("fs.copy", &args, 1)?;
+                std::fs::copy(&*a, &*b).map_err(|e| io_err("Cannot copy", &a, e))?;
+                Ok(Value::Null)
+            }),
+        ),
+        (
+            "rename",
+            Value::native("fs.rename", |_, args| {
+                arity("fs.rename", &args, 2, 2)?;
+                let a = str_arg("fs.rename", &args, 0)?;
+                let b = str_arg("fs.rename", &args, 1)?;
+                std::fs::rename(&*a, &*b).map_err(|e| io_err("Cannot rename", &a, e))?;
+                Ok(Value::Null)
+            }),
+        ),
+        (
+            "size",
+            Value::native("fs.size", |_, args| {
+                let p = str_arg("fs.size", &args, 0)?;
+                let m = std::fs::metadata(&*p).map_err(|e| io_err("Cannot stat", &p, e))?;
+                Ok(Value::Int(m.len() as i64))
+            }),
+        ),
     ])
 }
 
@@ -198,69 +288,93 @@ pub fn fs_module() -> Value {
 
 pub fn os_module() -> Value {
     make_module(vec![
-        ("args", Value::native("os.args", |it, _| Ok(Value::array(it.script_args.iter().map(|s| Value::str(s)).collect())))),
-        ("env", Value::native("os.env", |it, args| {
-            // Real environment variables win over values loaded from a .env file.
-            arity("os.env", &args, 1, 2)?;
-            let k = str_arg("os.env", &args, 0)?;
-            Ok(match std::env::var(&*k) {
-                Ok(v) => Value::string(v),
-                Err(_) => match it.dotenv.get(&*k) {
-                    Some(v) => Value::str(v),
-                    None => args.get(1).cloned().unwrap_or(Value::Null),
-                },
-            })
-        })),
-        ("load_env", Value::native("os.load_env", |it, args| {
-            arity("os.load_env", &args, 0, 1)?;
-            let path = match args.first() {
-                Some(_) => str_arg("os.load_env", &args, 0)?.to_string(),
-                None => ".env".to_string(),
-            };
-            let text = std::fs::read_to_string(&path).map_err(|e| rt("IOError", format!("Cannot read '{}': {}", path, e)))?;
-            let mut loaded = Map::new();
-            for (k, v) in parse_dotenv(&text) {
-                loaded.set(&k, Value::str(&v));
-                it.dotenv.insert(k, v);
-            }
-            Ok(Value::map(loaded))
-        })),
-        ("cwd", Value::native("os.cwd", |_, _| {
-            Ok(Value::string(std::env::current_dir().map(|p| p.to_string_lossy().to_string()).unwrap_or_default()))
-        })),
+        (
+            "args",
+            Value::native("os.args", |it, _| Ok(Value::array(it.script_args.iter().map(|s| Value::str(s)).collect()))),
+        ),
+        (
+            "env",
+            Value::native("os.env", |it, args| {
+                // Real environment variables win over values loaded from a .env file.
+                arity("os.env", &args, 1, 2)?;
+                let k = str_arg("os.env", &args, 0)?;
+                Ok(match std::env::var(&*k) {
+                    Ok(v) => Value::string(v),
+                    Err(_) => match it.dotenv.get(&*k) {
+                        Some(v) => Value::str(v),
+                        None => args.get(1).cloned().unwrap_or(Value::Null),
+                    },
+                })
+            }),
+        ),
+        (
+            "load_env",
+            Value::native("os.load_env", |it, args| {
+                arity("os.load_env", &args, 0, 1)?;
+                let path = match args.first() {
+                    Some(_) => str_arg("os.load_env", &args, 0)?.to_string(),
+                    None => ".env".to_string(),
+                };
+                let text = std::fs::read_to_string(&path)
+                    .map_err(|e| rt("IOError", format!("Cannot read '{}': {}", path, e)))?;
+                let mut loaded = Map::new();
+                for (k, v) in parse_dotenv(&text) {
+                    loaded.set(&k, Value::str(&v));
+                    it.dotenv.insert(k, v);
+                }
+                Ok(Value::map(loaded))
+            }),
+        ),
+        (
+            "cwd",
+            Value::native("os.cwd", |_, _| {
+                Ok(Value::string(std::env::current_dir().map(|p| p.to_string_lossy().to_string()).unwrap_or_default()))
+            }),
+        ),
         ("platform", Value::str(std::env::consts::OS)),
         ("is_main", Value::native("os.is_main", |it, _| Ok(Value::Bool(it.files.len() <= 1)))),
-        ("exit", Value::native("os.exit", |_, args| {
-            let code = opt_int("os.exit", &args, 0, 0)?;
-            let _ = std::io::stdout().flush();
-            std::process::exit(code as i32);
-        })),
-        ("exec", Value::native("os.exec", |_, args| {
-            // Runs a program directly (no shell), so arguments can never be
-            // interpreted as shell syntax — this prevents command injection.
-            arity("os.exec", &args, 1, 2)?;
-            let cmd = str_arg("os.exec", &args, 0)?;
-            let mut argv: Vec<String> = Vec::new();
-            match args.get(1) {
-                None | Some(Value::Null) => {}
-                Some(Value::Array(a)) => {
-                    for v in a.borrow().iter() {
-                        argv.push(v.to_display());
+        (
+            "exit",
+            Value::native("os.exit", |_, args| {
+                let code = opt_int("os.exit", &args, 0, 0)?;
+                let _ = std::io::stdout().flush();
+                std::process::exit(code as i32);
+            }),
+        ),
+        (
+            "exec",
+            Value::native("os.exec", |_, args| {
+                // Runs a program directly (no shell), so arguments can never be
+                // interpreted as shell syntax — this prevents command injection.
+                arity("os.exec", &args, 1, 2)?;
+                let cmd = str_arg("os.exec", &args, 0)?;
+                let mut argv: Vec<String> = Vec::new();
+                match args.get(1) {
+                    None | Some(Value::Null) => {}
+                    Some(Value::Array(a)) => {
+                        for v in a.borrow().iter() {
+                            argv.push(v.to_display());
+                        }
+                    }
+                    Some(v) => {
+                        return Err(type_error(format!("os.exec() arguments must be an array, got {}", v.type_name())));
                     }
                 }
-                Some(v) => return Err(type_error(format!("os.exec() arguments must be an array, got {}", v.type_name()))),
-            }
-            let out = std::process::Command::new(&*cmd)
-                .args(&argv)
-                .output()
-                .map_err(|e| rt_hint("OSError", format!("Cannot run '{}': {}", cmd, e), "os.exec(\"ls\", [\"-la\"]) — the program must be on PATH"))?;
-            let mut m = Map::new();
-            m.set("code", Value::Int(out.status.code().unwrap_or(-1) as i64));
-            m.set("ok", Value::Bool(out.status.success()));
-            m.set("stdout", Value::string(String::from_utf8_lossy(&out.stdout).to_string()));
-            m.set("stderr", Value::string(String::from_utf8_lossy(&out.stderr).to_string()));
-            Ok(Value::map(m))
-        })),
+                let out = std::process::Command::new(&*cmd).args(&argv).output().map_err(|e| {
+                    rt_hint(
+                        "OSError",
+                        format!("Cannot run '{}': {}", cmd, e),
+                        "os.exec(\"ls\", [\"-la\"]) — the program must be on PATH",
+                    )
+                })?;
+                let mut m = Map::new();
+                m.set("code", Value::Int(out.status.code().unwrap_or(-1) as i64));
+                m.set("ok", Value::Bool(out.status.success()));
+                m.set("stdout", Value::string(String::from_utf8_lossy(&out.stdout).to_string()));
+                m.set("stderr", Value::string(String::from_utf8_lossy(&out.stderr).to_string()));
+                Ok(Value::map(m))
+            }),
+        ),
     ])
 }
 
@@ -346,8 +460,20 @@ pub fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
 }
 
 const DAY_NAMES: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTH_NAMES: [&str; 12] =
-    ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const MONTH_NAMES: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
 
 /// strftime-style formatting with a fixed UTC offset in minutes.
 pub fn format_time(fmt: &str, ms: i64, offset_min: i64) -> String {
@@ -357,7 +483,11 @@ pub fn format_time(fmt: &str, ms: i64, offset_min: i64) -> String {
     let off = |colon: bool| {
         let sign = if offset_min < 0 { '-' } else { '+' };
         let a = offset_min.abs();
-        if colon { format!("{}{:02}:{:02}", sign, a / 60, a % 60) } else { format!("{}{:02}{:02}", sign, a / 60, a % 60) }
+        if colon {
+            format!("{}{:02}:{:02}", sign, a / 60, a % 60)
+        } else {
+            format!("{}{:02}{:02}", sign, a / 60, a % 60)
+        }
     };
     let mut out = String::new();
     let mut chars = fmt.chars();
@@ -406,12 +536,27 @@ pub fn format_time(fmt: &str, ms: i64, offset_min: i64) -> String {
 pub fn parse_time(text: &str) -> Option<i64> {
     let t = text.trim();
     let b = t.as_bytes();
-    let num = |s: &str| -> Option<i64> { if s.chars().all(|c| c.is_ascii_digit()) && !s.is_empty() { s.parse().ok() } else { None } };
+    let num = |s: &str| -> Option<i64> {
+        if s.chars().all(|c| c.is_ascii_digit()) && !s.is_empty() { s.parse().ok() } else { None }
+    };
     if b.len() < 10 || b[4] != b'-' || b[7] != b'-' {
         return None;
     }
     let (y, mo, d) = (num(&t[0..4])?, num(&t[5..7])? as u32, num(&t[8..10])? as u32);
-    let days_in = [31, if (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    let days_in = [
+        31,
+        if (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 { 29 } else { 28 },
+        31,
+        30,
+        31,
+        30,
+        31,
+        31,
+        30,
+        31,
+        30,
+        31,
+    ];
     if !(1..=12).contains(&mo) || d < 1 || d > days_in[(mo - 1) as usize] {
         return None;
     }
@@ -477,56 +622,75 @@ pub fn time_module() -> Value {
     make_module(vec![
         ("now", Value::native("time.now", |_, _| Ok(Value::Int(now_ms())))),
         ("unix", Value::native("time.unix", |_, _| Ok(Value::Int(now_ms() / 1000)))),
-        ("sleep", Value::native("time.sleep", |_, args| {
-            let ms = int_arg("time.sleep", &args, 0)?;
-            std::thread::sleep(Duration::from_millis(ms.max(0) as u64));
-            Ok(Value::Null)
-        })),
-        ("date", Value::native("time.date", |_, args| {
-            let ms = match args.first() {
-                None | Some(Value::Null) => now_ms(),
-                Some(_) => int_arg("time.date", &args, 0)?,
-            };
-            let (y, mo, d, h, mi, s, wd) = date_parts(ms);
-            let mut m = Map::new();
-            m.set("year", Value::Int(y));
-            m.set("month", Value::Int(mo as i64));
-            m.set("day", Value::Int(d as i64));
-            m.set("hour", Value::Int(h));
-            m.set("minute", Value::Int(mi));
-            m.set("second", Value::Int(s));
-            m.set("weekday", Value::Int(wd));
-            Ok(Value::map(m))
-        })),
-        ("format", Value::native("time.format", |_, args| {
-            // time.format(fmt, ms = now, utc_offset_minutes = 0)
-            arity("time.format", &args, 1, 3)?;
-            let fmt = str_arg("time.format", &args, 0)?;
-            let ms = match args.get(1) {
-                None | Some(Value::Null) => now_ms(),
-                Some(_) => int_arg("time.format", &args, 1)?,
-            };
-            let offset = opt_int("time.format", &args, 2, 0)?;
-            if offset.abs() > 18 * 60 {
-                return Err(rt("ValueError", "UTC offset must be between -1080 and 1080 minutes"));
-            }
-            Ok(Value::string(format_time(&fmt, ms, offset)))
-        })),
-        ("parse", Value::native("time.parse", |_, args| {
-            arity("time.parse", &args, 1, 1)?;
-            let t = str_arg("time.parse", &args, 0)?;
-            parse_time(&t).map(Value::Int).ok_or_else(|| {
-                rt_hint("ValueError", format!("Cannot parse date '{}'", t), "use ISO-8601: 2026-11-28, 2026-11-28 14:30:00 or 2026-11-28T14:30:00+07:00")
-            })
-        })),
-        ("iso", Value::native("time.iso", |_, args| {
-            let ms = match args.first() {
-                None | Some(Value::Null) => now_ms(),
-                Some(_) => int_arg("time.iso", &args, 0)?,
-            };
-            let (y, mo, d, h, mi, s, _) = date_parts(ms);
-            Ok(Value::string(format!("{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z", y, mo, d, h, mi, s)))
-        })),
+        (
+            "sleep",
+            Value::native("time.sleep", |_, args| {
+                let ms = int_arg("time.sleep", &args, 0)?;
+                std::thread::sleep(Duration::from_millis(ms.max(0) as u64));
+                Ok(Value::Null)
+            }),
+        ),
+        (
+            "date",
+            Value::native("time.date", |_, args| {
+                let ms = match args.first() {
+                    None | Some(Value::Null) => now_ms(),
+                    Some(_) => int_arg("time.date", &args, 0)?,
+                };
+                let (y, mo, d, h, mi, s, wd) = date_parts(ms);
+                let mut m = Map::new();
+                m.set("year", Value::Int(y));
+                m.set("month", Value::Int(mo as i64));
+                m.set("day", Value::Int(d as i64));
+                m.set("hour", Value::Int(h));
+                m.set("minute", Value::Int(mi));
+                m.set("second", Value::Int(s));
+                m.set("weekday", Value::Int(wd));
+                Ok(Value::map(m))
+            }),
+        ),
+        (
+            "format",
+            Value::native("time.format", |_, args| {
+                // time.format(fmt, ms = now, utc_offset_minutes = 0)
+                arity("time.format", &args, 1, 3)?;
+                let fmt = str_arg("time.format", &args, 0)?;
+                let ms = match args.get(1) {
+                    None | Some(Value::Null) => now_ms(),
+                    Some(_) => int_arg("time.format", &args, 1)?,
+                };
+                let offset = opt_int("time.format", &args, 2, 0)?;
+                if offset.abs() > 18 * 60 {
+                    return Err(rt("ValueError", "UTC offset must be between -1080 and 1080 minutes"));
+                }
+                Ok(Value::string(format_time(&fmt, ms, offset)))
+            }),
+        ),
+        (
+            "parse",
+            Value::native("time.parse", |_, args| {
+                arity("time.parse", &args, 1, 1)?;
+                let t = str_arg("time.parse", &args, 0)?;
+                parse_time(&t).map(Value::Int).ok_or_else(|| {
+                    rt_hint(
+                        "ValueError",
+                        format!("Cannot parse date '{}'", t),
+                        "use ISO-8601: 2026-11-28, 2026-11-28 14:30:00 or 2026-11-28T14:30:00+07:00",
+                    )
+                })
+            }),
+        ),
+        (
+            "iso",
+            Value::native("time.iso", |_, args| {
+                let ms = match args.first() {
+                    None | Some(Value::Null) => now_ms(),
+                    Some(_) => int_arg("time.iso", &args, 0)?,
+                };
+                let (y, mo, d, h, mi, s, _) = date_parts(ms);
+                Ok(Value::string(format!("{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z", y, mo, d, h, mi, s)))
+            }),
+        ),
     ])
 }
 
@@ -609,19 +773,40 @@ pub fn url_decode(s: &str, plus_as_space: bool) -> String {
 
 pub fn encoding_module() -> Value {
     make_module(vec![
-        ("base64_encode", Value::native("encoding.base64_encode", |_, args| {
-            Ok(Value::string(base64_encode(str_arg("encoding.base64_encode", &args, 0)?.as_bytes())))
-        })),
-        ("base64_decode", Value::native("encoding.base64_decode", |_, args| {
-            let s = str_arg("encoding.base64_decode", &args, 0)?;
-            let bytes = base64_decode(&s).ok_or_else(|| rt("ValueError", "Invalid base64 input"))?;
-            String::from_utf8(bytes).map(Value::string).map_err(|_| rt("ValueError", "Decoded base64 is not valid UTF-8 text"))
-        })),
-        ("url_encode", Value::native("encoding.url_encode", |_, args| Ok(Value::string(url_encode(&str_arg("encoding.url_encode", &args, 0)?))))),
-        ("url_decode", Value::native("encoding.url_decode", |_, args| Ok(Value::string(url_decode(&str_arg("encoding.url_decode", &args, 0)?, true))))),
-        ("hex_encode", Value::native("encoding.hex_encode", |_, args| {
-            let s = str_arg("encoding.hex_encode", &args, 0)?;
-            Ok(Value::string(s.bytes().map(|b| format!("{:02x}", b)).collect()))
-        })),
+        (
+            "base64_encode",
+            Value::native("encoding.base64_encode", |_, args| {
+                Ok(Value::string(base64_encode(str_arg("encoding.base64_encode", &args, 0)?.as_bytes())))
+            }),
+        ),
+        (
+            "base64_decode",
+            Value::native("encoding.base64_decode", |_, args| {
+                let s = str_arg("encoding.base64_decode", &args, 0)?;
+                let bytes = base64_decode(&s).ok_or_else(|| rt("ValueError", "Invalid base64 input"))?;
+                String::from_utf8(bytes)
+                    .map(Value::string)
+                    .map_err(|_| rt("ValueError", "Decoded base64 is not valid UTF-8 text"))
+            }),
+        ),
+        (
+            "url_encode",
+            Value::native("encoding.url_encode", |_, args| {
+                Ok(Value::string(url_encode(&str_arg("encoding.url_encode", &args, 0)?)))
+            }),
+        ),
+        (
+            "url_decode",
+            Value::native("encoding.url_decode", |_, args| {
+                Ok(Value::string(url_decode(&str_arg("encoding.url_decode", &args, 0)?, true)))
+            }),
+        ),
+        (
+            "hex_encode",
+            Value::native("encoding.hex_encode", |_, args| {
+                let s = str_arg("encoding.hex_encode", &args, 0)?;
+                Ok(Value::string(s.bytes().map(|b| format!("{:02x}", b)).collect()))
+            }),
+        ),
     ])
 }

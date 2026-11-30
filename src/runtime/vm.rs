@@ -10,9 +10,11 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::syntax::ast::{BinOp, StructDecl, TypeAnn};
-use crate::runtime::interp::{int_fast, make_error, norm_index, push_html, rt, rt_hint, type_error, Flow, Interp, R, MAX_DEPTH};
+use crate::runtime::interp::{
+    Flow, Interp, MAX_DEPTH, R, int_fast, make_error, norm_index, push_html, rt, rt_hint, type_error,
+};
 use crate::runtime::value::*;
+use crate::syntax::ast::{BinOp, StructDecl, TypeAnn};
 
 /// Copies the value at place `$src` into the register slot `$slot`.
 ///
@@ -237,10 +239,19 @@ impl IterState {
         Ok(match v {
             Value::Range(a, b) => IterState::Range { i: a, end: b, n: 0 },
             Value::Array(arr) => IterState::Array { arr, idx: 0 },
-            Value::Map(m) => IterState::Entries { items: m.borrow().iter().map(|(k, v)| (k.clone(), v.clone())).collect(), idx: 0 },
+            Value::Map(m) => {
+                IterState::Entries { items: m.borrow().iter().map(|(k, v)| (k.clone(), v.clone())).collect(), idx: 0 }
+            }
             Value::Str(s) | Value::Html(s) => IterState::Chars { chars: s.chars().collect(), idx: 0 },
             Value::Instance(inst) => IterState::Entries {
-                items: inst.def.decl.fields.iter().map(|f| f.name.clone()).zip(inst.fields.borrow().iter().cloned()).collect(),
+                items: inst
+                    .def
+                    .decl
+                    .fields
+                    .iter()
+                    .map(|f| f.name.clone())
+                    .zip(inst.fields.borrow().iter().cloned())
+                    .collect(),
                 idx: 0,
             },
             other => return Err(type_error(format!("Cannot iterate over {}", other.type_name()))),
@@ -337,7 +348,14 @@ impl Interp {
 
     /// Binds arguments and pushes a frame for closure `c`. Its result will be
     /// written to `stack[ret]` when it returns.
-    pub fn push_frame(&mut self, c: &Rc<Closure>, this: Option<Value>, mut args: Vec<Value>, named: Vec<(Rc<str>, Value)>, ret: usize) -> R<()> {
+    pub fn push_frame(
+        &mut self,
+        c: &Rc<Closure>,
+        this: Option<Value>,
+        mut args: Vec<Value>,
+        named: Vec<(Rc<str>, Value)>,
+        ret: usize,
+    ) -> R<()> {
         let p = &c.proto;
         if self.frames.len() >= MAX_DEPTH {
             return Err(recursion_error(&p.name));
@@ -401,7 +419,13 @@ impl Interp {
 
     /// Calls a closure from Rust (natives, struct defaults, `call_simple`)
     /// and runs it to completion.
-    pub fn call_closure(&mut self, c: &Rc<Closure>, this: Option<Value>, args: Vec<Value>, named: Vec<(Rc<str>, Value)>) -> R<Value> {
+    pub fn call_closure(
+        &mut self,
+        c: &Rc<Closure>,
+        this: Option<Value>,
+        args: Vec<Value>,
+        named: Vec<(Rc<str>, Value)>,
+    ) -> R<Value> {
         self.push_frame(c, this, args, named, usize::MAX)?;
         let stop = self.frames.len() - 1;
         self.run(stop)
@@ -602,26 +626,32 @@ impl Interp {
                     let (dst, start, n): (Reg, Reg, u16) = ($dst, $start, $n);
                     let c: Rc<Closure> = $c;
                     if !c.proto.has_rest && n as usize == c.proto.params.len() {
-                                if self.frames.len() >= MAX_DEPTH {
-                                    fail!(recursion_error(&c.proto.name));
-                                }
-                                // Fast path: copy the arguments into a new frame and
-                                // keep executing in this loop (no Rust recursion).
-                                let nb = self.stack.len();
-                                let s0 = base + start as usize;
-                                // Grow with nulls first, then copy each argument in place.
-                                self.stack.resize_with(nb + c.proto.nregs.max(n as usize), || Value::Null);
-                                for i in 0..n as usize {
-                                    copy_in!(&mut self.stack[nb + i], self.stack[s0 + i]);
-                                }
-                                self.frames[fi].pc = pc;
-                                self.frames.push(Frame { closure: c.clone(), pc: 0, base: nb, ret: base + dst as usize, handlers: Vec::new() });
-                                fi += 1;
-                                closure = c;
-                                base = nb;
-                                pc = 0;
-                                continue;
-                            }
+                        if self.frames.len() >= MAX_DEPTH {
+                            fail!(recursion_error(&c.proto.name));
+                        }
+                        // Fast path: copy the arguments into a new frame and
+                        // keep executing in this loop (no Rust recursion).
+                        let nb = self.stack.len();
+                        let s0 = base + start as usize;
+                        // Grow with nulls first, then copy each argument in place.
+                        self.stack.resize_with(nb + c.proto.nregs.max(n as usize), || Value::Null);
+                        for i in 0..n as usize {
+                            copy_in!(&mut self.stack[nb + i], self.stack[s0 + i]);
+                        }
+                        self.frames[fi].pc = pc;
+                        self.frames.push(Frame {
+                            closure: c.clone(),
+                            pc: 0,
+                            base: nb,
+                            ret: base + dst as usize,
+                            handlers: Vec::new(),
+                        });
+                        fi += 1;
+                        closure = c;
+                        base = nb;
+                        pc = 0;
+                        continue;
+                    }
                     let fv = Value::Func(c);
                     let args: Vec<Value> = (0..n).map(|i| r!(start + i).clone()).collect();
                     self.frames[fi].pc = pc;
@@ -635,17 +665,17 @@ impl Interp {
             macro_rules! call_value {
                 ($fv:expr, $dst:expr, $start:expr, $n:expr) => {{
                     let (dst, start, n): (Reg, Reg, u16) = ($dst, $start, $n);
-                        let fv: Value = $fv;
-                        if !fv.is_callable() {
-                            fail!(self.not_callable(&closure.proto, pc - 1, &fv));
-                        }
-                        let args: Vec<Value> = (0..n).map(|i| r!(start + i).clone()).collect();
-                        self.frames[fi].pc = pc;
-                        match tri!(self.start_call(&fv, args, Vec::new(), base + dst as usize)) {
-                            Called::Pushed => continue 'frames,
-                            Called::Done(v) => r!(dst) = v,
-                        }
-                    }};
+                    let fv: Value = $fv;
+                    if !fv.is_callable() {
+                        fail!(self.not_callable(&closure.proto, pc - 1, &fv));
+                    }
+                    let args: Vec<Value> = (0..n).map(|i| r!(start + i).clone()).collect();
+                    self.frames[fi].pc = pc;
+                    match tri!(self.start_call(&fv, args, Vec::new(), base + dst as usize)) {
+                        Called::Pushed => continue 'frames,
+                        Called::Done(v) => r!(dst) = v,
+                    }
+                }};
             }
             // Pops the current frame and resumes the caller directly.
             macro_rules! do_return {
@@ -670,7 +700,7 @@ impl Interp {
                         pc = caller.pc;
                         base = caller.base;
                     }
-                            continue;
+                    continue;
                 }};
             }
 
@@ -1123,7 +1153,15 @@ impl Interp {
     /// Less frequent instructions, kept out of `run` so the hot loop stays
     /// small enough for the compiler to keep its state in registers.
     #[inline(never)]
-    fn slow_op(&mut self, op: Op, proto: &Rc<Proto>, closure: &Rc<Closure>, fi: usize, base: usize, mut pc: usize) -> Next {
+    fn slow_op(
+        &mut self,
+        op: Op,
+        proto: &Rc<Proto>,
+        closure: &Rc<Closure>,
+        fi: usize,
+        base: usize,
+        mut pc: usize,
+    ) -> Next {
         macro_rules! r {
             ($x:expr) => {
                 self.stack[base + $x as usize]
@@ -1187,13 +1225,13 @@ impl Interp {
             Op::CallArr(dst, f, arr, names) => {
                 let fv = r!(f).clone();
                 if !fv.is_callable() {
-                    fail!(self.not_callable(&proto, pc - 1, &fv));
+                    fail!(self.not_callable(proto, pc - 1, &fv));
                 }
                 let args = match &r!(arr) {
                     Value::Array(a) => a.borrow().clone(),
                     _ => Vec::new(),
                 };
-                let named = self.named_args(&proto, base, arr, names);
+                let named = self.named_args(proto, base, arr, names);
                 self.frames[fi].pc = pc;
                 match tri!(self.start_call(&fv, args, named, base + dst as usize)) {
                     Called::Pushed => return Next::Reload,
@@ -1252,7 +1290,13 @@ impl Interp {
                             copy_in!(&mut self.stack[at + i], self.stack[base + start as usize + i]);
                         }
                         let c = c.clone();
-                        self.frames.push(Frame { closure: c, pc: 0, base: nb, ret: base + dst as usize, handlers: Vec::new() });
+                        self.frames.push(Frame {
+                            closure: c,
+                            pc: 0,
+                            base: nb,
+                            ret: base + dst as usize,
+                            handlers: Vec::new(),
+                        });
                         return Next::Reload;
                     }
                 }
@@ -1271,7 +1315,7 @@ impl Interp {
                     Value::Array(a) => a.borrow().clone(),
                     _ => Vec::new(),
                 };
-                let named = self.named_args(&proto, base, arr, names);
+                let named = self.named_args(proto, base, arr, names);
                 let name = &proto.names[k as usize];
                 self.frames[fi].pc = pc;
                 match self.method_target(&obj, name) {
@@ -1283,7 +1327,7 @@ impl Interp {
                 }
             }
             Op::Closure(a, k) => {
-                let c = self.make_closure(&proto.children[k as usize], base, &closure);
+                let c = self.make_closure(&proto.children[k as usize], base, closure);
                 r!(a) = Value::Func(c);
             }
             Op::Struct(a, k) => {
@@ -1291,7 +1335,7 @@ impl Interp {
                 let defaults = info
                     .defaults
                     .iter()
-                    .map(|d| d.map(|ci| Value::Func(self.make_closure(&proto.children[ci as usize], base, &closure))))
+                    .map(|d| d.map(|ci| Value::Func(self.make_closure(&proto.children[ci as usize], base, closure))))
                     .collect();
                 r!(a) = Value::Struct(Rc::new(StructDef {
                     decl: info.decl.clone(),
@@ -1312,7 +1356,7 @@ impl Interp {
                 };
                 for ci in children {
                     let child = &proto.children[*ci as usize];
-                    let c = self.make_closure(child, base, &closure);
+                    let c = self.make_closure(child, base, closure);
                     sd.methods.borrow_mut().insert(child.name.clone(), c);
                 }
             }
@@ -1451,7 +1495,9 @@ impl Interp {
                     let msg = match &check.kind {
                         CheckKind::Let(n) => format!("Variable '{}' is declared as {}, but got {}", n, t, got),
                         CheckKind::Assign(n) => format!("Variable '{}' is declared as {}, cannot assign {}", n, t, got),
-                        CheckKind::Param(n) => format!("Parameter '{}' of {}() expects {}, got {}", n, proto.name, t, got),
+                        CheckKind::Param(n) => {
+                            format!("Parameter '{}' of {}() expects {}, got {}", n, proto.name, t, got)
+                        }
                         CheckKind::Return => format!("{}() must return {}, but returned {}", proto.name, t, got),
                     };
                     fail!(type_error(msg));
@@ -1464,12 +1510,17 @@ impl Interp {
             }
             Op::MatchFail(a) => {
                 let shown = r!(a).repr();
-                fail!(rt_hint("MatchError", format!("No match arm matched the value {}", shown), "add a fallback arm: _ => ..."));
+                fail!(rt_hint(
+                    "MatchError",
+                    format!("No match arm matched the value {}", shown),
+                    "add a fallback arm: _ => ..."
+                ));
             }
             Op::RangeTest(s, lo, hi, inclusive, t) => {
                 let v = &r!(s);
                 let ok = matches!(v, Value::Int(_) | Value::Float(_) | Value::Str(_)) && {
-                    let above = crate::runtime::interp::compare(v, &r!(lo)).is_some_and(|o| o != std::cmp::Ordering::Less);
+                    let above =
+                        crate::runtime::interp::compare(v, &r!(lo)).is_some_and(|o| o != std::cmp::Ordering::Less);
                     let below = crate::runtime::interp::compare(v, &r!(hi)).is_some_and(|o| {
                         if inclusive { o != std::cmp::Ordering::Greater } else { o == std::cmp::Ordering::Less }
                     });
@@ -1500,7 +1551,9 @@ impl Interp {
             }
             Op::SliceFrom(a, s, from) => {
                 let v = match &r!(s) {
-                    Value::Array(arr) => Value::array(arr.borrow().get(from as usize..).map(|x| x.to_vec()).unwrap_or_default()),
+                    Value::Array(arr) => {
+                        Value::array(arr.borrow().get(from as usize..).map(|x| x.to_vec()).unwrap_or_default())
+                    }
                     _ => Value::array(Vec::new()),
                 };
                 r!(a) = v;
@@ -1705,10 +1758,34 @@ fn fast_run(regs: &mut [Value], proto: &Proto, closure: &Closure, mut pc: usize)
         ($o:expr, $a:expr, $x:expr, $y:expr) => {{
             match ($x, $y) {
                 (&Value::Int(x), &Value::Int(y)) => match $o {
-                    BinOp::Add => set_int!($a, match x.checked_add(y) { Some(n) => n, None => return pc }),
-                    BinOp::Sub => set_int!($a, match x.checked_sub(y) { Some(n) => n, None => return pc }),
-                    BinOp::Mul => set_int!($a, match x.checked_mul(y) { Some(n) => n, None => return pc }),
-                    BinOp::Mod if y != 0 => set_int!($a, match x.checked_rem(y) { Some(n) => n, None => return pc }),
+                    BinOp::Add => set_int!(
+                        $a,
+                        match x.checked_add(y) {
+                            Some(n) => n,
+                            None => return pc,
+                        }
+                    ),
+                    BinOp::Sub => set_int!(
+                        $a,
+                        match x.checked_sub(y) {
+                            Some(n) => n,
+                            None => return pc,
+                        }
+                    ),
+                    BinOp::Mul => set_int!(
+                        $a,
+                        match x.checked_mul(y) {
+                            Some(n) => n,
+                            None => return pc,
+                        }
+                    ),
+                    BinOp::Mod if y != 0 => set_int!(
+                        $a,
+                        match x.checked_rem(y) {
+                            Some(n) => n,
+                            None => return pc,
+                        }
+                    ),
                     BinOp::Div if y != 0 => set_float!($a, x as f64 / y as f64),
                     BinOp::Lt => put(&mut regs[$a as usize], Value::Bool(x < y)),
                     BinOp::Le => put(&mut regs[$a as usize], Value::Bool(x <= y)),
@@ -1868,12 +1945,10 @@ fn fast_run(regs: &mut [Value], proto: &Proto, closure: &Closure, mut pc: usize)
                     continue;
                 }
             }
-            Op::LoadGlobal(a, g) => {
-                match closure.module.slots.borrow().get(g as usize) {
-                    Some(v) => copy_in!(&mut regs[a as usize], *v),
-                    None => put(&mut regs[a as usize], Value::Null),
-                }
-            }
+            Op::LoadGlobal(a, g) => match closure.module.slots.borrow().get(g as usize) {
+                Some(v) => copy_in!(&mut regs[a as usize], *v),
+                None => put(&mut regs[a as usize], Value::Null),
+            },
             Op::StoreGlobal(g, a) => {
                 let v = dup(&regs[a as usize]);
                 let mut slots = closure.module.slots.borrow_mut();
@@ -1890,15 +1965,13 @@ fn fast_run(regs: &mut [Value], proto: &Proto, closure: &Closure, mut pc: usize)
                 let v = regs[a as usize].clone();
                 *closure.upvals[u as usize].borrow_mut() = v;
             }
-            Op::LoadBox(a, b) => {
-                match &regs[b as usize] {
-                    Value::Boxed(x) => {
-                        let x = x.clone();
-                        copy_in!(&mut regs[a as usize], *x.borrow());
-                    }
-                    _ => copy_in!(&mut regs[a as usize], regs[b as usize]),
+            Op::LoadBox(a, b) => match &regs[b as usize] {
+                Value::Boxed(x) => {
+                    let x = x.clone();
+                    copy_in!(&mut regs[a as usize], *x.borrow());
                 }
-            }
+                _ => copy_in!(&mut regs[a as usize], regs[b as usize]),
+            },
             Op::StoreBox(b, a) => {
                 let v = regs[a as usize].clone();
                 match &regs[b as usize] {

@@ -3,25 +3,31 @@
 use std::rc::Rc;
 
 use super::{arity, make_module, str_arg};
-use crate::runtime::interp::{rt, type_error, R};
+use crate::runtime::interp::{R, rt, type_error};
 use crate::runtime::value::{Map, Value};
 
 const MAX_DEPTH: usize = 256;
 
 pub fn module() -> Value {
     make_module(vec![
-        ("encode", Value::native("json.encode", |_, args| {
-            arity("json.encode", &args, 1, 2)?;
-            let pretty = args.get(1).is_some_and(|v| v.truthy());
-            let mut out = String::new();
-            encode(&args[0], pretty, 0, &mut out)?;
-            Ok(Value::string(out))
-        })),
-        ("decode", Value::native("json.decode", |_, args| {
-            arity("json.decode", &args, 1, 1)?;
-            let text = str_arg("json.decode", &args, 0)?;
-            decode(&text)
-        })),
+        (
+            "encode",
+            Value::native("json.encode", |_, args| {
+                arity("json.encode", &args, 1, 2)?;
+                let pretty = args.get(1).is_some_and(|v| v.truthy());
+                let mut out = String::new();
+                encode(&args[0], pretty, 0, &mut out)?;
+                Ok(Value::string(out))
+            }),
+        ),
+        (
+            "decode",
+            Value::native("json.decode", |_, args| {
+                arity("json.decode", &args, 1, 1)?;
+                let text = str_arg("json.decode", &args, 0)?;
+                decode(&text)
+            }),
+        ),
     ])
 }
 
@@ -101,7 +107,8 @@ fn encode(v: &Value, pretty: bool, depth: usize, out: &mut String) -> R<()> {
             encode_object(m.iter().map(|(k, v)| (k.clone(), v.clone())).collect(), pretty, depth, out)?;
         }
         Value::Instance(inst) => {
-            let pairs = inst.def.decl.fields.iter().map(|f| f.name.clone()).zip(inst.fields.borrow().iter().cloned()).collect();
+            let pairs =
+                inst.def.decl.fields.iter().map(|f| f.name.clone()).zip(inst.fields.borrow().iter().cloned()).collect();
             encode_object(pairs, pretty, depth, out)?;
         }
         Value::Range(a, b) => {

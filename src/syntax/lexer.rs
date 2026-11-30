@@ -6,9 +6,32 @@ use crate::error::{CResult, KorrError};
 #[derive(Debug, Clone, PartialEq)]
 pub enum Tok {
     // keywords
-    Let, Const, Fn, Return, If, Else, While, For, In, Break, Continue, Match,
-    Struct, Impl, Try, Catch, Finally, Throw, Import, As, True, False, Null,
-    And, Or, Not,
+    Let,
+    Const,
+    Fn,
+    Return,
+    If,
+    Else,
+    While,
+    For,
+    In,
+    Break,
+    Continue,
+    Match,
+    Struct,
+    Impl,
+    Try,
+    Catch,
+    Finally,
+    Throw,
+    Import,
+    As,
+    True,
+    False,
+    Null,
+    And,
+    Or,
+    Not,
     // literals
     Ident(String),
     Int(i64),
@@ -17,14 +40,48 @@ pub enum Tok {
     /// Interpolated string. `bool` = auto-escape HTML (`html"..."`).
     Template(Vec<TPart>, bool),
     // operators
-    Assign, PlusEq, MinusEq, StarEq, SlashEq, PercentEq,
-    Plus, Minus, Star, StarStar, Slash, Percent,
-    EqEq, NotEq, Lt, LtEq, Gt, GtEq,
-    DotDot, DotDotEq, Ellipsis, Dot, QDot, QQ, Question, Colon,
-    Arrow, FatArrow, Pipe, Bar,
-    LParen, RParen, LBracket, RBracket, LBrace, RBrace, Comma,
+    Assign,
+    PlusEq,
+    MinusEq,
+    StarEq,
+    SlashEq,
+    PercentEq,
+    Plus,
+    Minus,
+    Star,
+    StarStar,
+    Slash,
+    Percent,
+    EqEq,
+    NotEq,
+    Lt,
+    LtEq,
+    Gt,
+    GtEq,
+    DotDot,
+    DotDotEq,
+    Ellipsis,
+    Dot,
+    QDot,
+    QQ,
+    Question,
+    Colon,
+    Arrow,
+    FatArrow,
+    Pipe,
+    Bar,
+    LParen,
+    RParen,
+    LBracket,
+    RBracket,
+    LBrace,
+    RBrace,
+    Comma,
     // layout
-    Newline, Indent, Dedent, Eof,
+    Newline,
+    Indent,
+    Dedent,
+    Eof,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -51,23 +108,68 @@ impl Tok {
 
     pub fn symbol(&self) -> &'static str {
         match self {
-            Tok::Let => "let", Tok::Const => "const", Tok::Fn => "fn", Tok::Return => "return",
-            Tok::If => "if", Tok::Else => "else", Tok::While => "while", Tok::For => "for",
-            Tok::In => "in", Tok::Break => "break", Tok::Continue => "continue",
-            Tok::Match => "match", Tok::Struct => "struct", Tok::Impl => "impl",
-            Tok::Try => "try", Tok::Catch => "catch", Tok::Finally => "finally",
-            Tok::Throw => "throw", Tok::Import => "import", Tok::As => "as",
-            Tok::True => "true", Tok::False => "false", Tok::Null => "null",
-            Tok::And => "and", Tok::Or => "or", Tok::Not => "not",
-            Tok::Assign => "=", Tok::PlusEq => "+=", Tok::MinusEq => "-=", Tok::StarEq => "*=",
-            Tok::SlashEq => "/=", Tok::PercentEq => "%=", Tok::Plus => "+", Tok::Minus => "-",
-            Tok::Star => "*", Tok::StarStar => "**", Tok::Slash => "/", Tok::Percent => "%",
-            Tok::EqEq => "==", Tok::NotEq => "!=", Tok::Lt => "<", Tok::LtEq => "<=",
-            Tok::Gt => ">", Tok::GtEq => ">=", Tok::DotDot => "..", Tok::DotDotEq => "..=",
-            Tok::Ellipsis => "...", Tok::Dot => ".", Tok::QDot => "?.", Tok::QQ => "??",
-            Tok::Question => "?", Tok::Colon => ":", Tok::Arrow => "->", Tok::FatArrow => "=>",
-            Tok::Pipe => "|>", Tok::Bar => "|", Tok::LParen => "(", Tok::RParen => ")",
-            Tok::LBracket => "[", Tok::RBracket => "]", Tok::LBrace => "{", Tok::RBrace => "}",
+            Tok::Let => "let",
+            Tok::Const => "const",
+            Tok::Fn => "fn",
+            Tok::Return => "return",
+            Tok::If => "if",
+            Tok::Else => "else",
+            Tok::While => "while",
+            Tok::For => "for",
+            Tok::In => "in",
+            Tok::Break => "break",
+            Tok::Continue => "continue",
+            Tok::Match => "match",
+            Tok::Struct => "struct",
+            Tok::Impl => "impl",
+            Tok::Try => "try",
+            Tok::Catch => "catch",
+            Tok::Finally => "finally",
+            Tok::Throw => "throw",
+            Tok::Import => "import",
+            Tok::As => "as",
+            Tok::True => "true",
+            Tok::False => "false",
+            Tok::Null => "null",
+            Tok::And => "and",
+            Tok::Or => "or",
+            Tok::Not => "not",
+            Tok::Assign => "=",
+            Tok::PlusEq => "+=",
+            Tok::MinusEq => "-=",
+            Tok::StarEq => "*=",
+            Tok::SlashEq => "/=",
+            Tok::PercentEq => "%=",
+            Tok::Plus => "+",
+            Tok::Minus => "-",
+            Tok::Star => "*",
+            Tok::StarStar => "**",
+            Tok::Slash => "/",
+            Tok::Percent => "%",
+            Tok::EqEq => "==",
+            Tok::NotEq => "!=",
+            Tok::Lt => "<",
+            Tok::LtEq => "<=",
+            Tok::Gt => ">",
+            Tok::GtEq => ">=",
+            Tok::DotDot => "..",
+            Tok::DotDotEq => "..=",
+            Tok::Ellipsis => "...",
+            Tok::Dot => ".",
+            Tok::QDot => "?.",
+            Tok::QQ => "??",
+            Tok::Question => "?",
+            Tok::Colon => ":",
+            Tok::Arrow => "->",
+            Tok::FatArrow => "=>",
+            Tok::Pipe => "|>",
+            Tok::Bar => "|",
+            Tok::LParen => "(",
+            Tok::RParen => ")",
+            Tok::LBracket => "[",
+            Tok::RBracket => "]",
+            Tok::LBrace => "{",
+            Tok::RBrace => "}",
             Tok::Comma => ",",
             _ => "?",
         }
@@ -82,14 +184,32 @@ pub struct Token {
 
 fn keyword(word: &str) -> Option<Tok> {
     Some(match word {
-        "let" => Tok::Let, "const" => Tok::Const, "fn" => Tok::Fn, "return" => Tok::Return,
-        "if" => Tok::If, "else" => Tok::Else, "while" => Tok::While, "for" => Tok::For,
-        "in" => Tok::In, "break" => Tok::Break, "continue" => Tok::Continue,
-        "match" => Tok::Match, "struct" => Tok::Struct, "impl" => Tok::Impl,
-        "try" => Tok::Try, "catch" => Tok::Catch, "finally" => Tok::Finally,
-        "throw" => Tok::Throw, "import" => Tok::Import, "as" => Tok::As,
-        "true" => Tok::True, "false" => Tok::False, "null" => Tok::Null,
-        "and" => Tok::And, "or" => Tok::Or, "not" => Tok::Not,
+        "let" => Tok::Let,
+        "const" => Tok::Const,
+        "fn" => Tok::Fn,
+        "return" => Tok::Return,
+        "if" => Tok::If,
+        "else" => Tok::Else,
+        "while" => Tok::While,
+        "for" => Tok::For,
+        "in" => Tok::In,
+        "break" => Tok::Break,
+        "continue" => Tok::Continue,
+        "match" => Tok::Match,
+        "struct" => Tok::Struct,
+        "impl" => Tok::Impl,
+        "try" => Tok::Try,
+        "catch" => Tok::Catch,
+        "finally" => Tok::Finally,
+        "throw" => Tok::Throw,
+        "import" => Tok::Import,
+        "as" => Tok::As,
+        "true" => Tok::True,
+        "false" => Tok::False,
+        "null" => Tok::Null,
+        "and" => Tok::And,
+        "or" => Tok::Or,
+        "not" => Tok::Not,
         _ => return None,
     })
 }
@@ -108,14 +228,32 @@ struct Lexer {
 }
 
 pub fn tokenize(src: &str) -> CResult<Vec<Token>> {
-    let mut lx = Lexer { chars: src.chars().collect(), i: 0, line: 1, depth: 0, indents: vec![0], out: Vec::new(), line_indent: 0, blocks: Vec::new() };
+    let mut lx = Lexer {
+        chars: src.chars().collect(),
+        i: 0,
+        line: 1,
+        depth: 0,
+        indents: vec![0],
+        out: Vec::new(),
+        line_indent: 0,
+        blocks: Vec::new(),
+    };
     lx.run()?;
     Ok(lx.out)
 }
 
 /// Tokenize the code inside a `{...}` string interpolation.
 pub fn tokenize_expr(src: &str, line: u32) -> CResult<Vec<Token>> {
-    let mut lx = Lexer { chars: src.chars().collect(), i: 0, line, depth: 1, indents: vec![0], out: Vec::new(), line_indent: 0, blocks: Vec::new() };
+    let mut lx = Lexer {
+        chars: src.chars().collect(),
+        i: 0,
+        line,
+        depth: 1,
+        indents: vec![0],
+        out: Vec::new(),
+        line_indent: 0,
+        blocks: Vec::new(),
+    };
     lx.run()?;
     lx.out.retain(|t| !matches!(t.tok, Tok::Newline));
     Ok(lx.out)
@@ -348,7 +486,9 @@ impl Lexer {
 
     fn skip_line_comment(&mut self) {
         while let Some(c) = self.peek() {
-            if c == '\n' { break }
+            if c == '\n' {
+                break;
+            }
             self.i += 1;
         }
     }
@@ -402,7 +542,8 @@ impl Lexer {
                 self.i += 1;
             } else if (c == 'e' || c == 'E')
                 && (self.peek_at(1).is_some_and(|d| d.is_ascii_digit())
-                    || (matches!(self.peek_at(1), Some('+') | Some('-')) && self.peek_at(2).is_some_and(|d| d.is_ascii_digit())))
+                    || (matches!(self.peek_at(1), Some('+') | Some('-'))
+                        && self.peek_at(2).is_some_and(|d| d.is_ascii_digit())))
             {
                 is_float = true;
                 self.i += 2;
@@ -450,7 +591,9 @@ impl Lexer {
             ('>', _) => (Tok::Gt, 1),
             ('&', _) => return Err(self.err("Unexpected '&'").hint("Korr uses the word 'and' instead of '&&'")),
             ('|', Some('>')) => (Tok::Pipe, 2),
-            ('|', Some('|')) => return Err(self.err("Unexpected '||'").hint("Korr uses the word 'or' instead of '||'")),
+            ('|', Some('|')) => {
+                return Err(self.err("Unexpected '||'").hint("Korr uses the word 'or' instead of '||'"));
+            }
             ('|', _) => (Tok::Bar, 1),
             ('.', Some('.')) if n2 == Some('.') => (Tok::Ellipsis, 3),
             ('.', Some('.')) if n2 == Some('=') => (Tok::DotDotEq, 3),
@@ -461,17 +604,37 @@ impl Lexer {
             ('?', _) => (Tok::Question, 1),
             (':', _) => (Tok::Colon, 1),
             (',', _) => (Tok::Comma, 1),
-            ('(', _) => { self.depth += 1; (Tok::LParen, 1) }
-            ('[', _) => { self.depth += 1; (Tok::LBracket, 1) }
-            ('{', _) => { self.depth += 1; (Tok::LBrace, 1) }
+            ('(', _) => {
+                self.depth += 1;
+                (Tok::LParen, 1)
+            }
+            ('[', _) => {
+                self.depth += 1;
+                (Tok::LBracket, 1)
+            }
+            ('{', _) => {
+                self.depth += 1;
+                (Tok::LBrace, 1)
+            }
             (')', _) | (']', _) | ('}', _) => {
                 if self.depth == 0 && !self.blocks.is_empty() {
                     self.close_block();
                 }
                 self.depth = self.depth.saturating_sub(1);
-                (match c { ')' => Tok::RParen, ']' => Tok::RBracket, _ => Tok::RBrace }, 1)
+                (
+                    match c {
+                        ')' => Tok::RParen,
+                        ']' => Tok::RBracket,
+                        _ => Tok::RBrace,
+                    },
+                    1,
+                )
             }
-            (';', _) => return Err(self.err("Unexpected ';'").hint("Korr does not use semicolons: put one statement per line")),
+            (';', _) => {
+                return Err(self
+                    .err("Unexpected ';'")
+                    .hint("Korr does not use semicolons: put one statement per line"));
+            }
             (other, _) => return Err(self.err(format!("Unexpected character '{}'", other))),
         };
         self.push(tok);
@@ -489,15 +652,19 @@ impl Lexer {
         let mut raw = String::new();
         loop {
             let Some(c) = self.peek() else {
-                return Err(KorrError::new("SyntaxError", "Unterminated string literal", start_line)
-                    .hint(format!("close the string with {}", if triple { format!("{q}{q}{q}", q = quote) } else { quote.to_string() })));
+                return Err(KorrError::new("SyntaxError", "Unterminated string literal", start_line).hint(format!(
+                    "close the string with {}",
+                    if triple { format!("{q}{q}{q}", q = quote) } else { quote.to_string() }
+                )));
             };
             if c == '\\' {
                 raw.push(c);
                 self.i += 1;
                 if let Some(n) = self.peek() {
                     raw.push(n);
-                    if n == '\n' { self.line += 1 }
+                    if n == '\n' {
+                        self.line += 1
+                    }
                     self.i += 1;
                 }
                 continue;
@@ -523,8 +690,12 @@ impl Lexer {
             }
             if c == '\n' {
                 if !triple {
-                    return Err(KorrError::new("SyntaxError", "Unterminated string literal (strings cannot span lines)", start_line)
-                        .hint("use triple quotes \"\"\"...\"\"\" for multi-line text"));
+                    return Err(KorrError::new(
+                        "SyntaxError",
+                        "Unterminated string literal (strings cannot span lines)",
+                        start_line,
+                    )
+                    .hint("use triple quotes \"\"\"...\"\"\" for multi-line text"));
                 }
                 self.line += 1;
             }
@@ -640,7 +811,9 @@ fn dedent(raw: &str) -> String {
         .unwrap_or(0);
     lines
         .iter()
-        .map(|l| if l.trim().is_empty() { "" } else { &l[l.char_indices().nth(indent).map(|(i, _)| i).unwrap_or(l.len())..] })
+        .map(|l| {
+            if l.trim().is_empty() { "" } else { &l[l.char_indices().nth(indent).map(|(i, _)| i).unwrap_or(l.len())..] }
+        })
         .map(|l| l.trim_end_matches('\r'))
         .collect::<Vec<_>>()
         .join("\n")
@@ -758,7 +931,8 @@ fn process_string(raw: &str, interpolate: bool, line: u32) -> CResult<Vec<TPart>
                 i += 2;
                 continue;
             }
-            return Err(err("Single '}' in string".into(), cur_line).hint("write }} for a literal '}' character, or use a 'single-quoted' string"));
+            return Err(err("Single '}' in string".into(), cur_line)
+                .hint("write }} for a literal '}' character, or use a 'single-quoted' string"));
         }
         buf.push(c);
         i += 1;

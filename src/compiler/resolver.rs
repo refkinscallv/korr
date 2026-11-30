@@ -11,8 +11,8 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use crate::error::{CResult, KorrError, suggest};
 use crate::syntax::ast::*;
-use crate::error::{suggest, CResult, KorrError};
 
 #[derive(Clone)]
 struct Binding {
@@ -55,7 +55,13 @@ fn name_err(msg: impl Into<String>, line: u32) -> KorrError {
 
 impl Resolver {
     pub fn new(builtins: Rc<HashMap<String, u32>>) -> Self {
-        Resolver { fns: vec![FnScope::new(false)], builtins, repl: false, dir: Rc::from("."), file: Rc::from("<input>") }
+        Resolver {
+            fns: vec![FnScope::new(false)],
+            builtins,
+            repl: false,
+            dir: Rc::from("."),
+            file: Rc::from("<input>"),
+        }
     }
 
     /// Restores a clean top-level state after a failed REPL line.
@@ -72,11 +78,8 @@ impl Resolver {
             self.stmt(s)?;
         }
         let top = &self.fns[0];
-        let mut exports: Vec<(Rc<str>, u32)> = top.blocks[0]
-            .iter()
-            .filter(|(k, _)| !k.starts_with('_'))
-            .map(|(k, b)| (k.clone(), b.slot))
-            .collect();
+        let mut exports: Vec<(Rc<str>, u32)> =
+            top.blocks[0].iter().filter(|(k, _)| !k.starts_with('_')).map(|(k, b)| (k.clone(), b.slot)).collect();
         exports.sort_by_key(|(_, s)| *s);
         Ok(ProgramInfo { num_slots: top.next, exports })
     }
@@ -92,8 +95,10 @@ impl Resolver {
                 var.slot = Slot::Local(b.slot);
                 return Ok(());
             }
-            return Err(name_err(format!("'{}' is already declared in this scope", var.name), line)
-                .hint(format!("to change its value write `{} = ...` without 'let', or choose another name", var.name)));
+            return Err(name_err(format!("'{}' is already declared in this scope", var.name), line).hint(format!(
+                "to change its value write `{} = ...` without 'let', or choose another name",
+                var.name
+            )));
         }
         let slot = f.next;
         f.next += 1;
@@ -194,8 +199,10 @@ impl Resolver {
                                 .hint("declare it with 'let' instead of 'const' if it needs to change"));
                         }
                         Some(b) => *check = b.ty,
-                        None => return Err(name_err(format!("Cannot assign to built-in '{}'", v.name), line)
-                            .hint(format!("declare your own variable: let {} = ...", v.name))),
+                        None => {
+                            return Err(name_err(format!("Cannot assign to built-in '{}'", v.name), line)
+                                .hint(format!("declare your own variable: let {} = ...", v.name)));
+                        }
                     }
                 } else {
                     self.expr(target)?;
@@ -252,7 +259,10 @@ impl Resolver {
                 let mut seen = std::collections::HashSet::new();
                 for f in d.fields.iter_mut() {
                     if !seen.insert(f.name.clone()) {
-                        return Err(name_err(format!("Field '{}' is declared twice in struct {}", f.name, d.name), line));
+                        return Err(name_err(
+                            format!("Field '{}' is declared twice in struct {}", f.name, d.name),
+                            line,
+                        ));
                     }
                     if let Some(def) = &mut f.default {
                         self.expr(def)?;
@@ -369,8 +379,12 @@ impl Resolver {
                 }
             }
             ExprKind::Unary(_, x) => self.expr(x)?,
-            ExprKind::Binary(_, a, b) | ExprKind::And(a, b) | ExprKind::Or(a, b) | ExprKind::Coalesce(a, b)
-            | ExprKind::Range(a, b, _) | ExprKind::Index(a, b, _) => {
+            ExprKind::Binary(_, a, b)
+            | ExprKind::And(a, b)
+            | ExprKind::Or(a, b)
+            | ExprKind::Coalesce(a, b)
+            | ExprKind::Range(a, b, _)
+            | ExprKind::Index(a, b, _) => {
                 self.expr(a)?;
                 self.expr(b)?;
             }
@@ -417,7 +431,11 @@ impl Resolver {
             }
             Pattern::Bind(v) => {
                 if in_or {
-                    return Err(KorrError::new("SyntaxError", format!("Cannot bind the name '{}' inside a '|' pattern", v.name), line));
+                    return Err(KorrError::new(
+                        "SyntaxError",
+                        format!("Cannot bind the name '{}' inside a '|' pattern", v.name),
+                        line,
+                    ));
                 }
                 self.declare(v, false, None, line)?;
             }

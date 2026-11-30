@@ -18,8 +18,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use super::json::encode_value;
 use super::sys::date_parts;
 use super::{arity, make_module, str_arg};
-use crate::runtime::interp::{rt, rt_hint, type_error, R};
-use crate::runtime::value::{quote, Map, Value};
+use crate::runtime::interp::{R, rt, rt_hint, type_error};
+use crate::runtime::value::{Map, Value, quote};
 
 const LEVELS: [(&str, u8); 5] = [("debug", 10), ("info", 20), ("warn", 30), ("error", 40), ("off", 100)];
 
@@ -66,7 +66,9 @@ fn write_line(st: &mut LogState, level: &str, msg: &str, fields: Option<&Value>)
         }
         encode_value(&Value::map(m))?
     } else {
-        let color = matches!(st.out, Output::Stderr) && std::io::stderr().is_terminal() && std::env::var_os("NO_COLOR").is_none();
+        let color = matches!(st.out, Output::Stderr)
+            && std::io::stderr().is_terminal()
+            && std::env::var_os("NO_COLOR").is_none();
         let tag = level.to_uppercase();
         let tag = if color {
             let c = match level {
@@ -129,46 +131,67 @@ pub fn module() -> Value {
         ("info", logger(&state, "info")),
         ("warn", logger(&state, "warn")),
         ("error", logger(&state, "error")),
-        ("level", Value::native("log.level", move |_, args| {
-            arity("log.level", &args, 0, 1)?;
-            if let Some(v) = args.first() {
-                let name = v.to_display().to_lowercase();
-                let lv = level_value(&name)
-                    .ok_or_else(|| rt_hint("ValueError", format!("Unknown log level '{}'", name), "use debug, info, warn, error or off"))?;
-                st_level.borrow_mut().level = lv;
-            }
-            let cur = st_level.borrow().level;
-            Ok(Value::str(LEVELS.iter().find(|(_, v)| *v == cur).map(|(n, _)| *n).unwrap_or("info")))
-        })),
-        ("format", Value::native("log.format", move |_, args| {
-            arity("log.format", &args, 1, 1)?;
-            let f = str_arg("log.format", &args, 0)?;
-            st_format.borrow_mut().json = match &*f {
-                "json" => true,
-                "text" => false,
-                other => return Err(rt_hint("ValueError", format!("Unknown log format '{}'", other), "use \"text\" or \"json\"")),
-            };
-            Ok(Value::Null)
-        })),
-        ("output", Value::native("log.output", move |_, args| {
-            arity("log.output", &args, 1, 1)?;
-            let target = str_arg("log.output", &args, 0)?;
-            st_output.borrow_mut().out = match &*target {
-                "stderr" => Output::Stderr,
-                "stdout" => Output::Stdout,
-                path => {
-                    if let Some(dir) = std::path::Path::new(path).parent().filter(|d| !d.as_os_str().is_empty()) {
-                        std::fs::create_dir_all(dir).map_err(|e| rt("IOError", format!("Cannot create log directory: {}", e)))?;
-                    }
-                    let f = std::fs::OpenOptions::new()
-                        .create(true)
-                        .append(true)
-                        .open(path)
-                        .map_err(|e| rt("IOError", format!("Cannot open log file '{}': {}", path, e)))?;
-                    Output::File(f)
+        (
+            "level",
+            Value::native("log.level", move |_, args| {
+                arity("log.level", &args, 0, 1)?;
+                if let Some(v) = args.first() {
+                    let name = v.to_display().to_lowercase();
+                    let lv = level_value(&name).ok_or_else(|| {
+                        rt_hint(
+                            "ValueError",
+                            format!("Unknown log level '{}'", name),
+                            "use debug, info, warn, error or off",
+                        )
+                    })?;
+                    st_level.borrow_mut().level = lv;
                 }
-            };
-            Ok(Value::Null)
-        })),
+                let cur = st_level.borrow().level;
+                Ok(Value::str(LEVELS.iter().find(|(_, v)| *v == cur).map(|(n, _)| *n).unwrap_or("info")))
+            }),
+        ),
+        (
+            "format",
+            Value::native("log.format", move |_, args| {
+                arity("log.format", &args, 1, 1)?;
+                let f = str_arg("log.format", &args, 0)?;
+                st_format.borrow_mut().json = match &*f {
+                    "json" => true,
+                    "text" => false,
+                    other => {
+                        return Err(rt_hint(
+                            "ValueError",
+                            format!("Unknown log format '{}'", other),
+                            "use \"text\" or \"json\"",
+                        ));
+                    }
+                };
+                Ok(Value::Null)
+            }),
+        ),
+        (
+            "output",
+            Value::native("log.output", move |_, args| {
+                arity("log.output", &args, 1, 1)?;
+                let target = str_arg("log.output", &args, 0)?;
+                st_output.borrow_mut().out = match &*target {
+                    "stderr" => Output::Stderr,
+                    "stdout" => Output::Stdout,
+                    path => {
+                        if let Some(dir) = std::path::Path::new(path).parent().filter(|d| !d.as_os_str().is_empty()) {
+                            std::fs::create_dir_all(dir)
+                                .map_err(|e| rt("IOError", format!("Cannot create log directory: {}", e)))?;
+                        }
+                        let f = std::fs::OpenOptions::new()
+                            .create(true)
+                            .append(true)
+                            .open(path)
+                            .map_err(|e| rt("IOError", format!("Cannot open log file '{}': {}", path, e)))?;
+                        Output::File(f)
+                    }
+                };
+                Ok(Value::Null)
+            }),
+        ),
     ])
 }

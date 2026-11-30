@@ -50,7 +50,11 @@ const FILES: &[(&str, &[u8])] = embed![
 const EXT_ID: &str = "korr.korr-lang";
 
 fn ext_version() -> String {
-    let pkg = FILES.iter().find(|(p, _)| *p == "vscode/package.json").map(|(_, b)| String::from_utf8_lossy(b).to_string()).unwrap_or_default();
+    let pkg = FILES
+        .iter()
+        .find(|(p, _)| *p == "vscode/package.json")
+        .map(|(_, b)| String::from_utf8_lossy(b).to_string())
+        .unwrap_or_default();
     pkg.lines()
         .find_map(|l| l.trim().strip_prefix("\"version\": \"").and_then(|r| r.split('"').next()).map(str::to_string))
         .unwrap_or_else(|| "0.0.0".into())
@@ -125,7 +129,9 @@ pub fn main(args: &[String], pause: bool) -> i32 {
 // ---------- locations ----------
 
 fn home() -> PathBuf {
-    std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."))
+    std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."))
 }
 
 fn expand_home(p: &str) -> PathBuf {
@@ -146,7 +152,10 @@ fn bin_dir(o: &Options) -> PathBuf {
         return if cfg!(windows) { p.clone() } else { p.join("bin") };
     }
     if cfg!(windows) {
-        return env_dir("LOCALAPPDATA").unwrap_or_else(|| home().join("AppData").join("Local")).join("Programs").join("Korr");
+        return env_dir("LOCALAPPDATA")
+            .unwrap_or_else(|| home().join("AppData").join("Local"))
+            .join("Programs")
+            .join("Korr");
     }
     let system = PathBuf::from("/usr/local/bin");
     if is_writable(&system) { system } else { home().join(".local").join("bin") }
@@ -183,11 +192,17 @@ fn on_path(cmd: &str) -> bool {
 /// Extension folders of VS Code and the editors built on it.
 fn vscode_dirs() -> Vec<PathBuf> {
     let h = home();
-    [(".vscode", "code"), (".vscode-insiders", "code-insiders"), (".vscode-oss", "codium"), (".cursor", "cursor"), (".windsurf", "windsurf")]
-        .iter()
-        .filter(|(dir, cmd)| h.join(dir).is_dir() || on_path(cmd))
-        .map(|(dir, _)| h.join(dir).join("extensions"))
-        .collect()
+    [
+        (".vscode", "code"),
+        (".vscode-insiders", "code-insiders"),
+        (".vscode-oss", "codium"),
+        (".cursor", "cursor"),
+        (".windsurf", "windsurf"),
+    ]
+    .iter()
+    .filter(|(dir, cmd)| h.join(dir).is_dir() || on_path(cmd))
+    .map(|(dir, _)| h.join(dir).join("extensions"))
+    .collect()
 }
 
 fn sublime_dirs() -> Vec<PathBuf> {
@@ -245,7 +260,9 @@ fn old_extensions(dir: &Path) -> Vec<PathBuf> {
         .map(|rd| {
             rd.flatten()
                 .map(|e| e.path())
-                .filter(|p| p.is_dir() && p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(&format!("{EXT_ID}-"))))
+                .filter(|p| {
+                    p.is_dir() && p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(&format!("{EXT_ID}-")))
+                })
                 .collect()
         })
         .unwrap_or_default()
@@ -272,13 +289,15 @@ fn install_binary(o: &Options) -> Result<(), String> {
     let me = std::env::current_exe().map_err(|e| format!("cannot find this executable: {}", e))?;
     let dir = bin_dir(o);
     let target = dir.join(if cfg!(windows) { "korr.exe" } else { "korr" });
-    std::fs::create_dir_all(&dir).map_err(|e| format!("cannot create {}: {} (try --prefix ~/.local)", dir.display(), e))?;
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| format!("cannot create {}: {} (try --prefix ~/.local)", dir.display(), e))?;
     let same = me.canonicalize().ok().zip(target.canonicalize().ok()).is_some_and(|(a, b)| a == b);
     if !same {
         // Copy to a temporary name first, then rename: replacing a running
         // binary in place can fail, a rename never leaves a half-written file.
         let tmp = dir.join(format!(".korr-new-{}", std::process::id()));
-        std::fs::copy(&me, &tmp).map_err(|e| format!("cannot copy to {}: {} (try --prefix ~/.local)", dir.display(), e))?;
+        std::fs::copy(&me, &tmp)
+            .map_err(|e| format!("cannot copy to {}: {} (try --prefix ~/.local)", dir.display(), e))?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -334,7 +353,12 @@ fn add_to_path(dir: &Path) {
         if current.contains(&line) {
             continue;
         }
-        let text = format!("{}{}# Added by korr setup\n{}\n", current, if current.is_empty() || current.ends_with('\n') { "" } else { "\n" }, line);
+        let text = format!(
+            "{}{}# Added by korr setup\n{}\n",
+            current,
+            if current.is_empty() || current.ends_with('\n') { "" } else { "\n" },
+            line
+        );
         if std::fs::write(&f, text).is_ok() {
             ok(format!("added {} to PATH in {}", shown, f.display()));
         }

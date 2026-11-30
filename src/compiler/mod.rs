@@ -12,9 +12,9 @@ pub mod resolver;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use crate::syntax::ast::*;
 use crate::runtime::value::Value;
 use crate::runtime::vm::*;
+use crate::syntax::ast::*;
 
 struct LoopCtx {
     breaks: Vec<usize>,
@@ -346,8 +346,12 @@ impl Scan {
                 }
             }
             ExprKind::Unary(_, x) | ExprKind::Field(x, _, _) => self.expr(x),
-            ExprKind::Binary(_, a, b) | ExprKind::And(a, b) | ExprKind::Or(a, b) | ExprKind::Coalesce(a, b)
-            | ExprKind::Range(a, b, _) | ExprKind::Index(a, b, _) => {
+            ExprKind::Binary(_, a, b)
+            | ExprKind::And(a, b)
+            | ExprKind::Or(a, b)
+            | ExprKind::Coalesce(a, b)
+            | ExprKind::Range(a, b, _)
+            | ExprKind::Index(a, b, _) => {
                 self.expr(a);
                 self.expr(b);
             }
@@ -419,9 +423,18 @@ fn is_compare(op: BinOp) -> bool {
 fn writes_dst_last(e: &Expr) -> bool {
     match &e.kind {
         ExprKind::Array(items) => items.iter().all(|i| matches!(i, Item::One(_))),
-        ExprKind::Null | ExprKind::Bool(_) | ExprKind::Int(_) | ExprKind::Float(_) | ExprKind::Str(_) | ExprKind::Var(_)
-        | ExprKind::Template(..) | ExprKind::Unary(..) | ExprKind::Binary(..) | ExprKind::Range(..)
-        | ExprKind::Call(..) | ExprKind::Lambda(_) => true,
+        ExprKind::Null
+        | ExprKind::Bool(_)
+        | ExprKind::Int(_)
+        | ExprKind::Float(_)
+        | ExprKind::Str(_)
+        | ExprKind::Var(_)
+        | ExprKind::Template(..)
+        | ExprKind::Unary(..)
+        | ExprKind::Binary(..)
+        | ExprKind::Range(..)
+        | ExprKind::Call(..)
+        | ExprKind::Lambda(_) => true,
         ExprKind::Field(_, _, opt) | ExprKind::Index(_, _, opt) | ExprKind::Method(_, _, _, opt) => !opt,
         _ => false,
     }
@@ -1338,7 +1351,11 @@ impl<'a> Compiler<'a> {
                     _ => None,
                 };
                 let at = match global {
-                    Some(g) => self.call_args(args, |c, start, n| c.emit(Op::CallGlobal(dst, g, start, n)), |_, _, _| unreachable!()),
+                    Some(g) => self.call_args(
+                        args,
+                        |c, start, n| c.emit(Op::CallGlobal(dst, g, start, n)),
+                        |_, _, _| unreachable!(),
+                    ),
                     None => {
                         let f = self.expr_reg(callee);
                         self.call_args(
@@ -1477,7 +1494,9 @@ impl<'a> Compiler<'a> {
         match p {
             Pattern::Wildcard => {}
             Pattern::Lit(e) => match e.kind {
-                ExprKind::Int(n) if fits_i32(n).is_some() => fails.push(self.cmp_jump(BinOp::Eq, s, CmpRhs::Imm(n as i32))),
+                ExprKind::Int(n) if fits_i32(n).is_some() => {
+                    fails.push(self.cmp_jump(BinOp::Eq, s, CmpRhs::Imm(n as i32)))
+                }
                 _ => {
                     let t = self.expr_reg(e);
                     fails.push(self.cmp_jump(BinOp::Eq, s, CmpRhs::Reg(t)));
@@ -1526,7 +1545,8 @@ impl<'a> Compiler<'a> {
     fn function(&mut self, d: &'a Rc<FnDecl>) -> u32 {
         let captured = scan_captures(&d.body, &d.params);
         let mut st = FnState::new(d.name.clone(), d.num_slots, captured, d.line);
-        st.params = d.params.iter().map(|p| ParamInfo { name: p.var.name.clone(), has_default: p.default.is_some() }).collect();
+        st.params =
+            d.params.iter().map(|p| ParamInfo { name: p.var.name.clone(), has_default: p.default.is_some() }).collect();
         st.has_rest = d.params.last().is_some_and(|p| p.rest);
         self.fns.push(st);
         let saved_ret = std::mem::replace(&mut self.current_ret_type, d.ret.clone());
@@ -1577,7 +1597,12 @@ impl<'a> Compiler<'a> {
     /// A struct field default, compiled as a zero-argument closure that sees
     /// the variables of the scope declaring the struct.
     fn thunk(&mut self, e: &'a Expr, struct_name: &str, field: &str) -> u32 {
-        let mut st = FnState::new(Rc::from(format!("{}.{} default", struct_name, field).as_str()), 0, HashSet::new(), self.f().line);
+        let mut st = FnState::new(
+            Rc::from(format!("{}.{} default", struct_name, field).as_str()),
+            0,
+            HashSet::new(),
+            self.f().line,
+        );
         st.transparent = true;
         self.fns.push(st);
         let saved_ret = self.current_ret_type.take();

@@ -18,14 +18,14 @@ use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
 use std::time::Instant;
 
-use crate::syntax::ast::*;
-use crate::error::{suggest, KorrError};
-use crate::syntax::lexer::tokenize;
-use crate::syntax::parser::parse;
 use crate::compiler::resolver::{ProgramInfo, Resolver};
-use crate::stdlib;
+use crate::error::{KorrError, suggest};
 use crate::runtime::value::*;
 use crate::runtime::vm::Frame;
+use crate::stdlib;
+use crate::syntax::ast::*;
+use crate::syntax::lexer::tokenize;
+use crate::syntax::parser::parse;
 
 /// A runtime error travelling up the call stack.
 pub enum Flow {
@@ -116,7 +116,9 @@ impl Interp {
         let seed = {
             use std::hash::{BuildHasher, Hasher};
             let mut h = std::collections::hash_map::RandomState::new().build_hasher();
-            h.write_u128(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(1));
+            h.write_u128(
+                std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(1),
+            );
             h.finish() | 1
         };
         Interp {
@@ -168,7 +170,12 @@ impl Interp {
             }
             None => {
                 r.file = Rc::from(file);
-                r.dir = Rc::from(std::env::current_dir().map(|d| d.to_string_lossy().to_string()).unwrap_or_else(|_| ".".into()).as_str());
+                r.dir = Rc::from(
+                    std::env::current_dir()
+                        .map(|d| d.to_string_lossy().to_string())
+                        .unwrap_or_else(|_| ".".into())
+                        .as_str(),
+                );
             }
         }
         r
@@ -259,7 +266,12 @@ impl Interp {
         let fields = &sd.decl.fields;
         let name = &sd.decl.name;
         if args.len() > fields.len() {
-            return Err(type_error(format!("{} has {} field(s) but {} values were given", name, fields.len(), args.len())));
+            return Err(type_error(format!(
+                "{} has {} field(s) but {} values were given",
+                name,
+                fields.len(),
+                args.len()
+            )));
         }
         // Positional values first, then named ones; `Missing` marks a field
         // that still needs its default.
@@ -267,7 +279,9 @@ impl Interp {
         out.resize_with(fields.len(), || Value::Missing);
         for (k, v) in named {
             match sd.field_index(&k) {
-                Some(i) if !matches!(out[i], Value::Missing) => return Err(type_error(format!("Field '{}' of {} was given twice", k, name))),
+                Some(i) if !matches!(out[i], Value::Missing) => {
+                    return Err(type_error(format!("Field '{}' of {} was given twice", k, name)));
+                }
                 Some(i) => out[i] = v,
                 None => {
                     let mut e = format!("{} has no field '{}'", name, k);
@@ -290,14 +304,20 @@ impl Interp {
                             "TypeError",
                             format!("Missing field '{}' when creating {}", f.name, name),
                             format!("pass it by name: {}({}: ...)", name, f.name),
-                        ))
+                        ));
                     }
                 };
             }
             if let Some(t) = &f.ty {
                 let v = &out[fi];
                 if !self.type_matches(v, t) {
-                    return Err(type_error(format!("Field '{}' of {} expects {}, got {}", f.name, name, t.name(), v.type_name())));
+                    return Err(type_error(format!(
+                        "Field '{}' of {} expects {}, got {}",
+                        f.name,
+                        name,
+                        t.name(),
+                        v.type_name()
+                    )));
                 }
             }
         }
@@ -401,7 +421,13 @@ impl Interp {
                 };
                 if let Some(t) = &inst.def.decl.fields[i].ty {
                     if !self.type_matches(&v, t) {
-                        return Err(type_error(format!("Field '{}' of {} expects {}, got {}", name, inst.def.decl.name, t.name(), v.type_name())));
+                        return Err(type_error(format!(
+                            "Field '{}' of {} expects {}, got {}",
+                            name,
+                            inst.def.decl.name,
+                            t.name(),
+                            v.type_name()
+                        )));
                     }
                 }
                 inst.fields.borrow_mut()[i] = v;
@@ -451,7 +477,9 @@ impl Interp {
                     None => Err(rt("IndexError", format!("Index {} is out of range", n))),
                 }
             }
-            (Value::Null, _) => Err(rt_hint("TypeError", "Cannot index into null", "use optional chaining: value?.[i]")),
+            (Value::Null, _) => {
+                Err(rt_hint("TypeError", "Cannot index into null", "use optional chaining: value?.[i]"))
+            }
             (o, i) => Err(type_error(format!("Cannot index {} with {}", o.type_name(), i.type_name()))),
         }
     }
@@ -519,10 +547,16 @@ impl Interp {
                     }
                     u32::try_from(y).ok().and_then(|e| x.checked_pow(e))
                 }
-                BinOp::In | BinOp::NotIn => return Err(type_error("The right side of 'in' must be an array, str, map or range")),
+                BinOp::In | BinOp::NotIn => {
+                    return Err(type_error("The right side of 'in' must be an array, str, map or range"));
+                }
             };
             return r.map(Int).ok_or_else(|| {
-                rt_hint("OverflowError", format!("Integer overflow in {} {} {}", x, op.symbol(), y), "use floats (e.g. 1.0) for very large numbers")
+                rt_hint(
+                    "OverflowError",
+                    format!("Integer overflow in {} {} {}", x, op.symbol(), y),
+                    "use floats (e.g. 1.0) for very large numbers",
+                )
             });
         }
         match op {
@@ -530,7 +564,12 @@ impl Interp {
             BinOp::Ne => return Ok(Value::Bool(!values_equal(&a, &b))),
             BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge => {
                 let ord = compare(&a, &b).ok_or_else(|| {
-                    type_error(format!("Cannot compare {} with {} using '{}'", a.type_name(), b.type_name(), op.symbol()))
+                    type_error(format!(
+                        "Cannot compare {} with {} using '{}'",
+                        a.type_name(),
+                        b.type_name(),
+                        op.symbol()
+                    ))
                 })?;
                 return Ok(Value::Bool(match op {
                     BinOp::Lt => ord == Ordering::Less,
@@ -601,7 +640,12 @@ impl Interp {
                 format!("Cannot add {} and {}", a.type_name(), b.type_name()),
                 "Korr never converts types silently. Use interpolation \"text {value}\" or str(value)",
             )),
-            _ => Err(type_error(format!("Unsupported operand types for '{}': {} and {}", op.symbol(), a.type_name(), b.type_name()))),
+            _ => Err(type_error(format!(
+                "Unsupported operand types for '{}': {} and {}",
+                op.symbol(),
+                a.type_name(),
+                b.type_name()
+            ))),
         }
     }
 
@@ -648,7 +692,8 @@ impl Interp {
                     .cloned()
                     .ok_or_else(|| rt("ImportError", format!("Package '{}' was not included in this bundle", path)))?
             } else {
-                normalize_path(&base.join(path)).ok_or_else(|| rt("ImportError", format!("Import path '{}' escapes the bundle root", path)))?
+                normalize_path(&base.join(path))
+                    .ok_or_else(|| rt("ImportError", format!("Import path '{}' escapes the bundle root", path)))?
             };
             match bundle.get(&key) {
                 Some(s) => (key, s.clone()),
@@ -656,7 +701,11 @@ impl Interp {
             }
         } else {
             let full = if package {
-                let start = if base.as_os_str().is_empty() { std::env::current_dir().unwrap_or_default() } else { base.canonicalize().map(plain_path).unwrap_or_else(|_| base.clone()) };
+                let start = if base.as_os_str().is_empty() {
+                    std::env::current_dir().unwrap_or_default()
+                } else {
+                    base.canonicalize().map(plain_path).unwrap_or_else(|_| base.clone())
+                };
                 let dir = crate::tools::pkg::find_package(&start, path).ok_or_else(|| {
                     rt_hint(
                         "ImportError",
@@ -668,18 +717,22 @@ impl Interp {
             } else {
                 base.join(path)
             };
-            let canon = full
-                .canonicalize()
-                .map(plain_path)
-                .map_err(|_| rt("ImportError", format!("Cannot find module '{}' (looked in {})", path, full.display())))?;
-            let src = std::fs::read_to_string(&canon).map_err(|e| rt("ImportError", format!("Cannot read module '{}': {}", path, e)))?;
+            let canon = full.canonicalize().map(plain_path).map_err(|_| {
+                rt("ImportError", format!("Cannot find module '{}' (looked in {})", path, full.display()))
+            })?;
+            let src = std::fs::read_to_string(&canon)
+                .map_err(|e| rt("ImportError", format!("Cannot read module '{}': {}", path, e)))?;
             (canon.to_string_lossy().to_string(), src)
         };
         if let Some(m) = self.modules.get(&key) {
             return Ok(m.clone());
         }
         if self.loading.contains(&key) {
-            return Err(rt_hint("ImportError", format!("Circular import of '{}'", path), "move the shared code into a third module"));
+            return Err(rt_hint(
+                "ImportError",
+                format!("Circular import of '{}'", path),
+                "move the shared code into a third module",
+            ));
         }
         self.loading.insert(key.clone());
         let r = self.load_module(&key, &src);
@@ -790,8 +843,12 @@ fn contains(container: &Value, item: &Value) -> R<bool> {
         (Value::Map(m), Value::Str(k)) => Ok(m.borrow().contains(k)),
         (Value::Range(a, b), Value::Int(n)) => Ok(*a <= *n && *n < *b),
         (Value::Range(..), _) => Ok(false),
-        (Value::Str(_), other) => Err(type_error(format!("'in <str>' needs a str on the left, got {}", other.type_name()))),
-        (Value::Map(_), other) => Err(type_error(format!("'in <map>' needs a str key on the left, got {}", other.type_name()))),
+        (Value::Str(_), other) => {
+            Err(type_error(format!("'in <str>' needs a str on the left, got {}", other.type_name())))
+        }
+        (Value::Map(_), other) => {
+            Err(type_error(format!("'in <map>' needs a str key on the left, got {}", other.type_name())))
+        }
         (c, _) => Err(type_error(format!("Cannot use 'in' with {}", c.type_name()))),
     }
 }

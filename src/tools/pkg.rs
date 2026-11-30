@@ -26,8 +26,8 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::stdlib::json;
 use crate::runtime::value::{Map, Value};
+use crate::stdlib::json;
 
 pub const MODULES_DIR: &str = "korr_modules";
 const MANIFEST: &str = "korr.json";
@@ -47,7 +47,10 @@ fn valid_name(n: &str) -> bool {
 }
 
 fn valid_ref(r: &str) -> bool {
-    !r.is_empty() && !r.starts_with('-') && !r.contains("..") && r.chars().all(|c| c.is_ascii_alphanumeric() || "._/-".contains(c))
+    !r.is_empty()
+        && !r.starts_with('-')
+        && !r.contains("..")
+        && r.chars().all(|c| c.is_ascii_alphanumeric() || "._/-".contains(c))
 }
 
 /// The entry file of an installed package: `main` from its korr.json, else main.krr.
@@ -142,7 +145,11 @@ fn parse_spec(spec: &str) -> Result<Source, String> {
     }
     let url = if let Some(path) = base.strip_prefix("github:") {
         let ok = path.split('/').count() == 2
-            && path.split('/').all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)) && !p.starts_with('.'));
+            && path.split('/').all(|p| {
+                !p.is_empty()
+                    && p.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+                    && !p.starts_with('.')
+            });
         if !ok {
             return Err(format!("invalid GitHub repository '{}' (expected github:user/repo)", path));
         }
@@ -150,7 +157,10 @@ fn parse_spec(spec: &str) -> Result<Source, String> {
     } else if (base.starts_with("https://") || base.starts_with("file://")) && !base.contains(char::is_whitespace) {
         base.to_string()
     } else {
-        return Err(format!("unsupported source '{}': use github:user/repo, an https:// Git URL or file:///path/to/repo", spec));
+        return Err(format!(
+            "unsupported source '{}': use github:user/repo, an https:// Git URL or file:///path/to/repo",
+            spec
+        ));
     };
     Ok(Source { url, reference })
 }
@@ -187,7 +197,8 @@ fn fetch(root: &Path, name: &str, src: &Source, commit: Option<&str>) -> Result<
         let _ = std::fs::remove_dir_all(&tmp);
     }
     let tmp_s = tmp.to_string_lossy().to_string();
-    git(&["clone", "--quiet", "--", &src.url, &tmp_s], None).map_err(|e| format!("cannot download {}: {}", src.url, e))?;
+    git(&["clone", "--quiet", "--", &src.url, &tmp_s], None)
+        .map_err(|e| format!("cannot download {}: {}", src.url, e))?;
     let target = commit.map(str::to_string).or_else(|| src.reference.clone());
     if let Some(t) = &target {
         if let Err(e) = git(&["checkout", "--quiet", "--detach", t], Some(&tmp)) {
@@ -242,7 +253,8 @@ fn init() -> Result<(), String> {
     if path.exists() {
         return Err("korr.json already exists".into());
     }
-    let folder = cwd.file_name().map(|n| n.to_string_lossy().to_lowercase().replace([' ', '.'], "-")).unwrap_or_default();
+    let folder =
+        cwd.file_name().map(|n| n.to_string_lossy().to_lowercase().replace([' ', '.'], "-")).unwrap_or_default();
     let name = if valid_name(&folder) { folder } else { "app".to_string() };
     let mut m = Map::new();
     m.set("name", Value::str(&name));
@@ -313,7 +325,8 @@ fn install() -> Result<(), String> {
 fn install_in(root: &Path) -> Result<(), String> {
     let manifest = read_json(&root.join(MANIFEST))?;
     let lock = read_json(&root.join(LOCK)).unwrap_or_else(|_| Value::map(Map::new()));
-    let mut queue: Vec<(String, String, String)> = deps_of(&manifest).into_iter().map(|(n, s)| (n, s, "korr.json".to_string())).collect();
+    let mut queue: Vec<(String, String, String)> =
+        deps_of(&manifest).into_iter().map(|(n, s)| (n, s, "korr.json".to_string())).collect();
     let mut done: Vec<(String, String)> = Vec::new();
     let new_lock = Map::new();
     let new_lock = Value::map(new_lock);
@@ -323,7 +336,10 @@ fn install_in(root: &Path) -> Result<(), String> {
         }
         if let Some((_, other)) = done.iter().find(|(n, _)| *n == name) {
             if *other != spec {
-                return Err(format!("package '{}' is required as both '{}' and '{}' (from {})", name, other, spec, from));
+                return Err(format!(
+                    "package '{}' is required as both '{}' and '{}' (from {})",
+                    name, other, spec, from
+                ));
             }
             continue;
         }

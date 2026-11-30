@@ -28,3 +28,7 @@ opt-level = 3
 lto = "fat"
 codegen-units = 1
 strip = true
+
+[lints.clippy]
+# Korr errors carry a full error value; boxing every Result would only add allocations.
+result_large_err = "allow"

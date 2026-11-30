@@ -14,20 +14,18 @@ use project::new_project;
 use repl::repl;
 use test::test;
 
-
 use std::collections::HashMap;
 use std::io::{BufRead, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use crate::error;
-use crate::runtime::interp::{korr_error_from_value, normalize_path, Flow, Interp};
+use crate::runtime::interp::{Flow, Interp, korr_error_from_value, normalize_path};
 use crate::runtime::value::{Env, Value};
 use crate::syntax::ast::{Stmt, StmtKind};
 use crate::tools::{pkg, setup};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
-
 
 /// Runs the `korr` command line; returns the process exit code.
 pub fn run() -> i32 {
