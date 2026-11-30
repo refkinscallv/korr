@@ -343,7 +343,16 @@ fn run_editor_cli(cli: &Path, args: &[&std::ffi::OsStr]) -> Result<(), String> {
                 if let Some(mut e) = child.stderr.take() {
                     let _ = std::io::Read::read_to_string(&mut e, &mut err);
                 }
-                return Err(format!("{} exited with {}: {}", cli.display(), status, err.trim()));
+                // The editor prints a stack trace and Node.js warnings; the line
+                // starting with "Error" (or the first line) is the message.
+                let lines: Vec<&str> = err.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+                let msg = lines
+                    .iter()
+                    .find(|l| l.starts_with("Error") || l.contains("Failed"))
+                    .or(lines.first())
+                    .copied()
+                    .unwrap_or("no error message");
+                return Err(format!("{} failed ({}): {}", cli.display(), status, msg));
             }
             Ok(None) if start.elapsed() > std::time::Duration::from_secs(120) => {
                 let _ = child.kill();
@@ -421,6 +430,20 @@ fn old_extensions(dir: &Path) -> Vec<PathBuf> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// After the editor installed the extension, removes folders of other Korr
+/// versions that the editor does not know about (copies made by older versions of
+/// `korr setup`). Folders listed in the editor's `extensions.json` are its own and
+/// are left alone.
+fn remove_stale_copies(ext_dir: &Path, current: &str) {
+    let registry = std::fs::read_to_string(ext_dir.join("extensions.json")).unwrap_or_default();
+    for old in old_extensions(ext_dir) {
+        let Some(name) = old.file_name().map(|n| n.to_string_lossy().into_owned()) else { continue };
+        if name != current && !registry.contains(&format!("\"{name}\"")) {
+            let _ = std::fs::remove_dir_all(&old);
+        }
+    }
 }
 
 fn ok(msg: impl std::fmt::Display) {
@@ -536,23 +559,36 @@ fn install_editors() -> Result<(), String> {
     } else {
         None
     };
+    let current = format!("{EXT_ID}-{version}");
     for ed in editors {
         found = true;
-        // copies made by older versions of korr setup are replaced
-        for old in old_extensions(&ed.ext_dir) {
-            let _ = std::fs::remove_dir_all(&old);
-        }
+        // Nothing is deleted before the editor's own installer runs: removing the
+        // folder of an installed extension while the editor is open makes it refuse
+        // to reinstall ("Please restart VS Code before reinstalling").
         if let (Some(cli), Some(vsix)) = (&ed.cli, &vsix) {
             let args = [std::ffi::OsStr::new("--install-extension"), vsix.as_os_str(), std::ffi::OsStr::new("--force")];
             match run_editor_cli(cli, &args) {
                 Ok(()) => {
+                    remove_stale_copies(&ed.ext_dir, &current);
                     ok(format!("{}: extension {EXT_ID} {version} installed", ed.name));
                     continue;
                 }
-                Err(e) => println!("  ! {}: {} (copying the files instead)", ed.name, e),
+                Err(e) => {
+                    println!("  ! {}: {}", ed.name, e);
+                    if e.contains("restart") {
+                        println!("    close every {} window, then run: korr setup --editors-only", ed.name);
+                    }
+                    println!("    copying the files instead");
+                }
             }
         }
-        let dest = ed.ext_dir.join(format!("{EXT_ID}-{version}"));
+        // copies of other versions made by older versions of korr setup
+        for old in old_extensions(&ed.ext_dir) {
+            if old.file_name().is_some_and(|n| n.to_string_lossy() != current) {
+                let _ = std::fs::remove_dir_all(&old);
+            }
+        }
+        let dest = ed.ext_dir.join(&current);
         write_tree("vscode/", &dest)?;
         ok(format!("{}: extension copied to {}", ed.name, dest.display()));
     }
@@ -572,7 +608,7 @@ fn install_editors() -> Result<(), String> {
         ok(format!("Vim/Neovim: {}", dir.display()));
     }
     if found {
-        println!("    restart your editor to load it (VS Code: quit completely and reopen)");
+        println!("    reload your editor to load it (VS Code: Ctrl+Shift+P, Developer: Reload Window)");
     } else {
         println!("  - no supported editor found (VS Code, VSCodium, Cursor, Windsurf, Sublime Text, Vim, Neovim)");
         println!("    VS Code installed somewhere else? Run: korr setup --vsix korr.vsix");

@@ -49,6 +49,11 @@ Work towards 0.10 "Basalt".
   and installs it with the editor's own command, finding VS Code, VS Code
   Insiders, VSCodium, Cursor and Windsurf in their default install folders. CI
   installs the extension into a real VS Code on Windows, macOS and Linux.
+- `korr setup` failed to update the VS Code extension while VS Code was open
+  ("Please restart VS Code before reinstalling"), because it deleted the old
+  extension folder before running the editor's installer. It now leaves the
+  editor's folders alone and only removes copies of other versions that the
+  editor does not list. Editor errors are shown as one line.
 
 ## [0.9.0] "Agate" - 2026-11-30
 
