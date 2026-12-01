@@ -2236,11 +2236,22 @@ fn fast_run(regs: &mut [Value], proto: &Proto, closure: &Closure, mut pc: usize)
                 }
             }
             Op::IterNext(it, dst, two, exit) => {
-                let state = match &regs[it as usize] {
-                    Value::Iter(s) => s.clone(),
-                    _ => return pc,
+                // Borrow the iterator register and the loop variable register(s)
+                // separately, so the iterator is not cloned for every element.
+                let (it, dst) = (it as usize, dst as usize);
+                let last = dst + two as usize;
+                if (dst..=last).contains(&it) || last >= regs.len() {
+                    return pc;
+                }
+                let (iter_slot, out): (&Value, &mut [Value]) = if it < dst {
+                    let (lo, hi) = regs.split_at_mut(dst);
+                    (&lo[it], hi)
+                } else {
+                    let (lo, hi) = regs.split_at_mut(it);
+                    (&hi[0], &mut lo[dst..])
                 };
-                let mut st = state.borrow_mut();
+                let Value::Iter(state) = iter_slot else { return pc };
+                let Ok(mut st) = state.try_borrow_mut() else { return pc };
                 match &mut *st {
                     IterState::Array { arr, idx } => {
                         let items = arr.borrow();
@@ -2249,10 +2260,10 @@ fn fast_run(regs: &mut [Value], proto: &Proto, closure: &Closure, mut pc: usize)
                             continue;
                         };
                         if two {
-                            set_int!(dst, *idx as i64);
-                            copy_in!(&mut regs[dst as usize + 1], *item);
+                            put(&mut out[0], Value::Int(*idx as i64));
+                            copy_in!(&mut out[1], *item);
                         } else {
-                            copy_in!(&mut regs[dst as usize], *item);
+                            copy_in!(&mut out[0], *item);
                         }
                         drop(items);
                         *idx += 1;
@@ -2260,10 +2271,12 @@ fn fast_run(regs: &mut [Value], proto: &Proto, closure: &Closure, mut pc: usize)
                     IterState::Range { i, end, n } => {
                         if *i < *end {
                             if two {
-                                put(&mut regs[dst as usize], Value::Int(*n));
-                                put(&mut regs[dst as usize + 1], Value::Int(*i));
+                                put(&mut out[0], Value::Int(*n));
+                                put(&mut out[1], Value::Int(*i));
+                            } else if let Value::Int(old) = &mut out[0] {
+                                *old = *i;
                             } else {
-                                set_int!(dst, *i);
+                                put(&mut out[0], Value::Int(*i));
                             }
                             *i += 1;
                             *n += 1;

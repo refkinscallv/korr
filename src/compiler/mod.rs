@@ -1050,12 +1050,21 @@ impl<'a> Compiler<'a> {
         let src = self.expr_reg(iter);
         let it = self.tmp();
         self.emit(Op::IterInit(it, src));
-        let x = self.tmp();
+        // One loop variable in a plain register: the iterator writes it directly
+        // (assigning to it in the body cannot disturb the iteration, whose
+        // position lives in the iterator).
+        let direct = match (b, self.loc(a)) {
+            (None, Loc::Reg(r)) => Some(r),
+            _ => None,
+        };
+        let x = direct.unwrap_or_else(|| self.tmp());
         if b.is_some() {
             self.tmp();
         }
         let next = self.emit(Op::IterNext(it, x, b.is_some(), 0));
-        self.store(a, x);
+        if direct.is_none() {
+            self.store(a, x);
+        }
         if let Some(b) = b {
             self.store(b, x + 1);
         }

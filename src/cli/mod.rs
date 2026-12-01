@@ -68,6 +68,10 @@ pub fn run() -> i32 {
             }
         }
         Some("fmt") => crate::tools::fmt::main(&args[2..]),
+        Some("disasm") => match args.get(2) {
+            Some(f) => disasm(f),
+            None => usage_error("korr disasm <file.krr>"),
+        },
         Some("test") => test(args.get(2).map(String::as_str).unwrap_or(".")),
         Some("build") => build(&args[2..]),
         Some("new") => match args.get(2) {
@@ -97,6 +101,7 @@ USAGE
   korr -e \"<code>\"               Run inline code
   korr repl                      Interactive shell
   korr check [--json] <file.krr> Check syntax and names without running
+  korr disasm <file.krr>        Print the bytecode (for working on Korr itself)
   korr fmt [--check] [paths]     Format .krr files (korr fmt - formats stdin)
   korr test [path]               Run test_* functions in *_test.krr files
   korr build <file.krr> [-o out] [--runtime <korr binary>]
@@ -154,6 +159,52 @@ pub(crate) fn run_source(src: &str, file: &str, script_args: Vec<String>) -> i32
 /// `korr check [--json] <file>`: syntax and name errors without running.
 /// With `--json` the result is a JSON array of `{ kind, message, line, hint,
 /// file }` on stdout (empty when the file is fine), for editors.
+/// `korr disasm`: prints the bytecode of every function in a file, for people
+/// working on the compiler and the VM (see docs/internals/02-pipeline.md).
+fn disasm(path: &str) -> i32 {
+    let src = match read_source(path) {
+        Ok(s) => s,
+        Err(c) => return c,
+    };
+    let it = Interp::new(Vec::new());
+    let mut resolver = it.resolver_for(path);
+    match it.compile(&src, &mut resolver) {
+        Ok((ast, info)) => {
+            let proto = crate::compiler::compile_module(&ast, info.num_slots, Rc::from(path), false, false);
+            let mut out = String::new();
+            print_proto(&proto, &mut out);
+            print!("{}", out);
+            0
+        }
+        Err(mut e) => {
+            e.file = Some(path.to_string());
+            eprint!("{}", e.render(Some(&src)));
+            1
+        }
+    }
+}
+
+fn print_proto(p: &crate::runtime::vm::Proto, out: &mut String) {
+    use std::fmt::Write as _;
+    let params: Vec<&str> = p.params.iter().map(|q| &*q.name).collect();
+    let _ = writeln!(out, "fn {}({})  registers: {}", p.name, params.join(", "), p.nregs);
+    for (pc, op) in p.code.iter().enumerate() {
+        let _ = writeln!(out, "  {:4}  line {:<4} {:?}", pc, p.lines.get(pc).copied().unwrap_or(0), op);
+    }
+    if !p.consts.is_empty() {
+        let consts: Vec<String> = p.consts.iter().map(|v| v.repr()).collect();
+        let _ = writeln!(out, "  consts: {}", consts.join(", "));
+    }
+    if !p.names.is_empty() {
+        let names: Vec<&str> = p.names.iter().map(|n| &**n).collect();
+        let _ = writeln!(out, "  names: {}", names.join(", "));
+    }
+    out.push('\n');
+    for child in &p.children {
+        print_proto(child, out);
+    }
+}
+
 fn check(path: &str, json: bool) -> i32 {
     let src = match read_source(path) {
         Ok(s) => s,
