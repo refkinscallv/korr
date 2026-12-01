@@ -114,7 +114,7 @@ point it at the Korr icon in `settings.json`:
 
 ```json
 "material-icon-theme.files.associations": {
-    "*.krr": "../../korr.korr-lang-0.10.0/icons/krr-file"
+    "*.krr": "../../korr.korr-lang-0.12.0/icons/krr-file"
 }
 ```
 
