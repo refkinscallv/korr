@@ -146,7 +146,7 @@ pub fn module() -> Value {
                 arity("http.redirect", &args, 1, 2)?;
                 let url = str_arg("http.redirect", &args, 0)?;
                 let mut h = Map::new();
-                h.set("location", Value::Str(url));
+                h.set("location", Value::string(url.to_string()));
                 make_response(
                     opt_int("http.redirect", &args, 1, 302)?,
                     "text/plain; charset=utf-8",

@@ -10,6 +10,11 @@
 //! * `tools`    the package manager and `korr setup`
 //! * `cli`      the `korr` command
 
+// mimalloc instead of the system allocator (see `fast-alloc` in Cargo.toml).
+#[cfg(feature = "fast-alloc")]
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 mod cli;
 mod compiler;
 mod error;

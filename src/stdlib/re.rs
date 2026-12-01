@@ -62,7 +62,7 @@ fn match_value(re: &Regex, text: &str, caps: &regex::Captures) -> Value {
     Value::map(m)
 }
 
-fn two(name: &str, args: &[Value]) -> R<(Rc<str>, Rc<str>)> {
+fn two(name: &str, args: &[Value]) -> R<(Rc<String>, Rc<String>)> {
     arity(name, args, 2, 2)?;
     Ok((str_arg(name, args, 0)?, str_arg(name, args, 1)?))
 }

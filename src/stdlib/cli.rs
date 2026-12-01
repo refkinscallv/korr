@@ -389,7 +389,7 @@ pub fn term_module() -> Value {
             Value::native("term.color", move |_, args| {
                 arity("term.color", &args, 2, 2)?;
                 let name = str_arg("term.color", &args, 1)?;
-                let code = colors.iter().find(|(n, _)| *n == &*name).map(|(_, c)| *c).ok_or_else(|| {
+                let code = colors.iter().find(|(n, _)| *n == name.as_str()).map(|(_, c)| *c).ok_or_else(|| {
                     rt_hint(
                         "ValueError",
                         format!("Unknown color '{}'", name),

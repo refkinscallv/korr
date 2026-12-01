@@ -542,7 +542,9 @@ impl<'a> Compiler<'a> {
     }
 
     fn finish(&self, st: FnState<'a>) -> Proto {
+        let field_cache = (0..st.names.len()).map(|_| std::cell::Cell::new((0, 0))).collect();
         Proto {
+            field_cache,
             name: st.name,
             file: self.file.clone(),
             is_module: st.is_module,
@@ -1198,7 +1200,7 @@ impl<'a> Compiler<'a> {
                 self.emit(Op::LoadConst(dst, k));
             }
             ExprKind::Str(s) => {
-                let k = self.konst(Value::Str(s.clone()));
+                let k = self.konst(Value::str(s));
                 self.emit(Op::LoadConst(dst, k));
             }
             ExprKind::Var(v) => self.load(v, dst),
@@ -1208,7 +1210,7 @@ impl<'a> Compiler<'a> {
                     let t = self.tmp();
                     match p {
                         TemplatePart::Lit(s) => {
-                            let v = if *html { Value::Html(s.clone()) } else { Value::Str(s.clone()) };
+                            let v = if *html { Value::html(s.to_string()) } else { Value::str(s) };
                             let k = self.konst(v);
                             self.emit(Op::LoadConst(t, k));
                         }
@@ -1372,11 +1374,39 @@ impl<'a> Compiler<'a> {
                     ),
                     None => {
                         let f = self.expr_reg(callee);
-                        self.call_args(
-                            args,
-                            |c, start, n| c.emit(Op::Call(dst, f, start, n)),
-                            |c, arr, names| c.emit(Op::CallArr(dst, f, arr, names)),
-                        )
+                        let spread = args.iter().any(|a| matches!(a, Arg::Spread(_)));
+                        let named = args.iter().any(|a| matches!(a, Arg::Named(..)));
+                        if named && !spread {
+                            // Named arguments without spreads: positional values, then
+                            // named values, in consecutive registers (no argument array).
+                            let start = self.mark();
+                            let mut npos = 0u16;
+                            for a in args {
+                                if let Arg::Pos(x) = a {
+                                    let t = self.tmp();
+                                    self.expr(x, t);
+                                    self.reset(t + 1);
+                                    npos += 1;
+                                }
+                            }
+                            let mut list = Vec::new();
+                            for a in args {
+                                if let Arg::Named(n, x) = a {
+                                    let t = self.tmp();
+                                    self.expr(x, t);
+                                    self.reset(t + 1);
+                                    list.push(n.clone());
+                                }
+                            }
+                            let names = self.name_list(list);
+                            self.emit(Op::CallNamed(dst, f, start, npos, names))
+                        } else {
+                            self.call_args(
+                                args,
+                                |c, start, n| c.emit(Op::Call(dst, f, start, n)),
+                                |c, arr, names| c.emit(Op::CallArr(dst, f, arr, names)),
+                            )
+                        }
                     }
                 };
                 if let ExprKind::Var(v) = &callee.kind {

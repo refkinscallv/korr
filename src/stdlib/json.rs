@@ -1,7 +1,5 @@
 //! `json.encode(value, pretty?)` and `json.decode(text)`.
 
-use std::rc::Rc;
-
 use super::{arity, make_module, str_arg};
 use crate::runtime::interp::{R, rt, type_error};
 use crate::runtime::value::{Map, Value};
@@ -45,21 +43,33 @@ pub fn encode_value(v: &Value) -> R<String> {
 
 fn encode_str(s: &str, out: &mut String) {
     out.push('"');
-    for c in s.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
+    // Copy runs of characters that need no escaping in one go; every byte
+    // that needs one is ASCII, so splitting at it keeps UTF-8 intact.
+    let bytes = s.as_bytes();
+    let mut start = 0;
+    for (i, &b) in bytes.iter().enumerate() {
+        let esc = match b {
+            b'"' => "\\\"",
+            b'\\' => "\\\\",
+            b'\n' => "\\n",
+            b'\r' => "\\r",
+            b'\t' => "\\t",
             // Escaping these keeps JSON safe to embed inside <script> tags.
-            '<' => out.push_str("\\u003c"),
-            '>' => out.push_str("\\u003e"),
-            '&' => out.push_str("\\u0026"),
-            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
-            c => out.push(c),
+            b'<' => "\\u003c",
+            b'>' => "\\u003e",
+            b'&' => "\\u0026",
+            b if b < 0x20 => "",
+            _ => continue,
+        };
+        out.push_str(&s[start..i]);
+        if esc.is_empty() {
+            out.push_str(&format!("\\u{:04x}", b));
+        } else {
+            out.push_str(esc);
         }
+        start = i + 1;
     }
+    out.push_str(&s[start..]);
     out.push('"');
 }
 
@@ -79,7 +89,7 @@ fn encode(v: &Value, pretty: bool, depth: usize, out: &mut String) -> R<()> {
     match v {
         Value::Null => out.push_str("null"),
         Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
-        Value::Int(n) => out.push_str(&n.to_string()),
+        Value::Int(n) => crate::runtime::value::push_int(out, *n),
         Value::Float(f) => {
             if !f.is_finite() {
                 return Err(rt("ValueError", "json.encode: NaN and infinity are not valid JSON"));
@@ -104,25 +114,24 @@ fn encode(v: &Value, pretty: bool, depth: usize, out: &mut String) -> R<()> {
         }
         Value::Map(m) => {
             let m = m.borrow();
-            encode_object(m.iter().map(|(k, v)| (k.clone(), v.clone())).collect(), pretty, depth, out)?;
+            encode_object(m.iter().map(|(k, v)| (&**k, v)), pretty, depth, out)?;
         }
         Value::Instance(inst) => {
-            let mut pairs: Vec<(std::rc::Rc<str>, Value)> = Vec::new();
-            if inst.def.decl.variant_of.is_some() {
-                // enum values say which variant they are
-                pairs.push((std::rc::Rc::from("variant"), Value::Str(inst.def.decl.name.clone())));
-            }
-            pairs.extend(inst.def.decl.fields.iter().map(|f| f.name.clone()).zip(inst.fields.borrow().iter().cloned()));
-            encode_object(pairs, pretty, depth, out)?;
+            let fields = inst.fields.borrow();
+            // enum values say which variant they are
+            let variant = inst.def.decl.variant_of.as_ref().map(|_| Value::str(&inst.def.decl.name));
+            let tag = variant.as_ref().map(|v| ("variant", v));
+            let rest = inst.def.decl.fields.iter().map(|f| &*f.name).zip(fields.iter());
+            encode_object(tag.into_iter().chain(rest), pretty, depth, out)?;
         }
-        Value::Range(a, b) => {
-            let arr = Value::array((*a..*b).take(10_000_000).map(Value::Int).collect());
+        Value::Range(r) => {
+            let arr = Value::array((r.0..r.1).take(10_000_000).map(Value::Int).collect());
             encode(&arr, pretty, depth, out)?;
         }
         Value::Error(e) => {
             let mut m = Map::new();
-            m.set("kind", Value::Str(e.kind.clone()));
-            m.set("message", Value::Str(e.message.clone()));
+            m.set("kind", Value::str(&e.kind));
+            m.set("message", Value::str(&e.message));
             encode(&Value::map(m), pretty, depth, out)?;
         }
         other => return Err(type_error(format!("json.encode: cannot encode {}", other.type_name()))),
@@ -130,10 +139,15 @@ fn encode(v: &Value, pretty: bool, depth: usize, out: &mut String) -> R<()> {
     Ok(())
 }
 
-fn encode_object(pairs: Vec<(Rc<str>, Value)>, pretty: bool, depth: usize, out: &mut String) -> R<()> {
+fn encode_object<'a>(
+    pairs: impl Iterator<Item = (&'a str, &'a Value)>,
+    pretty: bool,
+    depth: usize,
+    out: &mut String,
+) -> R<()> {
     out.push('{');
     let mut first = true;
-    for (k, v) in &pairs {
+    for (k, v) in pairs {
         if k.starts_with("__korr") || v.is_callable() {
             continue;
         }
@@ -157,7 +171,13 @@ fn encode_object(pairs: Vec<(Rc<str>, Value)>, pretty: bool, depth: usize, out: 
 }
 
 pub fn decode(text: &str) -> R<Value> {
-    let mut p = JsonParser { s: text.as_bytes(), i: 0, depth: 0 };
+    let mut p = JsonParser {
+        s: text.as_bytes(),
+        i: 0,
+        depth: 0,
+        keys: std::collections::HashMap::new(),
+        scratch: String::new(),
+    };
     p.ws();
     let v = p.value()?;
     p.ws();
@@ -171,7 +191,13 @@ struct JsonParser<'a> {
     s: &'a [u8],
     i: usize,
     depth: usize,
+    /// Object keys seen so far: an array of objects repeats the same keys,
+    /// which then share one allocation. Capped, so memory stays bounded.
+    keys: std::collections::HashMap<Box<str>, std::rc::Rc<str>>,
+    scratch: String,
 }
+
+const MAX_SHARED_KEYS: usize = 256;
 
 impl JsonParser<'_> {
     fn err(&self, msg: &str) -> crate::runtime::interp::Flow {
@@ -198,7 +224,11 @@ impl JsonParser<'_> {
             b'n' => self.lit("null", Value::Null),
             b't' => self.lit("true", Value::Bool(true)),
             b'f' => self.lit("false", Value::Bool(false)),
-            b'"' => Ok(Value::string(self.string()?)),
+            b'"' => {
+                let mut out = String::new();
+                self.string_into(&mut out)?;
+                Ok(Value::string(out))
+            }
             b'[' => {
                 self.enter()?;
                 self.i += 1;
@@ -240,7 +270,7 @@ impl JsonParser<'_> {
                     if self.peek() != Some(b'"') {
                         return Err(self.err("expected a string key"));
                     }
-                    let k = self.string()?;
+                    let k = self.key()?;
                     self.ws();
                     if self.peek() != Some(b':') {
                         return Err(self.err("expected ':'"));
@@ -248,7 +278,7 @@ impl JsonParser<'_> {
                     self.i += 1;
                     self.ws();
                     let v = self.value()?;
-                    m.set(&k, v);
+                    m.insert(k, v);
                     self.ws();
                     match self.peek() {
                         Some(b',') => self.i += 1,
@@ -307,9 +337,27 @@ impl JsonParser<'_> {
         self.i += 4;
         Ok(n)
     }
-    fn string(&mut self) -> R<String> {
+    /// An object key, shared with earlier identical keys.
+    fn key(&mut self) -> R<std::rc::Rc<str>> {
+        let mut buf = std::mem::take(&mut self.scratch);
+        buf.clear();
+        let r = self.string_into(&mut buf);
+        let key = r.map(|()| match self.keys.get(buf.as_str()) {
+            Some(k) => k.clone(),
+            None => {
+                let k: std::rc::Rc<str> = std::rc::Rc::from(buf.as_str());
+                if self.keys.len() < MAX_SHARED_KEYS {
+                    self.keys.insert(Box::from(buf.as_str()), k.clone());
+                }
+                k
+            }
+        });
+        self.scratch = buf;
+        key
+    }
+    /// Reads a string literal (the cursor is at its opening quote) into `out`.
+    fn string_into(&mut self, out: &mut String) -> R<()> {
         self.i += 1;
-        let mut out = String::new();
         loop {
             let start = self.i;
             while self.i < self.s.len() && self.s[self.i] != b'"' && self.s[self.i] != b'\\' {
@@ -323,7 +371,7 @@ impl JsonParser<'_> {
                 None => return Err(self.err("unterminated string")),
                 Some(b'"') => {
                     self.i += 1;
-                    return Ok(out);
+                    return Ok(());
                 }
                 _ => {
                     self.i += 1;

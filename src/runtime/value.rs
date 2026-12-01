@@ -80,10 +80,19 @@ pub fn push_int(out: &mut String, n: i64) {
 pub type MethodMap = HashMap<Rc<str>, Rc<Closure>, std::hash::BuildHasherDefault<FnvHasher>>;
 
 pub struct StructDef {
+    /// Unique for the life of the process (never reused, unlike an address),
+    /// so inline caches can remember "struct #id has field x at index i".
+    pub id: u64,
     pub decl: Rc<StructDecl>,
     /// Zero-argument closures computing each field's default (if any).
     pub defaults: Vec<Option<Value>>,
     pub methods: RefCell<MethodMap>,
+}
+
+/// A new, never used `StructDef::id`.
+pub fn next_struct_id() -> u64 {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
 }
 
 impl StructDef {
@@ -107,12 +116,20 @@ pub struct KError {
 }
 
 /// Insertion-ordered string-keyed map (like JS objects, PHP arrays, Python dicts).
+///
+/// Small maps (records, JSON objects, options) are searched linearly, which is
+/// faster than hashing and allocates nothing extra. The hash index is built
+/// once a map grows past `LINEAR_MAX` keys; it uses std's randomly keyed
+/// SipHash, so large maps filled from user input resist hash flooding.
 #[derive(Clone, Default)]
 pub struct Map {
     keys: Vec<Rc<str>>,
     vals: Vec<Value>,
+    /// Empty while the map is small; otherwise maps every key to its position.
     index: HashMap<Rc<str>, usize>,
 }
+
+const LINEAR_MAX: usize = 8;
 
 impl Map {
     pub fn new() -> Self {
@@ -121,30 +138,51 @@ impl Map {
     pub fn len(&self) -> usize {
         self.keys.len()
     }
+    #[inline]
+    fn find(&self, k: &str) -> Option<usize> {
+        if self.index.is_empty() { self.keys.iter().position(|x| &**x == k) } else { self.index.get(k).copied() }
+    }
     pub fn get(&self, k: &str) -> Option<&Value> {
-        self.index.get(k).map(|&i| &self.vals[i])
+        self.find(k).map(|i| &self.vals[i])
     }
     pub fn contains(&self, k: &str) -> bool {
-        self.index.contains_key(k)
+        self.find(k).is_some()
+    }
+    fn push_new(&mut self, k: Rc<str>, v: Value) {
+        if !self.index.is_empty() {
+            self.index.insert(k.clone(), self.keys.len());
+        } else if self.keys.len() == LINEAR_MAX {
+            self.index.reserve(LINEAR_MAX * 2);
+            for (i, key) in self.keys.iter().enumerate() {
+                self.index.insert(key.clone(), i);
+            }
+            self.index.insert(k.clone(), self.keys.len());
+        }
+        self.keys.push(k);
+        self.vals.push(v);
     }
     pub fn insert(&mut self, k: Rc<str>, v: Value) {
-        if let Some(&i) = self.index.get(&k) {
-            self.vals[i] = v;
-        } else {
-            self.index.insert(k.clone(), self.keys.len());
-            self.keys.push(k);
-            self.vals.push(v);
+        match self.find(&k) {
+            Some(i) => self.vals[i] = v,
+            None => self.push_new(k, v),
         }
     }
+    /// Inserts or replaces; allocates the key only when it is new.
     pub fn set(&mut self, k: &str, v: Value) {
-        self.insert(Rc::from(k), v);
+        match self.find(k) {
+            Some(i) => self.vals[i] = v,
+            None => self.push_new(Rc::from(k), v),
+        }
     }
     pub fn remove(&mut self, k: &str) -> Option<Value> {
-        let i = self.index.remove(k)?;
+        let i = self.find(k)?;
         self.keys.remove(i);
         let v = self.vals.remove(i);
-        for (j, key) in self.keys.iter().enumerate().skip(i) {
-            self.index.insert(key.clone(), j);
+        if !self.index.is_empty() {
+            self.index.remove(k);
+            for (j, key) in self.keys.iter().enumerate().skip(i) {
+                self.index.insert(key.clone(), j);
+            }
         }
         Some(v)
     }
@@ -165,9 +203,12 @@ pub enum Value {
     Bool(bool),
     Int(i64),
     Float(f64),
-    Str(Rc<str>),
+    /// Text. `Rc<String>` rather than `Rc<str>`: a string with a single owner
+    /// can grow in place (`s += "x"` is amortised O(1) instead of a full copy),
+    /// and a string built in a buffer becomes a value without being copied.
+    Str(Rc<String>),
     /// Trusted HTML produced by `html"..."` templates (never re-escaped).
-    Html(Rc<str>),
+    Html(Rc<String>),
     Array(Rc<RefCell<Vec<Value>>>),
     Map(Rc<RefCell<Map>>),
     Func(Rc<Closure>),
@@ -175,8 +216,9 @@ pub enum Value {
     Bound(Rc<(Value, Rc<Closure>)>),
     Struct(Rc<StructDef>),
     Instance(Rc<Instance>),
-    /// Half-open integer range `start..end`.
-    Range(i64, i64),
+    /// Half-open integer range `start..end`. Boxed so that `Value` stays
+    /// 16 bytes (every register, array element and map value is a `Value`).
+    Range(Rc<(i64, i64)>),
     Error(Rc<KError>),
     // ---- VM-internal values; never visible to Korr programs ----
     /// A variable captured by a closure (shared, mutable cell).
@@ -189,10 +231,13 @@ pub enum Value {
 
 impl Value {
     pub fn str(s: &str) -> Value {
-        Value::Str(Rc::from(s))
+        Value::Str(Rc::new(s.to_owned()))
     }
     pub fn string(s: String) -> Value {
-        Value::Str(Rc::from(s.as_str()))
+        Value::Str(Rc::new(s))
+    }
+    pub fn html(s: String) -> Value {
+        Value::Html(Rc::new(s))
     }
     pub fn array(v: Vec<Value>) -> Value {
         Value::Array(Rc::new(RefCell::new(v)))
@@ -234,7 +279,7 @@ impl Value {
             Value::Str(s) | Value::Html(s) => !s.is_empty(),
             Value::Array(a) => !a.borrow().is_empty(),
             Value::Map(m) => m.borrow().len() > 0,
-            Value::Range(a, b) => a < b,
+            Value::Range(r) => r.0 < r.1,
             _ => true,
         }
     }
@@ -351,8 +396,8 @@ impl Value {
                 }
                 out.push_str(" }");
             }
-            Value::Range(a, b) => {
-                let _ = write!(out, "{}..{}", a, b);
+            Value::Range(r) => {
+                let _ = write!(out, "{}..{}", r.0, r.1);
             }
             Value::Error(e) => {
                 let _ = write!(out, "{}: {}", e.kind, e.message);
@@ -432,11 +477,21 @@ fn eq_depth(a: &Value, b: &Value, depth: usize) -> bool {
                 || (Rc::ptr_eq(&x.def, &y.def)
                     && x.fields.borrow().iter().zip(y.fields.borrow().iter()).all(|(a, b)| eq_depth(a, b, depth + 1)))
         }
-        (Value::Range(a, b), Value::Range(c, d)) => a == c && b == d,
+        (Value::Range(x), Value::Range(y)) => x == y,
         (Value::Func(x), Value::Func(y)) => Rc::ptr_eq(x, y),
         (Value::Native(x), Value::Native(y)) => Rc::ptr_eq(x, y),
         (Value::Struct(x), Value::Struct(y)) => Rc::ptr_eq(x, y),
         (Value::Error(x), Value::Error(y)) => Rc::ptr_eq(x, y),
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn value_is_two_words() {
+        // Registers, array elements and map values are all `Value`s; keeping it
+        // at 16 bytes halves memory traffic compared with 24.
+        assert_eq!(std::mem::size_of::<super::Value>(), 16);
     }
 }

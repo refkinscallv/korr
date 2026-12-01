@@ -155,7 +155,7 @@ pub fn module() -> Value {
             Value::native("log.format", move |_, args| {
                 arity("log.format", &args, 1, 1)?;
                 let f = str_arg("log.format", &args, 0)?;
-                st_format.borrow_mut().json = match &*f {
+                st_format.borrow_mut().json = match f.as_str() {
                     "json" => true,
                     "text" => false,
                     other => {
@@ -174,7 +174,7 @@ pub fn module() -> Value {
             Value::native("log.output", move |_, args| {
                 arity("log.output", &args, 1, 1)?;
                 let target = str_arg("log.output", &args, 0)?;
-                st_output.borrow_mut().out = match &*target {
+                st_output.borrow_mut().out = match target.as_str() {
                     "stderr" => Output::Stderr,
                     "stdout" => Output::Stdout,
                     path => {

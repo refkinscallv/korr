@@ -7,7 +7,7 @@
 //! the hot paths (arithmetic, loops, calls) tight while staying 100% safe
 //! Rust: every register access is bounds-checked.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::runtime::interp::{
@@ -120,6 +120,9 @@ pub enum Op {
     CallGlobal(Reg, u32, Reg, u16),
     /// dst, function, array of positional arguments, names list (named values follow the array)
     CallArr(Reg, Reg, Reg, u32),
+    /// dst, function, first argument, positional count, names list: the
+    /// positional values, then the named values, in consecutive registers
+    CallNamed(Reg, Reg, Reg, u16, u32),
     /// dst, object, method name, first argument, argument count
     Method(Reg, Reg, u32, Reg, u16),
     /// dst, object, method name, array of positional arguments, names list
@@ -219,11 +222,45 @@ pub struct Proto {
     pub impls: Vec<(Rc<str>, Vec<u32>)>,
     /// (pc of a call, callee variable name): for "'x' is not a function" errors
     pub callee_names: Vec<(u32, Rc<str>)>,
+    /// Inline cache for `obj.name` on struct instances, one entry per entry of
+    /// `names`: (struct id, field index) of the last struct seen there.
+    pub field_cache: Vec<Cell<(u64, u32)>>,
+}
+
+impl Proto {
+    /// Index of field `names[k]` in `def`, through the inline cache.
+    #[inline(always)]
+    pub fn field_slot(&self, k: u32, def: &StructDef) -> Option<usize> {
+        let slot = self.field_cache.get(k as usize)?;
+        let (id, i) = slot.get();
+        if id == def.id {
+            return Some(i as usize);
+        }
+        let i = def.field_index(&self.names[k as usize])?;
+        slot.set((def.id, i as u32));
+        Some(i)
+    }
+}
+
+/// Whether `v` clearly satisfies a field's declared type without the full
+/// check (`Interp::type_matches`). `false` only means "check it properly".
+#[inline(always)]
+fn quick_type_ok(ty: &Option<TypeAnn>, v: &Value) -> bool {
+    match ty {
+        None | Some(TypeAnn::Any) => true,
+        Some(TypeAnn::Int) => matches!(v, Value::Int(_)),
+        Some(TypeAnn::Float | TypeAnn::Num) => matches!(v, Value::Int(_) | Value::Float(_)),
+        Some(TypeAnn::Str) => matches!(v, Value::Str(_)),
+        Some(TypeAnn::Bool) => matches!(v, Value::Bool(_)),
+        _ => false,
+    }
 }
 
 pub struct Handler {
     pub pc: usize,
     pub err: Reg,
+    /// index of the frame that owns it
+    pub frame: u32,
 }
 
 pub struct Frame {
@@ -232,7 +269,6 @@ pub struct Frame {
     pub base: usize,
     /// absolute stack index receiving the result (usize::MAX for calls from Rust)
     pub ret: usize,
-    pub handlers: Vec<Handler>,
 }
 
 pub enum IterState {
@@ -245,7 +281,7 @@ pub enum IterState {
 impl IterState {
     pub fn new(v: Value) -> R<IterState> {
         Ok(match v {
-            Value::Range(a, b) => IterState::Range { i: a, end: b, n: 0 },
+            Value::Range(r) => IterState::Range { i: r.0, end: r.1, n: 0 },
             Value::Array(arr) => IterState::Array { arr, idx: 0 },
             Value::Map(m) => {
                 IterState::Entries { items: m.borrow().iter().map(|(k, v)| (k.clone(), v.clone())).collect(), idx: 0 }
@@ -288,7 +324,7 @@ impl IterState {
             IterState::Entries { items, idx } => {
                 let (k, v) = items.get(*idx).cloned()?;
                 *idx += 1;
-                Some(if two { (Value::Str(k), v) } else { (Value::Str(k), Value::Null) })
+                Some(if two { (Value::str(&k), v) } else { (Value::str(&k), Value::Null) })
             }
             IterState::Chars { chars, idx } => {
                 let c = Value::string(chars.get(*idx)?.to_string());
@@ -377,7 +413,7 @@ impl Interp {
             }
             self.stack.extend(args);
             self.stack.resize_with(base + p.nregs.max(np), || Value::Null);
-            self.frames.push(Frame { closure: c.clone(), pc: 0, base, ret, handlers: Vec::new() });
+            self.frames.push(Frame { closure: c.clone(), pc: 0, base, ret });
             return Ok(());
         }
         if let Some(t) = this {
@@ -421,7 +457,7 @@ impl Interp {
         }
         self.stack.extend(regs);
         self.stack.resize_with(base + p.nregs.max(np), || Value::Null);
-        self.frames.push(Frame { closure: c.clone(), pc: 0, base, ret, handlers: Vec::new() });
+        self.frames.push(Frame { closure: c.clone(), pc: 0, base, ret });
         Ok(())
     }
 
@@ -456,7 +492,7 @@ impl Interp {
                 }
                 let extra = p.nregs.saturating_sub(n);
                 self.stack.extend(std::iter::repeat_with(|| Value::Null).take(extra));
-                self.frames.push(Frame { closure: c.clone(), pc: 0, base, ret: usize::MAX, handlers: Vec::new() });
+                self.frames.push(Frame { closure: c.clone(), pc: 0, base, ret: usize::MAX });
                 let stop = self.frames.len() - 1;
                 return self.run(stop);
             }
@@ -543,8 +579,10 @@ impl Interp {
             }
         }
         loop {
-            let top = self.frames.last_mut().expect("frame");
-            if let Some(h) = top.handlers.pop() {
+            let top_i = self.frames.len() - 1;
+            if self.handlers.last().is_some_and(|h| h.frame as usize == top_i) {
+                let h = self.handlers.pop().expect("handler");
+                let top = &mut self.frames[top_i];
                 top.pc = h.pc;
                 let idx = top.base + h.err as usize;
                 self.stack[idx] = err;
@@ -647,13 +685,7 @@ impl Interp {
                             copy_in!(&mut self.stack[nb + i], self.stack[s0 + i]);
                         }
                         self.frames[fi].pc = pc;
-                        self.frames.push(Frame {
-                            closure: c.clone(),
-                            pc: 0,
-                            base: nb,
-                            ret: base + dst as usize,
-                            handlers: Vec::new(),
-                        });
+                        self.frames.push(Frame { closure: c.clone(), pc: 0, base: nb, ret: base + dst as usize });
                         fi += 1;
                         closure = c;
                         base = nb;
@@ -685,10 +717,20 @@ impl Interp {
                     }
                 }};
             }
+            // Discards `try` handlers still registered by frame `$fi` (normally
+            // none: the compiler ends every `try` before a `return`).
+            macro_rules! drop_handlers {
+                ($fi:expr) => {
+                    while self.handlers.last().is_some_and(|h| h.frame as usize >= $fi) {
+                        self.handlers.pop();
+                    }
+                };
+            }
             // Pops the current frame and resumes the caller directly.
             macro_rules! do_return {
                 ($v:expr) => {{
                     let v = $v;
+                    drop_handlers!(fi);
                     let f = self.frames.pop().expect("frame");
                     pop_regs(&mut self.stack, f.base);
                     if self.frames.len() <= stop {
@@ -731,6 +773,11 @@ impl Interp {
                                 put_int!(a, n);
                                 continue;
                             }
+                        }
+                        // `s += t` / `s = s + t` on strings: append in place when
+                        // this register is the string's only owner.
+                        if a == b && str_append(&mut self.stack, base + a as usize, base + c as usize) {
+                            continue;
                         }
                         let (x, y) = (r!(b).clone(), r!(c).clone());
                         r!(a) = tri!(self.binary(BinOp::Add, x, y));
@@ -1139,6 +1186,7 @@ impl Interp {
                             // Copy the result straight into the caller's register.
                             let ret = self.frames[fi].ret;
                             copy_in!(&mut self.stack[ret], r!(a));
+                            drop_handlers!(fi);
                             let f = self.frames.pop().expect("frame");
                             pop_regs(&mut self.stack, f.base);
                             fi -= 1;
@@ -1148,6 +1196,48 @@ impl Interp {
                         do_return!(v);
                     }
                     Op::ReturnNull => do_return!(Value::Null),
+                    // `obj.name(args)` where obj is a struct instance and name one of
+                    // its Korr methods: switch to the method's frame in this loop.
+                    Op::Method(dst, o, k, start, n) => {
+                        let target = match &r!(o) {
+                            Value::Instance(inst) => {
+                                inst.def.methods.borrow().get(&*closure.proto.names[k as usize]).cloned()
+                            }
+                            _ => None,
+                        };
+                        if let Some(c) = target {
+                            let np = c.proto.params.len();
+                            if !c.proto.has_rest && np == n as usize + 1 {
+                                if self.frames.len() >= MAX_DEPTH {
+                                    fail!(recursion_error(&c.proto.name));
+                                }
+                                let nb = self.stack.len();
+                                self.stack.resize_with(nb + c.proto.nregs.max(np), || Value::Null);
+                                let this = r!(o).clone();
+                                self.stack[nb] = this;
+                                for i in 0..n as usize {
+                                    copy_in!(&mut self.stack[nb + 1 + i], self.stack[base + start as usize + i]);
+                                }
+                                self.frames[fi].pc = pc;
+                                self.frames.push(Frame {
+                                    closure: c.clone(),
+                                    pc: 0,
+                                    base: nb,
+                                    ret: base + dst as usize,
+                                });
+                                fi += 1;
+                                closure = c;
+                                base = nb;
+                                pc = 0;
+                                continue;
+                            }
+                        }
+                        match self.slow_op(Op::Method(dst, o, k, start, n), &closure.proto, &closure, fi, base, pc) {
+                            Next::Go(next) => pc = next,
+                            Next::Reload => continue 'frames,
+                            Next::Err(e) => fail!(e),
+                        }
+                    }
                     other => match self.slow_op(other, &closure.proto, &closure, fi, base, pc) {
                         Next::Go(next) => pc = next,
                         Next::Reload => continue 'frames,
@@ -1230,6 +1320,39 @@ impl Interp {
                 let st = tri!(IterState::new(v));
                 r!(it) = Value::Iter(Rc::new(RefCell::new(st)));
             }
+            Op::CallNamed(dst, f, start, npos, names) => {
+                let fv = r!(f).clone();
+                let list = &proto.name_lists[names as usize];
+                let named_at = start as usize + npos as usize;
+                // Struct construction: fill the fields straight from the registers.
+                if let Value::Struct(sd) = &fv {
+                    let nf = sd.decl.fields.len();
+                    if npos as usize <= nf {
+                        let mut out = Vec::with_capacity(nf);
+                        for i in 0..npos {
+                            out.push(r!(start + i).clone());
+                        }
+                        out.resize_with(nf, || Value::Missing);
+                        for (j, k) in list.iter().enumerate() {
+                            let v = r!(named_at + j).clone();
+                            tri!(crate::runtime::interp::place_named(sd, &mut out, k, v));
+                        }
+                        self.frames[fi].pc = pc;
+                        r!(dst) = tri!(self.finish_instance(sd, out));
+                        return Next::Go(pc);
+                    }
+                }
+                if !fv.is_callable() {
+                    fail!(self.not_callable(proto, pc - 1, &fv));
+                }
+                let args: Vec<Value> = (0..npos).map(|i| r!(start + i).clone()).collect();
+                let named = list.iter().enumerate().map(|(j, k)| (k.clone(), r!(named_at + j).clone())).collect();
+                self.frames[fi].pc = pc;
+                match tri!(self.start_call(&fv, args, named, base + dst as usize)) {
+                    Called::Pushed => return Next::Reload,
+                    Called::Done(v) => r!(dst) = v,
+                }
+            }
             Op::CallArr(dst, f, arr, names) => {
                 let fv = r!(f).clone();
                 if !fv.is_callable() {
@@ -1298,13 +1421,7 @@ impl Interp {
                             copy_in!(&mut self.stack[at + i], self.stack[base + start as usize + i]);
                         }
                         let c = c.clone();
-                        self.frames.push(Frame {
-                            closure: c,
-                            pc: 0,
-                            base: nb,
-                            ret: base + dst as usize,
-                            handlers: Vec::new(),
-                        });
+                        self.frames.push(Frame { closure: c, pc: 0, base: nb, ret: base + dst as usize });
                         return Next::Reload;
                     }
                 }
@@ -1346,6 +1463,7 @@ impl Interp {
                     .map(|d| d.map(|ci| Value::Func(self.make_closure(&proto.children[ci as usize], base, closure))))
                     .collect();
                 r!(a) = Value::Struct(Rc::new(StructDef {
+                    id: next_struct_id(),
                     decl: info.decl.clone(),
                     defaults,
                     methods: RefCell::new(MethodMap::default()),
@@ -1437,7 +1555,7 @@ impl Interp {
                 };
                 let v = r!(v).clone();
                 if let Value::Map(map) = &r!(m) {
-                    map.borrow_mut().insert(key, v);
+                    map.borrow_mut().set(&key, v);
                 }
             }
             Op::MapSpread(m, v) => {
@@ -1495,7 +1613,7 @@ impl Interp {
                 } else {
                     hi
                 };
-                r!(a) = Value::Range(lo, hi);
+                r!(a) = Value::Range(Rc::new((lo, hi)));
             }
             Op::Template(a, start, n, html) => {
                 // Size the buffer once: text parts exactly, ~20 bytes for others.
@@ -1514,7 +1632,7 @@ impl Interp {
                         v.write_display(&mut out);
                     }
                 }
-                r!(a) = if html { Value::Html(Rc::from(out.as_str())) } else { Value::string(out) };
+                r!(a) = if html { Value::html(out) } else { Value::string(out) };
             }
             Op::Throw(a) => {
                 let err = match r!(a).clone() {
@@ -1524,9 +1642,9 @@ impl Interp {
                 };
                 fail!(Flow::Throw(err));
             }
-            Op::TryBegin(t, e) => self.frames[fi].handlers.push(Handler { pc: t as usize, err: e }),
+            Op::TryBegin(t, e) => self.handlers.push(Handler { pc: t as usize, err: e, frame: fi as u32 }),
             Op::TryEnd => {
-                self.frames[fi].handlers.pop();
+                self.handlers.pop();
             }
             Op::TypeCheck(a, k) => {
                 let check = &proto.checks[k as usize];
@@ -1576,6 +1694,7 @@ impl Interp {
                 let mut m = Map::new();
                 for v in &decl.variants {
                     let sd = Rc::new(StructDef {
+                        id: next_struct_id(),
                         decl: v.clone(),
                         defaults: vec![None; v.fields.len()],
                         methods: RefCell::new(MethodMap::default()),
@@ -1696,6 +1815,51 @@ fn pop_regs(stack: &mut Vec<Value>, base: usize) {
         } else {
             stack.pop();
         }
+    }
+}
+
+/// `regs[o].name = regs[v]` for a struct instance, through the inline cache.
+/// The declared field type is still enforced: anything the quick check cannot
+/// confirm returns `false`, and the full instruction checks it or reports the
+/// error. Kept out of line so `fast_run` stays small.
+#[inline(never)]
+fn set_field_fast(regs: &mut [Value], proto: &Proto, o: Reg, k: u32, v: Reg) -> bool {
+    let Value::Instance(inst) = &regs[o as usize] else { return false };
+    let Some(i) = proto.field_slot(k, &inst.def) else { return false };
+    let val = &regs[v as usize];
+    if !quick_type_ok(&inst.def.decl.fields[i].ty, val) {
+        return false;
+    }
+    let Ok(mut fields) = inst.fields.try_borrow_mut() else { return false };
+    copy_in!(&mut fields[i], *val);
+    true
+}
+
+/// `stack[dst] += stack[src]` for two strings (or two HTML values), growing
+/// the left one in place. Only possible when nothing else holds the string
+/// (`Rc::get_mut`): strings are values, so a shared string must not change and
+/// the caller falls back to building a new one. Returns whether it appended.
+#[inline(never)]
+fn str_append(stack: &mut [Value], dst: usize, src: usize) -> bool {
+    if dst == src {
+        return false;
+    }
+    let (d, s) = if dst < src {
+        let (lo, hi) = stack.split_at_mut(src);
+        (&mut lo[dst], &hi[0])
+    } else {
+        let (lo, hi) = stack.split_at_mut(dst);
+        (&mut hi[0], &lo[src])
+    };
+    match (d, s) {
+        (Value::Str(x), Value::Str(y)) | (Value::Html(x), Value::Html(y)) => match Rc::get_mut(x) {
+            Some(buf) => {
+                buf.push_str(y);
+                true
+            }
+            None => false,
+        },
+        _ => false,
     }
 }
 
@@ -1961,13 +2125,13 @@ fn fast_run(regs: &mut [Value], proto: &Proto, closure: &Closure, mut pc: usize)
                 }
                 (Value::Map(m), Value::Str(k)) => {
                     let val = regs[v as usize].clone();
-                    m.borrow_mut().insert(k.clone(), val);
+                    m.borrow_mut().set(k, val);
                 }
                 _ => return pc,
             },
             Op::Field(a, o, k) => match &regs[o as usize] {
                 Value::Instance(inst) => {
-                    let Some(i) = inst.def.field_index(&proto.names[k as usize]) else { return pc };
+                    let Some(i) = proto.field_slot(k, &inst.def) else { return pc };
                     load_item!(a, f = inst.fields.borrow(), f.get(i))
                 }
                 Value::Map(m) => {
@@ -1976,6 +2140,11 @@ fn fast_run(regs: &mut [Value], proto: &Proto, closure: &Closure, mut pc: usize)
                 }
                 _ => return pc,
             },
+            Op::SetField(o, k, v) => {
+                if !set_field_fast(regs, proto, o, k, v) {
+                    return pc;
+                }
+            }
             Op::ForStep(c, e, body) => {
                 let end = int!(e);
                 if let Value::Int(i) = &mut regs[c as usize] {
@@ -2119,7 +2288,8 @@ pub fn spread_into(out: &mut Vec<Value>, v: Value) -> R<()> {
             let items = a.borrow().clone();
             out.extend(items);
         }
-        Value::Range(a, b) => {
+        Value::Range(r) => {
+            let (a, b) = *r;
             if b.saturating_sub(a) > 50_000_000 {
                 return Err(rt("ValueError", "Range is too large to spread"));
             }

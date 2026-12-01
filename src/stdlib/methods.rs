@@ -94,15 +94,15 @@ pub fn call_method(it: &mut Interp, obj: Value, name: &str, args: Vec<Value>) ->
         Value::Str(s) | Value::Html(s) => str_method(s.clone(), &obj, name, args),
         Value::Array(a) => array_method(it, a.clone(), &obj, name, args),
         Value::Map(m) => map_method(it, m.clone(), &obj, name, args),
-        Value::Range(a, b) => match name {
-            "len" => Ok(Value::Int((b - a).max(0))),
+        Value::Range(r) => match name {
+            "len" => Ok(Value::Int((r.1 - r.0).max(0))),
             "contains" => {
                 let n = int_arg("range.contains", &args, 0)?;
-                Ok(Value::Bool(*a <= n && n < *b))
+                Ok(Value::Bool(r.0 <= n && n < r.1))
             }
-            "to_array" => range_array(*a, *b),
+            "to_array" => range_array(r.0, r.1),
             _ => {
-                let arr = range_array(*a, *b)?;
+                let arr = range_array(r.0, r.1)?;
                 let Value::Array(inner) = &arr else { unreachable!() };
                 array_method(it, inner.clone(), &arr, name, args)
             }
@@ -127,7 +127,7 @@ fn s(v: String) -> R<Value> {
     Ok(Value::string(v))
 }
 
-fn str_method(text: Rc<str>, obj: &Value, name: &str, args: Vec<Value>) -> R<Value> {
+fn str_method(text: Rc<String>, obj: &Value, name: &str, args: Vec<Value>) -> R<Value> {
     let n = name;
     match name {
         "len" => Ok(Value::Int(text.chars().count() as i64)),
@@ -192,7 +192,7 @@ fn str_method(text: Rc<str>, obj: &Value, name: &str, args: Vec<Value>) -> R<Val
         "pad_start" | "pad_end" => {
             arity(n, &args, 1, 2)?;
             let width = int_arg(n, &args, 0)?.max(0) as usize;
-            let fill = opt_str(n, &args, 1)?.unwrap_or_else(|| Rc::from(" "));
+            let fill = opt_str(n, &args, 1)?.unwrap_or_else(|| Rc::new(" ".to_string()));
             let fill_c = fill.chars().next().unwrap_or(' ');
             let len = text.chars().count();
             if len >= width {
@@ -316,11 +316,17 @@ fn array_method(it: &mut Interp, arr: Rc<RefCell<Vec<Value>>>, obj: &Value, name
         }
         "join" => {
             arity(n, &args, 0, 1)?;
-            let sep = opt_str(n, &args, 0)?.unwrap_or_else(|| Rc::from(""));
+            let sep = opt_str(n, &args, 0)?.unwrap_or_default();
             let a = arr.borrow();
             let all_html = !a.is_empty() && a.iter().all(|v| matches!(v, Value::Html(_)));
-            let joined = a.iter().map(|v| v.to_display()).collect::<Vec<_>>().join(&sep);
-            Ok(if all_html { Value::Html(Rc::from(joined.as_str())) } else { Value::string(joined) })
+            let mut joined = String::new();
+            for (i, v) in a.iter().enumerate() {
+                if i > 0 {
+                    joined.push_str(&sep);
+                }
+                v.write_display(&mut joined);
+            }
+            Ok(if all_html { Value::html(joined) } else { Value::string(joined) })
         }
         "reverse" => {
             let mut v = snapshot();
@@ -514,12 +520,12 @@ fn array_method(it: &mut Interp, arr: Rc<RefCell<Vec<Value>>>, obj: &Value, name
             let mut groups = Map::new();
             for v in snapshot() {
                 let key = match it.call1(&f, v.clone())? {
-                    Value::Str(s) => s,
-                    other => Rc::from(other.to_display().as_str()),
+                    Value::Str(s) => s.to_string(),
+                    other => other.to_display(),
                 };
                 match groups.get(&key) {
                     Some(Value::Array(g)) => g.borrow_mut().push(v),
-                    _ => groups.insert(key, Value::array(vec![v])),
+                    _ => groups.set(&key, Value::array(vec![v])),
                 }
             }
             Ok(Value::map(groups))
@@ -539,11 +545,11 @@ fn map_method(it: &mut Interp, m: Rc<RefCell<Map>>, obj: &Value, name: &str, arg
             *m.borrow_mut() = Map::new();
             Ok(Value::Null)
         }
-        "keys" => Ok(Value::array(m.borrow().keys().iter().map(|k| Value::Str(k.clone())).collect())),
+        "keys" => Ok(Value::array(m.borrow().keys().iter().map(|k| Value::str(k)).collect())),
         "values" => Ok(Value::array(m.borrow().values().to_vec())),
-        "entries" => Ok(Value::array(
-            m.borrow().iter().map(|(k, v)| Value::array(vec![Value::Str(k.clone()), v.clone()])).collect(),
-        )),
+        "entries" => {
+            Ok(Value::array(m.borrow().iter().map(|(k, v)| Value::array(vec![Value::str(k), v.clone()])).collect()))
+        }
         "has" => Ok(Value::Bool(m.borrow().contains(&str_arg(n, &args, 0)?))),
         "get" => {
             arity(n, &args, 1, 2)?;
@@ -553,7 +559,7 @@ fn map_method(it: &mut Interp, m: Rc<RefCell<Map>>, obj: &Value, name: &str, arg
         "set" => {
             arity(n, &args, 2, 2)?;
             let k = str_arg(n, &args, 0)?;
-            m.borrow_mut().insert(k, args[1].clone());
+            m.borrow_mut().set(&k, args[1].clone());
             Ok(Value::Null)
         }
         "remove" => {
@@ -580,7 +586,7 @@ fn map_method(it: &mut Interp, m: Rc<RefCell<Map>>, obj: &Value, name: &str, arg
             let entries: Vec<(Rc<str>, Value)> = m.borrow().iter().map(|(k, v)| (k.clone(), v.clone())).collect();
             let mut out = Map::new();
             for (k, v) in entries {
-                let r = it.call2(&f, Value::Str(k.clone()), v.clone())?;
+                let r = it.call2(&f, Value::str(&k), v.clone())?;
                 if name == "filter" && r.truthy() {
                     out.insert(k, v);
                 }

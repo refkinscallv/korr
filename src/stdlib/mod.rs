@@ -69,7 +69,7 @@ fn arg_err(name: &str, i: usize, want: &str, got: &Value) -> Flow {
     type_error(format!("{}() argument {} must be {}, got {}", name, i + 1, want, got.type_name()))
 }
 
-pub fn str_arg(name: &str, args: &[Value], i: usize) -> R<Rc<str>> {
+pub fn str_arg(name: &str, args: &[Value], i: usize) -> R<Rc<String>> {
     match args.get(i) {
         Some(Value::Str(s)) | Some(Value::Html(s)) => Ok(s.clone()),
         Some(v) => Err(arg_err(name, i, "str", v)),
@@ -109,7 +109,7 @@ pub fn opt_int(name: &str, args: &[Value], i: usize, default: i64) -> R<i64> {
     }
 }
 
-pub fn opt_str(name: &str, args: &[Value], i: usize) -> R<Option<Rc<str>>> {
+pub fn opt_str(name: &str, args: &[Value], i: usize) -> R<Option<Rc<String>>> {
     match args.get(i) {
         None | Some(Value::Null) => Ok(None),
         _ => str_arg(name, args, i).map(Some),
@@ -121,7 +121,7 @@ pub fn len_of(v: &Value) -> Option<usize> {
         Value::Str(s) | Value::Html(s) => s.chars().count(),
         Value::Array(a) => a.borrow().len(),
         Value::Map(m) => m.borrow().len(),
-        Value::Range(a, b) => (b - a).max(0) as usize,
+        Value::Range(r) => (r.1 - r.0).max(0) as usize,
         Value::Instance(i) => i.fields.borrow().len(),
         _ => return None,
     })
@@ -294,7 +294,7 @@ pub fn builtins() -> Vec<(&'static str, Value)> {
             Value::native("error", |_, args| {
                 arity("error", &args, 1, 2)?;
                 let msg = str_arg("error", &args, 0)?;
-                let kind = opt_str("error", &args, 1)?.unwrap_or_else(|| Rc::from("Error"));
+                let kind = opt_str("error", &args, 1)?.unwrap_or_else(|| Rc::new("Error".to_string()));
                 Ok(make_error(&kind, msg.to_string(), None))
             }),
         ),
@@ -352,7 +352,7 @@ pub fn builtins() -> Vec<(&'static str, Value)> {
                     "raw",
                     Value::native("html.raw", |_, args| {
                         arity("html.raw", &args, 1, 1)?;
-                        Ok(Value::Html(Rc::from(args[0].to_display().as_str())))
+                        Ok(Value::html(args[0].to_display()))
                     }),
                 ),
             ]),

@@ -109,6 +109,8 @@ pub struct Interp {
     pub stack: Vec<Value>,
     /// VM call frames.
     pub frames: Vec<Frame>,
+    /// Active `try` handlers of all frames, innermost last (each records its frame).
+    pub handlers: Vec<crate::runtime::vm::Handler>,
 }
 
 impl Interp {
@@ -143,6 +145,7 @@ impl Interp {
             dotenv: HashMap::new(),
             stack: Vec::with_capacity(1024),
             frames: Vec::with_capacity(64),
+            handlers: Vec::new(),
         }
     }
 
@@ -285,20 +288,16 @@ impl Interp {
         let mut out = args;
         out.resize_with(fields.len(), || Value::Missing);
         for (k, v) in named {
-            match sd.field_index(&k) {
-                Some(i) if !matches!(out[i], Value::Missing) => {
-                    return Err(type_error(format!("Field '{}' of {} was given twice", k, name)));
-                }
-                Some(i) => out[i] = v,
-                None => {
-                    let mut e = format!("{} has no field '{}'", name, k);
-                    if let Some(s) = suggest(&k, fields.iter().map(|f| &*f.name)) {
-                        e.push_str(&format!(" (did you mean '{}'?)", s));
-                    }
-                    return Err(type_error(e));
-                }
-            }
+            place_named(sd, &mut out, &k, v)?;
         }
+        self.finish_instance(sd, out)
+    }
+
+    /// Completes a struct instance whose fields are in `out` (`Missing` where
+    /// nothing was given): computes defaults and checks the declared field types.
+    pub fn finish_instance(&mut self, sd: &Rc<StructDef>, mut out: Vec<Value>) -> R<Value> {
+        let fields = &sd.decl.fields;
+        let name = &sd.decl.name;
         for (fi, f) in fields.iter().enumerate() {
             if matches!(out[fi], Value::Missing) {
                 out[fi] = match &sd.defaults[fi] {
@@ -397,8 +396,8 @@ impl Interp {
                 None => Err(type_error(format!("{} has no static method '{}'", sd.decl.name, name))),
             },
             Value::Error(e) => Ok(match name {
-                "message" => Value::Str(e.message.clone()),
-                "kind" => Value::Str(e.kind.clone()),
+                "message" => Value::str(&e.message),
+                "kind" => Value::str(&e.kind),
                 "line" => Value::Int(e.line.get() as i64),
                 "trace" => Value::array(e.trace.borrow().iter().map(|s| Value::str(s)).collect()),
                 _ => return Err(type_error(format!("error has no field '{}' (use .message, .kind, .line)", name))),
@@ -457,9 +456,9 @@ impl Interp {
                     )),
                 }
             }
-            (Value::Array(a), Value::Range(lo, hi)) => {
+            (Value::Array(a), Value::Range(r)) => {
                 let a = a.borrow();
-                let (s, e) = slice_bounds(*lo, *hi, a.len());
+                let (s, e) = slice_bounds(r.0, r.1, a.len());
                 Ok(Value::array(a[s..e].to_vec()))
             }
             (Value::Str(s), Value::Int(n)) => {
@@ -469,18 +468,18 @@ impl Interp {
                     None => Err(rt("IndexError", format!("Index {} is out of range (string length is {})", n, len))),
                 }
             }
-            (Value::Str(s), Value::Range(lo, hi)) => {
+            (Value::Str(s), Value::Range(r)) => {
                 let len = s.chars().count();
-                let (a, b) = slice_bounds(*lo, *hi, len);
+                let (a, b) = slice_bounds(r.0, r.1, len);
                 Ok(Value::string(s.chars().skip(a).take(b - a).collect()))
             }
             (Value::Map(m), Value::Str(k)) => Ok(m.borrow().get(k).cloned().unwrap_or(Value::Null)),
             (Value::Map(_), other) => Err(type_error(format!("Map keys must be str, got {}", other.type_name()))),
             (Value::Instance(_), Value::Str(k)) => self.get_field(o, k),
-            (Value::Range(a, b), Value::Int(n)) => {
-                let len = (b - a).max(0) as usize;
+            (Value::Range(r), Value::Int(n)) => {
+                let len = (r.1 - r.0).max(0) as usize;
                 match norm_index(*n, len) {
-                    Some(k) => Ok(Value::Int(a + k as i64)),
+                    Some(k) => Ok(Value::Int(r.0 + k as i64)),
                     None => Err(rt("IndexError", format!("Index {} is out of range", n))),
                 }
             }
@@ -509,7 +508,7 @@ impl Interp {
                 }
             }
             (Value::Map(m), Value::Str(k)) => {
-                m.borrow_mut().insert(k.clone(), v);
+                m.borrow_mut().set(k, v);
                 Ok(())
             }
             (Value::Map(_), other) => Err(type_error(format!("Map keys must be str, got {}", other.type_name()))),
@@ -619,7 +618,7 @@ impl Interp {
                 s.push_str(y);
                 Ok(Value::string(s))
             }
-            (BinOp::Add, Value::Html(x), Value::Html(y)) => Ok(Value::Html(Rc::from(format!("{}{}", x, y).as_str()))),
+            (BinOp::Add, Value::Html(x), Value::Html(y)) => Ok(Value::html(format!("{}{}", x, y))),
             (BinOp::Add, Value::Array(x), Value::Array(y)) => {
                 let mut v = x.borrow().clone();
                 v.extend(y.borrow().iter().cloned());
@@ -832,6 +831,28 @@ fn as_f64(v: &Value) -> Option<f64> {
     }
 }
 
+/// Puts the named value `k: v` into its field slot of a struct being built.
+pub fn place_named(sd: &StructDef, out: &mut [Value], k: &str, v: Value) -> R<()> {
+    let fields = &sd.decl.fields;
+    let name = &sd.decl.name;
+    match sd.field_index(k) {
+        Some(i) if !matches!(out[i], Value::Missing) => {
+            Err(type_error(format!("Field '{}' of {} was given twice", k, name)))
+        }
+        Some(i) => {
+            out[i] = v;
+            Ok(())
+        }
+        None => {
+            let mut e = format!("{} has no field '{}'", name, k);
+            if let Some(s) = suggest(k, fields.iter().map(|f| &*f.name)) {
+                e.push_str(&format!(" (did you mean '{}'?)", s));
+            }
+            Err(type_error(e))
+        }
+    }
+}
+
 pub fn compare(a: &Value, b: &Value) -> Option<Ordering> {
     match (a, b) {
         (Value::Int(x), Value::Int(y)) => Some(x.cmp(y)),
@@ -848,7 +869,7 @@ fn contains(container: &Value, item: &Value) -> R<bool> {
         (Value::Array(a), _) => Ok(a.borrow().iter().any(|v| values_equal(v, item))),
         (Value::Str(s), Value::Str(sub)) => Ok(s.contains(&**sub)),
         (Value::Map(m), Value::Str(k)) => Ok(m.borrow().contains(k)),
-        (Value::Range(a, b), Value::Int(n)) => Ok(*a <= *n && *n < *b),
+        (Value::Range(r), Value::Int(n)) => Ok(r.0 <= *n && *n < r.1),
         (Value::Range(..), _) => Ok(false),
         (Value::Str(_), other) => {
             Err(type_error(format!("'in <str>' needs a str on the left, got {}", other.type_name())))

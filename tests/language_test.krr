@@ -356,3 +356,49 @@ fn test_enums()
         assert(false, "expected a TypeError")
     catch e
         assert_eq(e.kind, "TypeError")
+
+// Strings are values: appending in place (an optimisation for `s += ...`)
+// must never change another variable, an argument, or a collection.
+fn append_bang(s)
+    s += "!"
+    return s
+
+fn test_string_append_keeps_value_semantics()
+    let a = "x"
+    let b = a
+    a += "y"
+    assert_eq(a, "xy")
+    assert_eq(b, "x")
+    let c = "hi"
+    assert_eq(append_bang(c), "hi!")
+    assert_eq(c, "hi")
+    let arr = ["a"]
+    let s = arr[0]
+    s += "b"
+    assert_eq(arr, ["a"])
+    let m = { k: "v" }
+    let t = m.k
+    t += "w"
+    assert_eq(m.k, "v")
+    let built = ""
+    for i in 0..1000
+        built += "ab"
+    assert_eq(len(built), 2000)
+    let parts = []
+    let acc = ""
+    for w in ["p", "q", "r"]
+        acc += w
+        parts.push(acc)
+    assert_eq(parts, ["p", "pq", "pqr"])
+    let total = ""
+    let add = fn(x)
+        total += x
+    add("1")
+    add("2")
+    assert_eq(total, "12")
+    let h = html"<b>"
+    let h2 = h
+    h += html"</b>"
+    assert_eq(str(h), "<b></b>")
+    assert_eq(str(h2), "<b>")
+    assert(raises(fn() => "a" + 1, "TypeError"))
