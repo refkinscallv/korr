@@ -767,6 +767,15 @@ fn app.not_found(handler: fn) -> null
 // maximum request body (default 10 MB)
 fn app.limit(bytes: int) -> null
 
+// let pages on other sites call this server: origins (required; ["*"] for any site), methods, headers, expose, credentials (cookies; not with "*"), max_age (seconds, default 600). See [CORS](06-web.md#cors)
+fn app.cors(options: map) -> null
+
+// at most requests per per seconds (default 60) for each client address, shared by all workers; paths limits only these prefixes. Over the limit: 429 with Retry-After
+fn app.rate_limit(options: map) -> null
+
+// behind a reverse proxy: take req.ip (and the rate limit's client address) from X-Forwarded-For
+fn app.trust_proxy(on: bool) -> null
+
 // access log on/off (errors are always logged)
 fn app.logging(on: bool) -> null
 

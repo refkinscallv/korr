@@ -210,3 +210,27 @@ fn websockets_and_server_sent_events() {
     let _ = server.wait();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn rate_limit_is_shared_by_all_workers() {
+    let port = free_port();
+    let program = format!(
+        "let app = http.app()\napp.logging(false)\napp.rate_limit({{ requests: 3, per: 60, paths: [\"/api\"] }})\n\
+         app.get(\"/api/x\", fn(req) => \"ok\")\napp.get(\"/free\", fn(req) => \"ok\")\n\
+         app.listen({port}, {{ workers: 2 }})\n"
+    );
+    let (mut server, dir) = start_server("rate", &program, port);
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let statuses: Vec<String> =
+        (0..5).map(|_| http_get(port, "/api/x").lines().next().unwrap_or("").to_string()).collect();
+    let limited = http_get(port, "/api/x");
+    let free = http_get(port, "/free");
+    let _ = server.kill();
+    let _ = server.wait();
+    let _ = std::fs::remove_dir_all(&dir);
+    // 3 requests allowed in total, although two workers serve them
+    assert_eq!(statuses.iter().filter(|s| s.contains(" 200 ")).count(), 3, "{:?}", statuses);
+    assert_eq!(statuses.iter().filter(|s| s.contains(" 429 ")).count(), 2, "{:?}", statuses);
+    assert!(limited.contains("retry-after: 20"), "{}", limited);
+    assert!(free.starts_with("HTTP/1.1 200"), "paths outside the limit are not counted: {}", free);
+}

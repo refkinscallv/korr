@@ -39,6 +39,8 @@ shortcuts either do not exist or must be written explicitly.
 | Malformed WebSocket input | Client frames must be masked, text must be valid UTF-8, messages are limited to 1 MB (`max_message`); anything else closes the connection with the protocol's error code. |
 | Slow clients | Requests are read by separate threads (4 per worker) with a 15 second timeout, so a client that sends slowly holds up one reader, not the server. |
 | Overload | Requests wait for a free worker in a queue of at most 1,024; beyond that the server answers `503` instead of using more and more memory. |
+| Brute force and abuse | `app.rate_limit({ requests, per, paths })` answers `429` per client address before your code runs; behind a proxy use `app.trust_proxy(true)`. |
+| Cross-origin reads | Without `app.cors`, browsers keep other sites' pages from reading your responses; `app.cors` allows only the listed origins and refuses `"*"` with cookies. |
 
 ## Database and network protections
 
@@ -70,8 +72,6 @@ shortcuts either do not exist or must be written explicitly.
 
 * **HTTPS/TLS for the built-in server**: terminate TLS in a reverse proxy (Caddy, Nginx).
 * **TLS to PostgreSQL/MySQL**: connect over a trusted network or a local Unix socket.
-* **Rate limiting**: put a proxy in front for public, high-traffic sites (the
-  server handles requests concurrently with [workers](06-web.md#workers-many-requests-at-once)).
 * **Content Security Policy**: add a `content-security-policy` header suited to
   your site.
 * **Sandboxing**: a Korr program has the same file and process access as the user

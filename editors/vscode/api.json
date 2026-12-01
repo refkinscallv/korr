@@ -5393,6 +5393,72 @@
     "stub_line": 767
    },
    {
+    "name": "cors",
+    "kind": "function",
+    "sigs": [
+     "(options: map) -> null"
+    ],
+    "doc": "let pages on other sites call this server: `origins` (required; `[\"*\"]` for any site), `methods`, `headers`, `expose`, `credentials` (cookies; not with `\"*\"`), `max_age` (seconds, default 600). See [CORS](06-web.md#cors)",
+    "overloads": [
+     {
+      "sig": "(options: map) -> null",
+      "params": [
+       {
+        "name": "options",
+        "type": "map",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ],
+    "stub_line": 770
+   },
+   {
+    "name": "rate_limit",
+    "kind": "function",
+    "sigs": [
+     "(options: map) -> null"
+    ],
+    "doc": "at most `requests` per `per` seconds (default 60) for each client address, shared by all workers; `paths` limits only these prefixes. Over the limit: `429` with `Retry-After`",
+    "overloads": [
+     {
+      "sig": "(options: map) -> null",
+      "params": [
+       {
+        "name": "options",
+        "type": "map",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ],
+    "stub_line": 773
+   },
+   {
+    "name": "trust_proxy",
+    "kind": "function",
+    "sigs": [
+     "(on: bool) -> null"
+    ],
+    "doc": "behind a reverse proxy: take `req.ip` (and the rate limit's client address) from `X-Forwarded-For`",
+    "overloads": [
+     {
+      "sig": "(on: bool) -> null",
+      "params": [
+       {
+        "name": "on",
+        "type": "bool",
+        "optional": false
+       }
+      ],
+      "returns": "null"
+     }
+    ],
+    "stub_line": 776
+   },
+   {
     "name": "logging",
     "kind": "function",
     "sigs": [
@@ -5412,7 +5478,7 @@
       "returns": "null"
      }
     ],
-    "stub_line": 770
+    "stub_line": 779
    },
    {
     "name": "sessions",
@@ -5439,7 +5505,7 @@
       "returns": "null"
      }
     ],
-    "stub_line": 773
+    "stub_line": 782
    },
    {
     "name": "request",
@@ -5471,7 +5537,7 @@
       "returns": "map"
      }
     ],
-    "stub_line": 776
+    "stub_line": 785
    },
    {
     "name": "listen",
@@ -5516,7 +5582,7 @@
       "returns": "null"
      }
     ],
-    "stub_line": 779
+    "stub_line": 788
    }
   ],
   "websocket": [
@@ -5526,7 +5592,7 @@
     "sigs": [],
     "doc": "the connection's number, unique in the server",
     "type": "int",
-    "stub_line": 785
+    "stub_line": 794
    },
    {
     "name": "path",
@@ -5534,7 +5600,7 @@
     "sigs": [],
     "doc": "the path it connected to",
     "type": "str",
-    "stub_line": 788
+    "stub_line": 797
    },
    {
     "name": "request",
@@ -5542,7 +5608,7 @@
     "sigs": [],
     "doc": "the upgrade request: `params`, `query`, `headers`, `cookies`, `session` (read-only)",
     "type": "map",
-    "stub_line": 791
+    "stub_line": 800
    },
    {
     "name": "data",
@@ -5550,7 +5616,7 @@
     "sigs": [],
     "doc": "your own data for this connection (for example the user name)",
     "type": "map",
-    "stub_line": 794
+    "stub_line": 803
    },
    {
     "name": "send",
@@ -5572,7 +5638,7 @@
       "returns": "bool"
      }
     ],
-    "stub_line": 797
+    "stub_line": 806
    },
    {
     "name": "subscribe",
@@ -5594,7 +5660,7 @@
       "returns": "null"
      }
     ],
-    "stub_line": 800
+    "stub_line": 809
    },
    {
     "name": "unsubscribe",
@@ -5616,7 +5682,7 @@
       "returns": "null"
      }
     ],
-    "stub_line": 803
+    "stub_line": 812
    },
    {
     "name": "close",
@@ -5644,7 +5710,7 @@
       "returns": "null"
      }
     ],
-    "stub_line": 806
+    "stub_line": 815
    }
   ],
   "file": [
@@ -5654,7 +5720,7 @@
     "sigs": [],
     "doc": "safe file name: last path part, only letters, digits, `.`, `-`, `_`",
     "type": "str",
-    "stub_line": 811
+    "stub_line": 820
    },
    {
     "name": "original_filename",
@@ -5662,7 +5728,7 @@
     "sigs": [],
     "doc": "the name the browser sent (do not use it in paths)",
     "type": "str",
-    "stub_line": 814
+    "stub_line": 823
    },
    {
     "name": "content_type",
@@ -5670,7 +5736,7 @@
     "sigs": [],
     "doc": "type the browser sent, e.g. `\"image/png\"` (not verified)",
     "type": "str",
-    "stub_line": 817
+    "stub_line": 826
    },
    {
     "name": "size",
@@ -5678,7 +5744,7 @@
     "sigs": [],
     "doc": "size in bytes",
     "type": "int",
-    "stub_line": 820
+    "stub_line": 829
    },
    {
     "name": "save",
@@ -5700,7 +5766,7 @@
       "returns": "int"
      }
     ],
-    "stub_line": 823
+    "stub_line": 832
    },
    {
     "name": "text",
@@ -5716,7 +5782,7 @@
       "returns": "str"
      }
     ],
-    "stub_line": 826
+    "stub_line": 835
    }
   ],
   "connection": [
@@ -5745,7 +5811,7 @@
       "returns": "map"
      }
     ],
-    "stub_line": 831
+    "stub_line": 840
    },
    {
     "name": "query",
@@ -5772,7 +5838,7 @@
       "returns": "array"
      }
     ],
-    "stub_line": 834
+    "stub_line": 843
    },
    {
     "name": "one",
@@ -5799,7 +5865,7 @@
       "returns": "?map"
      }
     ],
-    "stub_line": 837
+    "stub_line": 846
    },
    {
     "name": "value",
@@ -5826,7 +5892,7 @@
       "returns": "any"
      }
     ],
-    "stub_line": 840
+    "stub_line": 849
    },
    {
     "name": "transaction",
@@ -5848,7 +5914,7 @@
       "returns": "any"
      }
     ],
-    "stub_line": 843
+    "stub_line": 852
    },
    {
     "name": "migrate",
@@ -5870,7 +5936,7 @@
       "returns": "array"
      }
     ],
-    "stub_line": 846
+    "stub_line": 855
    },
    {
     "name": "close",
@@ -5886,7 +5952,7 @@
       "returns": "null"
      }
     ],
-    "stub_line": 849
+    "stub_line": 858
    }
   ],
   "range": [
@@ -5904,7 +5970,7 @@
       "returns": "int"
      }
     ],
-    "stub_line": 854
+    "stub_line": 863
    },
    {
     "name": "contains",
@@ -5926,7 +5992,7 @@
       "returns": "bool"
      }
     ],
-    "stub_line": 857
+    "stub_line": 866
    },
    {
     "name": "to_array",
@@ -5942,7 +6008,7 @@
       "returns": "array"
      }
     ],
-    "stub_line": 860
+    "stub_line": 869
    }
   ]
  }

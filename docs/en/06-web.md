@@ -366,6 +366,53 @@ by itself when the stream is interrupted. Behind Nginx, SSE works as is (Korr
 sends `X-Accel-Buffering: no`); keep `proxy_read_timeout` above 15 seconds (the
 server sends a comment every 15 seconds to keep the stream open).
 
+## CORS
+
+Browsers stop a page on one site from reading responses from another site
+unless that site allows it. To let your frontend at `https://app.example.com`
+call an API served by Korr on another domain:
+
+```korr
+let app = http.app()
+app.cors({ origins: ["https://app.example.com"] })
+app.cors({ origins: ["https://app.example.com"], credentials: true })   // with cookies
+app.cors({ origins: ["*"] })                                            // a public API, no cookies
+```
+
+Korr answers the browser's preflight requests (`OPTIONS`) and adds the
+`Access-Control-*` headers to responses for allowed sites; other sites get no CORS
+headers, so the browser keeps their pages from reading your responses. Options:
+`methods` (default GET, POST, PUT, PATCH, DELETE), `headers` the page may send
+(default `content-type`, `authorization`, `x-csrf-token`), `expose` (response
+headers the page may read), `max_age` (how long the browser may remember the
+answer, default 600 seconds). `credentials: true` (cookies) cannot be combined
+with `"*"`: that would let every website act as your logged-in users.
+
+## Rate limiting
+
+```korr
+let app = http.app()
+app.rate_limit({ requests: 100, per: 60 })                          // 100 a minute per client
+app.rate_limit({ requests: 5, per: 60, paths: ["/login", "/api/reset"] })   // only these paths
+```
+
+Each client address may make `requests` requests every `per` seconds (a token
+bucket: short bursts up to the limit are fine). Further requests get `429 Too
+Many Requests` with a `Retry-After` header and never reach your code. The limit
+is counted once for the whole server, whatever the number of workers. It applies
+to the real server, not to `app.request` in tests.
+
+Behind a reverse proxy every request comes from the proxy's address, so tell Korr
+to read the client's address from the proxy's `X-Forwarded-For` header:
+
+```korr
+let app = http.app()
+app.trust_proxy(true)     // only when a proxy is in front: the header could be forged otherwise
+```
+
+This also sets `req.ip` to the client's address. Korr takes the last address in
+the header, the one your proxy added.
+
 ## Middleware with `before`
 
 ```korr

@@ -29,7 +29,8 @@ codename of their minor release.
 | 0.11 | Corundum |
 | 0.12 | Diamond |
 | 0.13 | Emerald |
-| next | Feldspar, Garnet, Hematite, Iolite, Jade, Kyanite, Lapis, Malachite, Nephrite, Obsidian, Pyrite, Quartz, Ruby, Sapphire, Topaz, ... |
+| 0.14 | Feldspar |
+| next | Garnet, Hematite, Iolite, Jade, Kyanite, Lapis, Malachite, Nephrite, Obsidian, Pyrite, Quartz, Ruby, Sapphire, Topaz, ... |
 
 Releases before 0.9 have no codename. The codename is defined in
 `src/cli/mod.rs` (`CODENAME`) and shown by `korr version`.

@@ -118,7 +118,7 @@ built: **[Korr internals](docs/internals/README.md)**.
 
 ## Status
 
-Korr 0.12 is young: the language, standard library, web server and tooling in the
+Korr 0.13 is young: the language, standard library, web server and tooling in the
 docs are implemented and tested on Linux, macOS and Windows. It is a good fit for
 APIs, websites and internal tools with modest traffic, and for CLI tools. Know the
 limits before you choose it: programs have no threads of their own (the server

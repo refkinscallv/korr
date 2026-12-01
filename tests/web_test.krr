@@ -175,3 +175,48 @@ fn test_realtime_routes()
     assert(raises(fn() => app.ws("x", { message: fn(ws, t) => null }), "ValueError"))
     assert(raises(fn() => app.ws("/x", "nope"), "TypeError"))
     assert(raises(fn() => http.sse(42), "TypeError"))
+
+fn test_cors()
+    let app = http.app()
+    app.cors({ origins: ["https://app.test"], credentials: true, expose: ["x-total"] })
+    app.get("/data", fn(req) => { ok: true })
+    // an allowed site gets the headers
+    let r = app.request("GET", "/data", { headers: { origin: "https://app.test" } })
+    assert_eq(r.headers["access-control-allow-origin"], "https://app.test")
+    assert_eq(r.headers["access-control-allow-credentials"], "true")
+    assert_eq(r.headers["access-control-expose-headers"], "x-total")
+    assert_eq(r.headers["vary"], "Origin")
+    // another site does not (the browser then refuses to show the response)
+    let other = app.request("GET", "/data", { headers: { origin: "https://evil.test" } })
+    assert_eq(other.headers["access-control-allow-origin"], null)
+    // preflight
+    let pre = app.request("OPTIONS", "/data", { headers: { origin: "https://app.test", "access-control-request-method": "PUT" } })
+    assert_eq(pre.status, 204)
+    assert(pre.headers["access-control-allow-methods"].contains("PUT"))
+    assert_eq(pre.headers["access-control-max-age"], "600")
+    let denied = app.request("OPTIONS", "/data", { headers: { origin: "https://evil.test", "access-control-request-method": "PUT" } })
+    assert_eq(denied.headers["access-control-allow-origin"], null)
+    // same-site requests (no Origin) are unchanged
+    assert_eq(app.request("GET", "/data").headers["access-control-allow-origin"], null)
+    // "*" means any site, but never together with cookies
+    let open = http.app()
+    open.cors({ origins: ["*"] })
+    open.get("/", fn(req) => "hi")
+    assert_eq(open.request("GET", "/", { headers: { origin: "https://x.test" } }).headers["access-control-allow-origin"], "*")
+    assert(raises(fn() => http.app().cors({ origins: ["*"], credentials: true }), "ValueError"))
+    assert(raises(fn() => http.app().cors({ origins: ["app.test"] }), "ValueError"))
+    assert(raises(fn() => http.app().cors({ origin: ["https://a.test"] }), "ValueError"))
+
+fn test_trust_proxy_and_rate_limit_options()
+    let app = http.app()
+    app.get("/ip", fn(req) => req.ip)
+    let forged = { headers: { "x-forwarded-for": "6.6.6.6, 10.0.0.7" } }
+    // not trusted: the header is ignored
+    assert_eq(app.request("GET", "/ip", forged).body, "127.0.0.1")
+    app.trust_proxy(true)
+    // trusted: the last address, the one the proxy added
+    assert_eq(app.request("GET", "/ip", forged).body, "10.0.0.7")
+    assert_eq(app.request("GET", "/ip", { headers: { "x-forwarded-for": "not an ip" } }).body, "127.0.0.1")
+    app.rate_limit({ requests: 10, per: 60, paths: ["/api"] })
+    assert(raises(fn() => app.rate_limit({ request: 10 }), "ValueError"))
+    assert(raises(fn() => app.rate_limit({ per: 10 }), "ValueError"))

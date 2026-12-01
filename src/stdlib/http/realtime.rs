@@ -61,7 +61,7 @@ pub(super) fn dispatcher_for(port: u16) -> Option<Sender<Dispatch>> {
 /// Starts the thread that hands each request to an idle worker, so requests
 /// never wait behind a slow one while another worker is free. A worker gets
 /// one request at a time; the rest wait here, in arrival order.
-pub(super) fn start_dispatcher(port: u16) -> std::io::Result<Sender<Dispatch>> {
+pub(super) fn start_dispatcher(port: u16, mut limits: Option<Limiter>) -> std::io::Result<Sender<Dispatch>> {
     let (tx, rx) = std::sync::mpsc::channel::<Dispatch>();
     if let Ok(mut all) = DISPATCHERS.lock() {
         all.retain(|(p, _)| *p != port);
@@ -79,6 +79,21 @@ pub(super) fn start_dispatcher(port: u16) -> std::io::Result<Sender<Dispatch>> {
                 }
                 Dispatch::Idle(id) => idle.push_back(id),
                 Dispatch::Request(mut stream, raw, started) => {
+                    if let (Some(limits), Ok(Some(req))) = (limits.as_mut(), &raw) {
+                        if let Some(wait) = limits.check(req, Instant::now()) {
+                            let resp = super::Resp {
+                                status: 429,
+                                headers: vec![
+                                    ("retry-after".into(), wait.to_string()),
+                                    ("content-type".into(), "text/plain; charset=utf-8".into()),
+                                ],
+                                body: b"Too Many Requests".to_vec(),
+                                sse: None,
+                            };
+                            let _ = super::write_response(&mut stream, resp, false);
+                            continue;
+                        }
+                    }
                     if queue.len() >= MAX_QUEUED {
                         let _ = super::write_response(&mut stream, super::plain(503, "Service Unavailable"), false);
                         continue;
@@ -99,6 +114,52 @@ pub(super) fn start_dispatcher(port: u16) -> std::io::Result<Sender<Dispatch>> {
         }
     })?;
     Ok(tx)
+}
+
+/// `app.rate_limit`: one token bucket per client address. A bucket holds up to
+/// `requests` tokens and refills at `requests / per` tokens a second; a request
+/// takes one token or is refused. Full buckets are forgotten when the table
+/// grows, so memory stays bounded.
+pub(super) struct Limiter {
+    cfg: super::RateLimit,
+    trust_proxy: bool,
+    buckets: std::collections::HashMap<String, (f64, Instant)>,
+}
+
+const MAX_BUCKETS: usize = 100_000;
+
+impl Limiter {
+    pub(super) fn new(cfg: super::RateLimit, trust_proxy: bool) -> Limiter {
+        Limiter { cfg, trust_proxy, buckets: std::collections::HashMap::new() }
+    }
+
+    /// `None` when the request may go on; otherwise the seconds to wait.
+    pub(super) fn check(&mut self, req: &RawReq, now: Instant) -> Option<u64> {
+        let path = req.target.split('?').next().unwrap_or("");
+        let limited = self.cfg.paths.is_empty()
+            || self.cfg.paths.iter().any(|p| {
+                let p = p.trim_end_matches('/');
+                p.is_empty() || path == p || path.starts_with(&format!("{}/", p))
+            });
+        if !limited {
+            return None;
+        }
+        let rate = self.cfg.requests / self.cfg.per;
+        if self.buckets.len() >= MAX_BUCKETS {
+            let full = self.cfg.requests;
+            self.buckets.retain(|_, (tokens, last)| *tokens + now.duration_since(*last).as_secs_f64() * rate < full);
+        }
+        let ip = super::client_ip(req, self.trust_proxy);
+        let (tokens, last) = self.buckets.entry(ip).or_insert((self.cfg.requests, now));
+        *tokens = (*tokens + now.duration_since(*last).as_secs_f64() * rate).min(self.cfg.requests);
+        *last = now;
+        if *tokens >= 1.0 {
+            *tokens -= 1.0;
+            None
+        } else {
+            Some(((1.0 - *tokens) / rate).ceil().max(1.0) as u64)
+        }
+    }
 }
 
 /// Every running worker's channel, for `http.publish`.

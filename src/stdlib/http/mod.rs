@@ -60,9 +60,33 @@ struct WsRoute {
     max_message: usize,
 }
 
+/// `app.cors(options)`.
+#[derive(Clone)]
+struct Cors {
+    /// allowed page origins; `*` allows any (only without credentials)
+    origins: Vec<String>,
+    methods: String,
+    headers: String,
+    credentials: bool,
+    max_age: i64,
+    expose: String,
+}
+
+/// `app.rate_limit(options)`: a token bucket per client address, shared by all
+/// workers (it lives in the dispatcher).
+#[derive(Clone)]
+struct RateLimit {
+    requests: f64,
+    per: f64,
+    paths: Vec<String>,
+}
+
 struct AppState {
     routes: Vec<Route>,
     ws_routes: Vec<WsRoute>,
+    cors: Option<Cors>,
+    rate: Option<RateLimit>,
+    trust_proxy: bool,
     before: Vec<Value>,
     not_found: Option<Value>,
     statics: Vec<(String, PathBuf)>,
@@ -316,6 +340,9 @@ fn make_app() -> Value {
     let state = Rc::new(RefCell::new(AppState {
         routes: Vec::new(),
         ws_routes: Vec::new(),
+        cors: None,
+        rate: None,
+        trust_proxy: false,
         before: Vec::new(),
         not_found: None,
         statics: Vec::new(),
@@ -425,6 +452,112 @@ fn make_app() -> Value {
         Value::native("app.not_found", move |_, args| {
             arity("app.not_found", &args, 1, 1)?;
             st.borrow_mut().not_found = Some(fn_arg("app.not_found", &args, 0)?);
+            Ok(Value::Null)
+        }),
+    );
+    let st = state.clone();
+    m.set(
+        "trust_proxy",
+        Value::native("app.trust_proxy", move |_, args| {
+            arity("app.trust_proxy", &args, 1, 1)?;
+            st.borrow_mut().trust_proxy = args[0].truthy();
+            Ok(Value::Null)
+        }),
+    );
+    let st = state.clone();
+    m.set(
+        "rate_limit",
+        Value::native("app.rate_limit", move |_, args| {
+            arity("app.rate_limit", &args, 1, 1)?;
+            let Some(Value::Map(o)) = args.first() else {
+                return Err(type_error("app.rate_limit needs a map: { requests: 100, per: 60 }"));
+            };
+            let o = o.borrow();
+            let (mut requests, mut per, mut paths) = (0i64, 60i64, Vec::new());
+            for (k, v) in o.iter() {
+                match (&**k, v) {
+                    ("requests", Value::Int(n)) if *n > 0 => requests = *n,
+                    ("per", Value::Int(n)) if *n > 0 => per = *n,
+                    ("paths", Value::Array(a)) => paths = a.borrow().iter().map(|p| p.to_display()).collect(),
+                    (key, _) => {
+                        return Err(rt_hint(
+                            "ValueError",
+                            format!("app.rate_limit: invalid option '{}'", key),
+                            "{ requests: 100, per: 60, paths: [\"/api\"] } (per is in seconds)",
+                        ));
+                    }
+                }
+            }
+            if requests == 0 {
+                return Err(rt_hint("ValueError", "app.rate_limit needs requests", "{ requests: 100, per: 60 }"));
+            }
+            st.borrow_mut().rate = Some(RateLimit { requests: requests as f64, per: per as f64, paths });
+            Ok(Value::Null)
+        }),
+    );
+    let st = state.clone();
+    m.set(
+        "cors",
+        Value::native("app.cors", move |_, args| {
+            arity("app.cors", &args, 1, 1)?;
+            let Some(Value::Map(o)) = args.first() else {
+                return Err(type_error("app.cors needs a map: { origins: [\"https://app.example.com\"] }"));
+            };
+            let list = |v: &Value| -> Vec<String> {
+                match v {
+                    Value::Array(a) => a.borrow().iter().map(|x| x.to_display()).collect(),
+                    other => vec![other.to_display()],
+                }
+            };
+            let mut cors = Cors {
+                origins: Vec::new(),
+                methods: "GET, POST, PUT, PATCH, DELETE".into(),
+                headers: "content-type, authorization, x-csrf-token".into(),
+                credentials: false,
+                max_age: 600,
+                expose: String::new(),
+            };
+            for (k, v) in o.borrow().iter() {
+                match (&**k, v) {
+                    ("origins", v) => cors.origins = list(v),
+                    ("methods", v) => cors.methods = list(v).join(", ").to_uppercase(),
+                    ("headers", v) => cors.headers = list(v).join(", "),
+                    ("expose", v) => cors.expose = list(v).join(", "),
+                    ("credentials", v) => cors.credentials = v.truthy(),
+                    ("max_age", Value::Int(n)) if *n >= 0 => cors.max_age = *n,
+                    (key, _) => {
+                        return Err(rt_hint(
+                            "ValueError",
+                            format!("app.cors: invalid option '{}'", key),
+                            "options: origins, methods, headers, expose, credentials, max_age",
+                        ));
+                    }
+                }
+            }
+            if cors.origins.is_empty() {
+                return Err(rt_hint(
+                    "ValueError",
+                    "app.cors needs origins",
+                    "{ origins: [\"https://app.example.com\"] } (or [\"*\"] for any site, without credentials)",
+                ));
+            }
+            if cors.credentials && cors.origins.iter().any(|o| o == "*") {
+                return Err(rt_hint(
+                    "ValueError",
+                    "app.cors: credentials cannot be used with origins \"*\"",
+                    "list the sites that may send cookies: origins: [\"https://app.example.com\"]",
+                ));
+            }
+            for o in &cors.origins {
+                if o != "*" && !(o.starts_with("http://") || o.starts_with("https://")) {
+                    return Err(rt_hint(
+                        "ValueError",
+                        format!("app.cors: '{}' is not an origin", o),
+                        "an origin is scheme + host (+ port), e.g. \"https://app.example.com\"",
+                    ));
+                }
+            }
+            st.borrow_mut().cors = Some(cors);
             Ok(Value::Null)
         }),
     );
@@ -617,7 +750,11 @@ fn serve(it: &mut Interp, state: &Rc<RefCell<AppState>>, host: &str, port: u16, 
             // Requests go from the reader threads to a dispatcher, which hands
             // each one to an idle worker (see realtime.rs).
             let key = listener.local_addr().map(|a| a.port()).unwrap_or(port);
-            let dispatch = realtime::start_dispatcher(key)
+            let limits = {
+                let st = state.borrow();
+                st.rate.clone().map(|r| realtime::Limiter::new(r, st.trust_proxy))
+            };
+            let dispatch = realtime::start_dispatcher(key, limits)
                 .map_err(|e| rt("IOError", format!("cannot start the dispatcher: {}", e)))?;
             let max_body = state.borrow().max_body;
             for i in 0..(READERS * workers).min(64) {
@@ -867,6 +1004,8 @@ fn ws_open(
         Ok(a) => a,
         Err(why) => return refuse(&mut stream, plain(400, why)),
     };
+    let mut raw = raw;
+    raw.peer = client_ip(&raw, state.borrow().trust_proxy);
     let (req, _, _) = match build_request(&raw) {
         Ok(r) => r,
         Err(resp) => return refuse(&mut stream, resp),
@@ -1141,7 +1280,63 @@ fn error_page(status: u16, title: &str) -> Resp {
     }
 }
 
-fn handle(it: &mut Interp, state: &Rc<RefCell<AppState>>, raw: RawReq) -> Resp {
+/// The client's address: the connection's peer, or behind a trusted reverse
+/// proxy the last address in `X-Forwarded-For` (the one the proxy added;
+/// earlier entries come from the client and can be forged).
+fn client_ip(raw: &RawReq, trust_proxy: bool) -> String {
+    if trust_proxy {
+        let forwarded = raw.headers.iter().rev().find(|(k, _)| k == "x-forwarded-for");
+        if let Some((_, v)) = forwarded {
+            if let Some(last) = v.rsplit(',').map(str::trim).find(|s| !s.is_empty()) {
+                if last.parse::<std::net::IpAddr>().is_ok() {
+                    return last.to_string();
+                }
+            }
+        }
+    }
+    raw.peer.clone()
+}
+
+fn handle(it: &mut Interp, state: &Rc<RefCell<AppState>>, mut raw: RawReq) -> Resp {
+    let (cors, trust) = {
+        let st = state.borrow();
+        (st.cors.clone(), st.trust_proxy)
+    };
+    raw.peer = client_ip(&raw, trust);
+    let origin = realtime::header(&raw, "origin").map(str::to_string);
+    let (Some(cors), Some(origin)) = (cors, origin) else { return handle_inner(it, state, raw) };
+    let allowed = cors.origins.iter().any(|o| o == "*" || o.eq_ignore_ascii_case(&origin));
+    // a preflight: the browser asks before sending the real request
+    if raw.method == "OPTIONS" && realtime::header(&raw, "access-control-request-method").is_some() {
+        let mut resp = Resp { status: 204, headers: Vec::new(), body: Vec::new(), sse: None };
+        if allowed {
+            cors_headers(&cors, &origin, &mut resp);
+            resp.headers.push(("access-control-allow-methods".into(), cors.methods.clone()));
+            resp.headers.push(("access-control-allow-headers".into(), cors.headers.clone()));
+            resp.headers.push(("access-control-max-age".into(), cors.max_age.to_string()));
+        }
+        return resp;
+    }
+    let mut resp = handle_inner(it, state, raw);
+    if allowed {
+        cors_headers(&cors, &origin, &mut resp);
+    }
+    resp
+}
+
+fn cors_headers(cors: &Cors, origin: &str, resp: &mut Resp) {
+    let any = cors.origins.iter().any(|o| o == "*") && !cors.credentials;
+    resp.headers.push(("access-control-allow-origin".into(), if any { "*".into() } else { origin.to_string() }));
+    resp.headers.push(("vary".into(), "Origin".into()));
+    if cors.credentials {
+        resp.headers.push(("access-control-allow-credentials".into(), "true".into()));
+    }
+    if !cors.expose.is_empty() {
+        resp.headers.push(("access-control-expose-headers".into(), cors.expose.clone()));
+    }
+}
+
+fn handle_inner(it: &mut Interp, state: &Rc<RefCell<AppState>>, raw: RawReq) -> Resp {
     let (req, path, content_type) = match build_request(&raw) {
         Ok(r) => r,
         Err(resp) => return resp,

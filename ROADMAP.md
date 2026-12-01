@@ -55,7 +55,14 @@ In 0.12 "Diamond":
   at once, each worker with its own VM (no shared data, no data races)
 * Done: Cheaper calls to built-in and module functions, inline cache for map fields
 
-## Phase 1: production-ready backend (0.13 "Emerald" and later)
+In 0.13 "Emerald":
+
+* Done: WebSockets and Server-Sent Events with publish/subscribe across workers
+* Done: A dispatcher that hands each request to an idle worker; slow clients no
+  longer hold up the server
+* Done: CORS, rate limiting, `app.trust_proxy`
+
+## Phase 1: production-ready backend (0.14 "Feldspar" and later)
 
 * Done (0.12): **Concurrent HTTP server**: worker threads, each with its own
   isolated VM (no shared mutable state, so no data races), `workers: "auto"` for
@@ -64,8 +71,9 @@ In 0.12 "Diamond":
 * Planned: TLS connections to PostgreSQL/MySQL.
 * Done (0.13): **WebSockets** and **Server-Sent Events**, with publish/subscribe across
   workers.
-* Planned: **CORS** helper and **rate limiting**; sessions stored in the database for
-  data that must not be readable by the client.
+* Done (0.13): **CORS** and **rate limiting** (shared by all workers).
+* Planned: Sessions stored in the database for data that must not be readable by
+  the client.
 * Planned: `korr migrate` command (migrations run from the CLI, with rollback files).
 * Planned: Response compression, `ETag`/caching headers, HTTP range requests.
 * Planned: JWT and OAuth 2 / OpenID Connect login helpers.

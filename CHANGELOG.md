@@ -7,7 +7,10 @@ contain breaking changes).
 
 ## [Unreleased]
 
-Work towards 0.13 "Emerald".
+## [0.13.0] "Emerald" - 2026-12-01
+
+Real-time web: WebSockets, Server-Sent Events and publish/subscribe, plus CORS,
+rate limiting and a server that no slow client can hold up.
 
 ### Added
 
@@ -20,6 +23,13 @@ Work towards 0.13 "Emerald".
   stays open.
 - `http.publish(topic, message, event?)`: sends to every WebSocket and SSE
   subscriber of a topic, in every worker.
+- `app.cors({ origins, methods, headers, expose, credentials, max_age })`:
+  answers preflight requests and adds the CORS headers for allowed sites;
+  `"*"` with credentials is refused.
+- `app.rate_limit({ requests, per, paths })`: a token bucket per client
+  address, counted once for all workers; `429` with `Retry-After`.
+- `app.trust_proxy(true)`: `req.ip` and rate limiting use the address the
+  reverse proxy put in `X-Forwarded-For`.
 
 ### Changed
 

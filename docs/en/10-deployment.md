@@ -208,6 +208,10 @@ server {
 }
 ```
 
+Behind a proxy, call `app.trust_proxy(true)` so that `req.ip` and
+[rate limiting](06-web.md#rate-limiting) see the client's address instead of the
+proxy's (both Nginx with `X-Forwarded-For` above and Caddy set the header).
+
 Caddy passes WebSockets and Server-Sent Events on without extra settings. Keep
 the `Host` header (`proxy_set_header Host $host`): Korr compares it with the
 browser's `Origin` before accepting a WebSocket.

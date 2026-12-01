@@ -1787,6 +1787,27 @@
    "contents": "limit(${1:bytes})$0"
   },
   {
+   "trigger": "cors",
+   "annotation": "app method",
+   "kind": "function",
+   "details": "cors(options: map) -> null  let pages on other sites call this server: origins (required; [\"*\"] for any site), methods, headers, expose, credentials (cookies; not with \"*\"), max_age (seconds, default 600). See [CORS](06-web.md#cors)",
+   "contents": "cors(${1:options})$0"
+  },
+  {
+   "trigger": "rate_limit",
+   "annotation": "app method",
+   "kind": "function",
+   "details": "rate_limit(options: map) -> null  at most requests per per seconds (default 60) for each client address, shared by all workers; paths limits only these prefixes. Over the limit: 429 with Retry-After",
+   "contents": "rate_limit(${1:options})$0"
+  },
+  {
+   "trigger": "trust_proxy",
+   "annotation": "app method",
+   "kind": "function",
+   "details": "trust_proxy(on: bool) -> null  behind a reverse proxy: take req.ip (and the rate limit's client address) from X-Forwarded-For",
+   "contents": "trust_proxy(${1:on})$0"
+  },
+  {
    "trigger": "logging",
    "annotation": "app method",
    "kind": "function",

@@ -257,6 +257,9 @@ App methods:
 | `app.before(hook: fn) -> null` | runs before routing; return a response to stop, or `null` to continue |
 | `app.not_found(handler: fn) -> null` | custom 404 |
 | `app.limit(bytes: int) -> null` | maximum request body (default 10 MB) |
+| `app.cors(options: map) -> null` | let pages on other sites call this server: `origins` (required; `["*"]` for any site), `methods`, `headers`, `expose`, `credentials` (cookies; not with `"*"`), `max_age` (seconds, default 600). See [CORS](06-web.md#cors) |
+| `app.rate_limit(options: map) -> null` | at most `requests` per `per` seconds (default 60) for each client address, shared by all workers; `paths` limits only these prefixes. Over the limit: `429` with `Retry-After` |
+| `app.trust_proxy(on: bool) -> null` | behind a reverse proxy: take `req.ip` (and the rate limit's client address) from `X-Forwarded-For` |
 | `app.logging(on: bool) -> null` | access log on/off (errors are always logged) |
 | `app.sessions(secret: str, options?: map) -> null` | cookie sessions (`req.session`) and CSRF protection; options `cookie`, `max_age` (seconds, default 7 days), `secure`, `csrf` (default `true`). See [Sessions](06-web.md#sessions-and-csrf-protection). |
 | `app.request(method: str, path: str, options?: map) -> map` | simulate a request (for tests); options: `headers`, `json`, `form`, `body`, `files` |
