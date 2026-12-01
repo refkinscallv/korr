@@ -14,11 +14,11 @@ command -v gdb >/dev/null || { echo "gdb is required (sudo apt install gdb)" >&2
     CARGO_PROFILE_RELEASE_DEBUG=line-tables-only cargo build --release --quiet)
 OUT="$(mktemp)"
 trap 'rm -f -- "$OUT"' EXIT
-(cd "$ROOT" && PROF_OUT="$OUT" gdb -q -batch -ex "set debuginfod enabled off" -x "$DIR/sampler.py" \
+(cd "$ROOT" && KORR_ROOT="$ROOT" PROF_OUT="$OUT" gdb -q -batch -ex "set debuginfod enabled off" -x "$DIR/sampler.py" \
     --args "$ROOT/target/profiling/release/korr" "$@" >/dev/null 2>&1) || true
 # show each hot line of Korr's sources next to its percentage
 while IFS= read -r line; do
-    if [[ "$line" =~ ^\ *([0-9.]+%)\ +(src/[^:]+):([0-9]+)$ ]]; then
+    if [[ "$line" =~ ^\ *([0-9.]+%)\ +(src/[^:]+):([0-9]+)$ ]] && [ -f "$ROOT/${BASH_REMATCH[2]}" ]; then
         code="$(sed -n "${BASH_REMATCH[3]}p" "$ROOT/${BASH_REMATCH[2]}" | sed 's/^ *//' | cut -c1-80)"
         printf '%7s  %-28s %s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}:${BASH_REMATCH[3]}" "$code"
     else

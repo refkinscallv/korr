@@ -7,6 +7,44 @@ contain breaking changes).
 
 ## [Unreleased]
 
+## [0.11.0] "Corundum" - 2026-12-01
+
+A speed release: Korr is now faster than CPython overall and much closer to
+PHP 8.4, still in safe Rust and with every check in place. Measured with
+`python3 bench/run.py` (23 workloads, see `bench/RESULTS.md`).
+
+### Changed
+
+- Strings grow in place: `s += "x"` in a loop is amortised O(1) instead of
+  copying the whole string each time (building a 200 KB string: 1.3 s to 4 ms).
+  A string that is shared with another variable, array, map or closure is never
+  changed; a new one is built as before.
+- Every value is 16 bytes instead of 24 (ranges are stored separately), so
+  arrays and maps move less memory: array loops and sorting 8 to 17% faster.
+- Struct field reads and writes use an inline cache (field writes 2.5x faster,
+  the n-body simulation 1.6x faster). Declared field types are still checked
+  on every write.
+- Method calls on struct instances and calls with named arguments
+  (`Point(x: 1, y: 2)`) avoid temporary arrays and lists (1.4x faster).
+- `for v in array` writes the loop variable directly and no longer copies the
+  iterator for every element.
+- Small maps (up to 8 keys) are searched without hashing. Larger maps keep the
+  randomly keyed hash index that protects servers against hash flooding.
+- `join`, `json.encode` and `json.decode` avoid per-item copies; decoding shares
+  repeated object keys (JSON 2x faster in total).
+- Release builds use the mimalloc allocator (`fast-alloc` feature, on by
+  default): string- and collection-heavy programs 1.2 to 3x faster. Peak memory
+  is about 2 MB higher for small programs and up to 1.6x higher for programs
+  that grow very large arrays. `cargo build --no-default-features` builds
+  without it.
+
+### Added
+
+- `korr disasm <file>` prints the bytecode of every function (for work on the
+  compiler and VM).
+- `bench/profile/profile.sh`: a sampling profiler built on gdb, for machines
+  where `perf` is not available.
+
 ## [0.10.0] "Basalt" - 2026-12-01
 
 A release for command-line programs and for the editor, with enums as the first

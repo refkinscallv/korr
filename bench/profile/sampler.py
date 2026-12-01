@@ -11,6 +11,8 @@ import subprocess
 
 import gdb
 
+ROOT = os.environ.get("KORR_ROOT", os.getcwd())
+
 gdb.execute("set pagination off")
 gdb.execute("set confirm off")
 # `noprint` would imply `nostop`, so the signal is printed (into to_string below).
@@ -49,8 +51,8 @@ while True:
         while frame is not None and depth < 12:
             sal = frame.find_sal()
             path = sal.symtab.filename if sal.symtab else ""
-            if path.startswith("src/") or ("/src/" in path and "rustc" not in path):
-                rel = path[path.index("src/") :]
+            if path.startswith("src/") or path.startswith(ROOT + "/src/"):
+                rel = path[len(ROOT) + 1 :] if path.startswith(ROOT) else path
                 lines[f"{rel}:{sal.line}"] += 1
                 own[(frame.name() or "?")[-70:]] += 1
                 break

@@ -15,6 +15,18 @@ KORR=... PHP_BIN=... NODE_BIN=... PYTHON_BIN=... python3 bench/run.py
 
 Languages that are not installed are skipped. No root access is needed.
 
+## Profiling
+
+```bash
+bench/profile/profile.sh program.krr [args...]
+```
+
+Builds Korr with line tables (into `target/profiling`), samples the program with
+gdb about 1000 times a second and prints the hottest functions and source lines.
+It needs gdb but not `perf` or root access, so it also works where the kernel
+blocks `perf` (`perf_event_paranoid`) or inside containers. `korr disasm
+program.krr` shows the bytecode the profiled lines execute.
+
 ## Rules
 
 * The programs are in [workloads/](workloads/): `korr.krr`, `php.php`, `node.js`,

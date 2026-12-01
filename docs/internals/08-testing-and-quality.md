@@ -40,7 +40,12 @@ real request without opening a socket.
   CI runs `bench/suite.krr` as a smoke test).
 
 Changes to the compiler or VM should include numbers from `bench/run.py` (at
-least for the affected cases) before and after.
+least for the affected cases) before and after. To find where time goes,
+`bench/profile/profile.sh program.krr` samples a program with gdb (no `perf` or
+root needed) and lists the hottest source lines; `korr disasm program.krr` shows
+the bytecode. Compare builds by running both binaries alternately several times
+and comparing medians: on a laptop, single runs vary by 5 to 50% with the CPU
+clock.
 
 ## Style
 

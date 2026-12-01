@@ -28,7 +28,7 @@ use crate::tools::{pkg, setup};
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Codename of the current minor release (rocks and minerals, A to Z); see
 /// docs/internals/09-releases.md.
-pub const CODENAME: &str = "Basalt";
+pub const CODENAME: &str = "Corundum";
 
 /// Runs the `korr` command line; returns the process exit code.
 pub fn run() -> i32 {

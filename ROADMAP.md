@@ -42,7 +42,14 @@ In 0.10 "Basalt":
   formatting, errors as you type
 * Done: Benchmark suite with 23 workloads, start-up time and memory (`bench/run.py`)
 
-## Phase 1: production-ready backend (0.11 "Corundum" and later)
+In 0.11 "Corundum" (speed):
+
+* Done: Strings that grow in place, 16-byte values, inline caches for struct
+  fields, faster method and named-argument calls, small maps without hashing,
+  faster JSON, the mimalloc allocator. Korr is now faster than CPython overall.
+* Done: `korr disasm` and a profiler that works without `perf`
+
+## Phase 1: production-ready backend (0.12 "Diamond" and later)
 
 The biggest limit today is that the server handles one request at a time.
 
@@ -108,15 +115,18 @@ Moving closer to Rust's promise of catching bugs before the program runs:
 Always in safe Rust; every change is measured with `bench/run.py` (see
 [bench/RESULTS.md](bench/RESULTS.md) for the current numbers).
 
-* Planned: Cheaper function and method calls (today ~25 to 30 ns): inline caches for
-  method and field lookups, callbacks (`map`, `filter`) that run inside the VM
-  instead of re-entering it.
-* Planned: **Growing strings in place**: `s += "x"` in a loop copies the whole
-  string each time today (quadratic); a string builder representation will make it
-  linear, as in PHP, Node.js and CPython.
-* Planned: Faster strings and maps (interned keys, fewer copies).
+* Done (0.11): **Growing strings in place**, 16-byte values, inline caches for
+  struct fields, faster method calls, small maps without hashing, faster JSON,
+  the mimalloc allocator.
+* Planned: **Cheaper calls** (today about 20 ns; CPython about 13, PHP about 5):
+  handle calls and returns inside the inner loop instead of leaving it for every
+  call, and run callbacks (`map`, `filter`, `sort`) without re-entering the VM.
+* Planned: Inline caches for method lookups; constant operands for arithmetic
+  (`x * 0.5` without loading the constant into a register).
 * Planned: Ahead-of-time compilation of hot functions to machine code (for example
   with Cranelift) for numeric code.
+* Not possible in safe Rust: hardware SHA instructions (PHP and Node.js use them
+  through OpenSSL, which makes `crypto.sha256` 3 to 5x faster there).
 
 ## Not planned
 

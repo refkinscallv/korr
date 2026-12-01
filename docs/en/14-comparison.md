@@ -638,7 +638,7 @@ cell) and emits specialised instructions for common patterns (`x += i`, `n < 2`,
 arithmetic, comparisons, jumps, loops, array/map indexing and field reads run in a
 tight inner loop that never touches the rest of the interpreter.
 
-The numbers below are from one laptop (Intel Core 7 240H, Linux, Korr 0.9,
+The numbers below are from one laptop (Intel Core 7 240H, Linux, Korr 0.11,
 PHP 8.4 without extensions, Node.js 24, Python 3.12); your numbers will differ.
 They come from `python3 bench/run.py`, which runs 23 workloads in six categories
 in all four languages. Every case computes a checksum that must be the same in
@@ -651,49 +651,57 @@ means Korr is faster, below 1.00x means Korr is slower.
 
 | Category | Cases | PHP 8.4 | Node.js 24 | Python 3.12 |
 |---|---:|---:|---:|---:|
-| Core language (loops, floats, calls, closures) | 4 | 0.64x | 0.08x | 1.90x |
-| Collections (arrays, sorting, maps, callbacks) | 6 | 0.60x | 1.25x | 1.33x |
-| Strings | 4 | 0.21x | 0.22x | 0.21x |
-| Structs and objects | 2 | 0.35x | 0.03x | 0.74x |
-| Classic algorithms (n-body, binary trees, sieve, spectral norm) | 4 | 0.34x | 0.06x | 0.81x |
-| Standard library (JSON, regex, SHA-256) | 3 | 0.38x | 0.62x | 0.96x |
-| **All 23 cases** | 23 | 0.41x | 0.22x | 0.85x |
-| All cases except `concat` | 22 | 0.48x | 0.26x | 1.06x |
+| Core language (loops, floats, calls, closures) | 4 | 0.61x | 0.08x | 1.92x |
+| Collections (arrays, sorting, maps, callbacks) | 6 | 0.73x | 1.42x | 1.77x |
+| Strings | 4 | 0.72x | 1.02x | 0.85x |
+| Structs and objects | 2 | 0.62x | 0.06x | 1.46x |
+| Classic algorithms (n-body, binary trees, sieve, spectral norm) | 4 | 0.42x | 0.07x | 1.00x |
+| Standard library (JSON, regex, SHA-256) | 3 | 0.54x | 0.89x | 1.59x |
+| **All 23 cases** | 23 | 0.61x | 0.34x | 1.39x |
+
+Korr 0.10 scored 0.41x, 0.22x and 0.85x on the same suite; see the
+[changelog](../../CHANGELOG.md) for what changed in 0.11.
 
 A selection of cases, in ms (lower is better):
 
 | Case | Korr | PHP | Node.js | Python |
 |---|---:|---:|---:|---:|
-| `loop_int`: sum of 0 .. 10 M | 64 | 67 | 9.2 | 418 |
-| `fib_recursive`: `fib(27)` | 36 | 14 | 2.6 | 25 |
-| `array_index`: index 1 M elements | 33 | 22 | 58 | 82 |
-| `array_sort`: sort 200 K integers | 51 | 63 | 104 | 93 |
-| `map_string_keys`: 200 K writes + reads | 106 | 33 | 217 | 102 |
-| `concat`: `s += "x"` 200 K times | 1,333 | 17 | 7.1 | 8.9 |
-| `struct_method`: 300 K structs + method calls | 107 | 39 | 4.4 | 97 |
-| `nbody`: 50 K steps | 485 | 133 | 5.9 | 253 |
-| `json`: encode + decode 20 K records | 73 | 23 | 34 | 47 |
-| `regex`: find 13 K e-mails in 1 MB | 4.6 | 4.2 | 8.4 | 20 |
-| Start-up (print one line, whole process) | 4.9 | 54 | 77 | 58 |
-| Peak memory, geometric mean over all cases (MiB) | 21 | 23 | 64 | 23 |
+| `loop_int`: sum of 0 .. 10 M | 41 | 40 | 5.3 | 244 |
+| `fib_recursive`: `fib(27)` | 22 | 7.0 | 1.5 | 15 |
+| `array_index`: index 1 M elements | 14 | 12 | 31 | 49 |
+| `array_sort`: sort 200 K integers | 23 | 37 | 60 | 59 |
+| `map_string_keys`: 200 K writes + reads | 44 | 20 | 66 | 62 |
+| `concat`: `s += "x"` 200 K times | 4.0 | 4.0 | 4.9 | 5.1 |
+| `struct_method`: 300 K structs + method calls | 43 | 22 | 2.6 | 56 |
+| `nbody`: 50 K steps | 169 | 78 | 3.3 | 154 |
+| `json`: encode + decode 20 K records | 15 | 14 | 13 | 28 |
+| `regex`: find 13 K e-mails in 1 MB | 1.7 | 1.6 | 5.1 | 12 |
+| `sha256`: 20 hashes of 1 MB | 68 | 13 | 18 | 21 |
+| Start-up (print one line, whole process) | 2.5 | 28 | 30 | 24 |
+| Peak memory, geometric mean over all cases (MiB) | 25 | 23 | 61 | 23 |
 
 What this means today:
 
-* **Start-up and memory:** Korr starts in about 5 ms, 10x faster than the others,
-  and uses the least memory. This matters for command-line tools and scripts that
-  run often.
-* **Loops and collections:** on par with PHP 8.4 on integer loops, faster than
-  CPython (6x on integer loops, 2 to 2.5x on array indexing and iteration), and the
-  fastest of all four at sorting.
-* **Function calls, objects and floating-point algorithms:** behind PHP 8.4 (2.5
-  to 3.5x) and, depending on the case, a little ahead of or behind CPython. A call
-  costs roughly 25 to 30 ns; cheaper calls and field access are the next target.
-* **Strings:** the weakest area. Growing a string with `s += "x"` in a loop copies
-  the whole string each time, so it is quadratic (150x slower than CPython here).
-  Collect the parts in an array and `join` them instead; a fix is on the
-  [roadmap](../../ROADMAP.md). Split, join and interpolation are 2 to 3x behind.
-* **Standard library:** regex is on par with PHP, JSON and SHA-256 are behind
-  PHP's C implementations.
+* **Start-up:** Korr starts in a few milliseconds, about 10x faster than the
+  others. This matters for command-line tools and scripts that run often.
+* **Loops, arrays and sorting:** on par with PHP 8.4 on integer loops and array
+  indexing, the fastest of all four at sorting, and 2 to 6x faster than CPython.
+* **Overall:** faster than CPython (1.4x over all cases, 15 of 23 cases), about
+  1.6x behind PHP 8.4.
+* **Function calls and objects:** still the slowest part. A call costs about
+  20 ns (CPython about 13, PHP about 5), which is why `fib` and the n-body
+  simulation are 2 to 3x behind PHP. Cheaper calls are next on the
+  [roadmap](../../ROADMAP.md).
+* **Strings:** building strings with `+=` is as fast as in the other languages;
+  `split`, `join` and interpolation are close to Node.js and CPython, about 1.6x
+  behind PHP.
+* **Standard library:** JSON and regex are on par with PHP and Node.js.
+  `crypto.sha256` is 3 to 5x slower: PHP and Node.js use the CPU's SHA
+  instructions through OpenSSL, which Rust can only reach with `unsafe` code.
+* **Memory:** small programs use about 14 MB; programs with very large arrays use
+  more than PHP or Python because of the faster allocator (see
+  [Building from source](12-building-from-source.md#feature-flags) to build
+  without it).
 * **Node.js** compiles hot code to machine code with a JIT; an interpreter (Korr,
   CPython, PHP without JIT) cannot match that on numeric code.
 * For typical web and CLI work (parsing JSON, rendering templates, reading files,
