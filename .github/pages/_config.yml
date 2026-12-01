@@ -1,0 +1,17 @@
+# Jekyll settings for the documentation site (built by .github/workflows/docs.yml)
+title: Korr
+description: A fast, memory-safe programming language for web backends and CLI tools, written in Rust. Simple to write. Safe to run. Ready to ship.
+theme: jekyll-theme-primer
+plugins:
+  - jekyll-relative-links
+  - jekyll-readme-index
+  - jekyll-seo-tag
+relative_links:
+  enabled: true
+  collections: false
+readme_index:
+  enabled: true
+  remove_originals: true
+  with_frontmatter: true
+include: [CODE_OF_CONDUCT.md]
+exclude: [Cargo.toml, Cargo.lock, src, tests, examples, editors, scripts, target, docker, "*.krr"]

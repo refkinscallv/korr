@@ -113,6 +113,10 @@ catch err
 | | [Packages](docs/en/09-packages.md) | [Extending Korr with Rust](docs/en/13-extending-with-rust.md) |
 | | | [Node.js vs PHP vs Python vs Korr](docs/en/14-comparison.md) |
 
+**Docker:** `docker run --rm ghcr.io/refkinscallv/korr version`. **GitHub Actions:**
+`uses: refkinscallv/korr@v0.13.1` installs Korr in CI ([details](docs/en/02-installation.md#github-actions)).
+The documentation is also a website: **https://refkinscallv.github.io/korr/**.
+
 How Korr works inside, for contributors and anyone learning how languages are
 built: **[Korr internals](docs/internals/README.md)**.
 

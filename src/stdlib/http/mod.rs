@@ -1154,6 +1154,10 @@ fn read_request(stream: &mut TcpStream, max_body: usize) -> Result<Option<RawReq
             Err(_) => return if buf.is_empty() { Ok(None) } else { Err((408, "Request Timeout")) },
         }
     };
+    // the end of the headers may arrive in the same read as the excess
+    if header_end > MAX_HEADER_BYTES {
+        return Err((431, "Request Header Fields Too Large"));
+    }
     let head = String::from_utf8_lossy(&buf[..header_end]).to_string();
     let mut lines = head.split("\r\n");
     let request_line = lines.next().unwrap_or("");

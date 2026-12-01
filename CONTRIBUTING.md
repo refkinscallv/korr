@@ -127,13 +127,9 @@ approved, the maintainer merges it.
 
 ## Releases (maintainers)
 
-1. Move the *Unreleased* entries in `CHANGELOG.md` under the new version.
-2. Bump `version` in `Cargo.toml` (and `editors/vscode/package.json` when the
-   extension changed), commit, and push to `main`.
-3. Tag and push: `git tag v0.9.0 && git push origin v0.9.0`.
-
-The [release workflow](.github/workflows/release.yml) builds Linux, macOS and
-Windows binaries and installers and publishes the GitHub release.
+Follow [Releases and versioning](docs/internals/09-releases.md#release-gates):
+every release passes the four gates (bugs, end-to-end security, documentation,
+benchmarks) of `scripts/release-check.sh <version>` before it is tagged.
 
 ## Maintainer
 

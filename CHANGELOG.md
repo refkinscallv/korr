@@ -7,6 +7,27 @@ contain breaking changes).
 
 ## [Unreleased]
 
+## [0.13.1] "Emerald" - 2026-12-01
+
+### Added
+
+- `setup-korr` GitHub Action: `uses: refkinscallv/korr@v0.13.1` installs Korr in
+  a CI job on Linux, macOS or Windows, checking the download against the
+  release's `SHA256SUMS.txt`.
+- Docker image `ghcr.io/refkinscallv/korr` (linux/amd64 and linux/arm64), built
+  by every release from the static binaries; runs as an unprivileged user.
+- The documentation as a website: https://refkinscallv.github.io/korr/.
+- `tests/security.rs`: end-to-end security checks against real servers, run in
+  CI on all systems; `scripts/release-check.sh` runs every release gate (bugs,
+  security, documentation, benchmarks).
+- `bench/run.py` warns when a case varies by more than 50% between runs.
+
+### Fixed
+
+- The 64 KB limit on request headers could be exceeded by up to 8 KB when the
+  end of the headers arrived in the same read as the excess (found by the new
+  security checks).
+
 ## [0.13.0] "Emerald" - 2026-12-01
 
 Real-time web: WebSockets, Server-Sent Events and publish/subscribe, plus CORS,

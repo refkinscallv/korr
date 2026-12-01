@@ -117,3 +117,24 @@ jobs:
           path: |
             target/release/korr.exe
             korr.vsix
+
+  # The setup-korr GitHub Action (action.yml) installs a released Korr.
+  setup-action:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        version: [latest, 0.12.0]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: korr
+        uses: ./
+        with:
+          version: ${{ matrix.version }}
+      - name: korr is on the PATH
+        shell: bash
+        run: |
+          echo "installed: ${{ steps.korr.outputs.version }}"
+          korr version
+          korr -e 'print("ok", 1 + 2)' | grep "ok 3"

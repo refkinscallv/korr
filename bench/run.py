@@ -170,6 +170,20 @@ def main():
             }
     print(file=sys.stderr)
 
+    # A laptop that heats up or changes its clock gives numbers that cannot be
+    # compared. Flag cases whose runs differ a lot; publish only stable runs.
+    noisy = []
+    for lang in langs:
+        for _, case in cases:
+            r = results[lang["name"]][case]
+            if opts.runs >= 3 and r["median_ms"] > 1 and (r["max_ms"] - r["min_ms"]) / r["median_ms"] > 0.5:
+                noisy.append(f"{lang['name']} {case}")
+    if noisy:
+        print(f"warning: {len(noisy)} case(s) varied by more than 50% between runs "
+              f"({', '.join(noisy[:6])}{', ...' if len(noisy) > 6 else ''}); "
+              "close other programs, let the machine cool down and run again before publishing",
+              file=sys.stderr)
+
     # Start-up: a hello-world process, median of 20.
     startup = {}
     with tempfile.TemporaryDirectory() as tmp:

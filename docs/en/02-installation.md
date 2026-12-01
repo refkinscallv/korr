@@ -163,6 +163,31 @@ cargo build --release              # creates target/release/korr
 See [Building from source](12-building-from-source.md) for feature flags,
 cross-compiling and troubleshooting compiler errors.
 
+## Docker
+
+```bash
+docker run --rm ghcr.io/refkinscallv/korr version
+docker run --rm -v "$PWD:/app" ghcr.io/refkinscallv/korr main.krr
+```
+
+The image and how to build your app on it: [Deployment: Docker](10-deployment.md#5-docker).
+
+## GitHub Actions
+
+Install Korr in a CI job with the `setup-korr` action (Linux, macOS, Windows):
+
+```yaml
+steps:
+  - uses: actions/checkout@v4
+  - uses: refkinscallv/korr@v0.13.1
+    with:
+      version: 0.13.1        # or "latest" (the default)
+  - run: korr test
+```
+
+The action downloads the release for the runner's system, checks it against the
+release's `SHA256SUMS.txt` and puts `korr` on the `PATH`.
+
 ## What gets installed where
 
 | | Linux | macOS | Windows |

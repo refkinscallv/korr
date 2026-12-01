@@ -271,7 +271,30 @@ heavier write loads or several machines use PostgreSQL or MySQL.
 
 ## 5. Docker
 
-A Debian-based image runs the fast glibc build and needs no build tools:
+The official image, `ghcr.io/refkinscallv/korr` (linux/amd64 and linux/arm64), has
+the `korr` command on a small Alpine base and runs as an unprivileged user:
+
+```bash
+docker run --rm ghcr.io/refkinscallv/korr version
+docker run --rm -v "$PWD:/app" -p 8080:8080 ghcr.io/refkinscallv/korr main.krr
+```
+
+Tags: an exact version (`0.13.0`), the latest patch of a minor version (`0.13`),
+and `latest`. For your app, start from it:
+
+```dockerfile
+# Dockerfile
+FROM ghcr.io/refkinscallv/korr:0.13
+COPY --chown=65534:65534 . /app
+RUN ["korr", "test"]
+ENV PORT=8080
+EXPOSE 8080
+CMD ["main.krr"]
+```
+
+`IN_DOCKER=1` is set in the image, so `os.env("IN_DOCKER")` tells your program it
+runs in a container. To build a single executable in a Debian image instead (no
+Korr in the final image):
 
 ```dockerfile
 # Dockerfile
@@ -296,9 +319,6 @@ ENV PORT=8080
 EXPOSE 8080
 CMD ["/app/server"]
 ```
-
-For a smaller Alpine image, use `alpine:3.20` and the `korr-linux-$(uname -m)-musl.tar.gz`
-runtime (see the speed note in [Building for another system](#building-for-another-system)).
 
 Inside a container the app must listen on all interfaces, so start the server with
 `app.listen(port, "0.0.0.0")` (for example when `os.env("IN_DOCKER")` is set).

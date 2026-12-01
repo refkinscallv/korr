@@ -25,6 +25,17 @@ real request without opening a socket.
 * the static musl build with its tests, and timings next to the glibc build;
 * the documentation checks.
 
+## End-to-end security checks
+
+`tests/security.rs` starts real Korr servers and attacks them over sockets, the
+way an attacker would: path traversal into static files, XSS, header injection,
+oversized and malformed requests, SQL injection, forged session cookies and
+missing CSRF tokens, cross-site WebSocket connections and malformed frames, CORS
+from another site, rate limits, slow clients, and error pages that must not leak
+details. It runs in CI on Linux, macOS and Windows and is one of the
+[release gates](09-releases.md#release-gates). When a protection is added, or a
+security bug is fixed, a check is added here first.
+
 ## Benchmarks
 
 * `python3 bench/run.py`: the main suite. 23 workloads in six categories (core

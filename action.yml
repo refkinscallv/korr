@@ -1,0 +1,64 @@
+name: Setup Korr
+description: Install the Korr programming language (korr) in a GitHub Actions job, on Linux, macOS or Windows.
+author: refkinscallv
+branding:
+  icon: terminal
+  color: orange
+
+inputs:
+  version:
+    description: 'Korr version to install, for example "0.13.0", or "latest"'
+    required: false
+    default: latest
+
+outputs:
+  version:
+    description: The installed version, as printed by `korr version`
+    value: ${{ steps.install.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: bash
+      env:
+        KORR_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        case "${RUNNER_OS}-${RUNNER_ARCH}" in
+          Linux-X64)     asset=korr-linux-x86_64-musl.tar.gz ;;
+          Linux-ARM64)   asset=korr-linux-aarch64-musl.tar.gz ;;
+          macOS-ARM64)   asset=korr-macos-aarch64.tar.gz ;;
+          macOS-X64)     asset=korr-macos-x86_64.tar.gz ;;
+          Windows-X64)   asset=korr-windows-x86_64.zip ;;
+          *) echo "::error::Korr has no release for ${RUNNER_OS} ${RUNNER_ARCH}"; exit 1 ;;
+        esac
+        version="${KORR_VERSION#v}"
+        if [ "$version" = "latest" ]; then
+          base="https://github.com/refkinscallv/korr/releases/latest/download"
+        else
+          case "$version" in
+            *[!0-9.]*|"") echo "::error::Invalid Korr version '${KORR_VERSION}'"; exit 1 ;;
+          esac
+          base="https://github.com/refkinscallv/korr/releases/download/v${version}"
+        fi
+        dir="${RUNNER_TEMP}/korr-${version}"
+        mkdir -p "$dir"
+        cd "$dir"
+        curl -fsSL --retry 3 -o "$asset" "$base/$asset"
+        curl -fsSL --retry 3 -o SHA256SUMS.txt "$base/SHA256SUMS.txt"
+        # refuse a download that does not match the release's checksum
+        expected="$(grep " ${asset}\$" SHA256SUMS.txt | cut -d' ' -f1)"
+        if command -v sha256sum >/dev/null; then actual="$(sha256sum "$asset" | cut -d' ' -f1)"; else actual="$(shasum -a 256 "$asset" | cut -d' ' -f1)"; fi
+        if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+          echo "::error::Checksum mismatch for $asset"
+          exit 1
+        fi
+        case "$asset" in
+          *.zip) unzip -q -o "$asset" ;;
+          *) tar -xzf "$asset" ;;
+        esac
+        echo "$dir" >> "$GITHUB_PATH"
+        installed="$("$dir/korr" version)"
+        echo "version=$installed" >> "$GITHUB_OUTPUT"
+        echo "Installed $installed"
