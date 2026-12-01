@@ -695,6 +695,20 @@
    "contents": "cookie(${1:name}, ${2:value})$0"
   },
   {
+   "trigger": "sse",
+   "annotation": "http",
+   "kind": "function",
+   "details": "a Server-Sent Events stream: the connection stays open and receives http.publish messages for these topics",
+   "contents": "sse(${1:topics})$0"
+  },
+  {
+   "trigger": "publish",
+   "annotation": "http",
+   "kind": "function",
+   "details": "send a message to every WebSocket and SSE subscriber of topic, in every worker (maps and arrays are sent as JSON)",
+   "contents": "publish(${1:topic}, ${2:message})$0"
+  },
+  {
    "trigger": "get",
    "annotation": "http",
    "kind": "function",
@@ -1738,6 +1752,13 @@
    "contents": "any(${1:path}, ${2:handler})$0"
   },
   {
+   "trigger": "ws",
+   "annotation": "app method",
+   "kind": "function",
+   "details": "ws(path: str, handlers: map) -> null  a WebSocket route; handlers open(ws), message(ws, text), close(ws); options origins (extra page origins allowed to connect) and max_message (bytes, default 1 MB). See [WebSockets](06-web.md#websockets)",
+   "contents": "ws(${1:path}, ${2:handlers})$0"
+  },
+  {
    "trigger": "static",
    "annotation": "app method",
    "kind": "function",
@@ -1792,6 +1813,62 @@
    "kind": "function",
    "details": "listen(port: int, host: str = \"127.0.0.1\") -> null  start serving (blocks)",
    "contents": "listen(${1:port})$0"
+  },
+  {
+   "trigger": "id",
+   "annotation": "websocket field: int",
+   "kind": "variable",
+   "details": "the connection's number, unique in the server",
+   "contents": "id"
+  },
+  {
+   "trigger": "path",
+   "annotation": "websocket field: str",
+   "kind": "variable",
+   "details": "the path it connected to",
+   "contents": "path"
+  },
+  {
+   "trigger": "request",
+   "annotation": "websocket field: map",
+   "kind": "variable",
+   "details": "the upgrade request: params, query, headers, cookies, session (read-only)",
+   "contents": "request"
+  },
+  {
+   "trigger": "data",
+   "annotation": "websocket field: map",
+   "kind": "variable",
+   "details": "your own data for this connection (for example the user name)",
+   "contents": "data"
+  },
+  {
+   "trigger": "send",
+   "annotation": "websocket method",
+   "kind": "function",
+   "details": "send(message: any) -> bool  send a text message (maps and arrays as JSON); false if the connection is closed",
+   "contents": "send(${1:message})$0"
+  },
+  {
+   "trigger": "subscribe",
+   "annotation": "websocket method",
+   "kind": "function",
+   "details": "subscribe(topic: str) -> null  receive http.publish(topic, ...) messages",
+   "contents": "subscribe(${1:topic})$0"
+  },
+  {
+   "trigger": "unsubscribe",
+   "annotation": "websocket method",
+   "kind": "function",
+   "details": "unsubscribe(topic: str) -> null  stop receiving a topic",
+   "contents": "unsubscribe(${1:topic})$0"
+  },
+  {
+   "trigger": "close",
+   "annotation": "websocket method",
+   "kind": "function",
+   "details": "close(code: int = 1000, reason?: str) -> null  close the connection",
+   "contents": "close()$0"
   },
   {
    "trigger": "filename",

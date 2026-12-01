@@ -112,6 +112,63 @@ another thread, the program would not compile.
 `bench/http/run.sh` measures requests per second for 1, 2, 4 and 8 workers with a
 small load generator written in Rust (`bench/http/loadgen.rs`).
 
+## The event loop
+
+Each worker runs `event_loop` (`stdlib/http/mod.rs`): one channel of `Event`s and
+one thread running Korr code. Other threads only move bytes:
+
+| Thread | Does | Sends |
+|---|---|---|
+| reader threads (4 per worker, at most 64) | `accept`, read the request (15 s timeout, size limits) | the socket and the parsed request to the dispatcher |
+| the dispatcher (one per server) | keeps a queue of requests and a list of idle workers | `Event::Request` to an idle worker |
+| one per WebSocket connection | read frames, answer pings and close frames | `Event::WsText`, `Event::WsClosed` to its worker |
+| any worker running `http.publish` | | `Event::Publish` to every worker (the `BUS`) |
+
+The dispatcher (`realtime::start_dispatcher`) gives a worker one request at a
+time and the next one only when the worker reports that it is idle again, so a
+request never waits behind a slow one while another worker is free. Requests that
+find every worker busy wait in the dispatcher's queue, in arrival order; past
+1,024 waiting requests the dispatcher answers `503` itself instead of letting
+memory grow. An earlier design without a dispatcher let each worker's readers
+accept requests for it alone, and four slow requests could queue on one worker
+while three others were idle; `server_workers_handle_requests_at_the_same_time`
+in `tests/cli.rs` caught it.
+
+The worker takes one event at a time: runs the route (or opens a WebSocket, or
+keeps an SSE stream), calls `message` and `close` handlers, and delivers published
+messages to its own subscribers. Every 15 seconds it pings its WebSocket
+connections and writes a comment to its SSE streams; a stream whose write fails is
+dropped, and a WebSocket whose client stops answering pings hits the reader's
+60-second timeout and closes.
+
+What crosses threads is only `std` data: `TcpStream`s, the parsed request
+(`String`s and bytes), message text in `Arc<str>`. The write side of a WebSocket
+is an `Arc<Mutex<TcpStream>>`, shared by the worker (messages) and the
+connection's reader (pongs, close replies) so frames never interleave. The `ws`
+value handed to Korr code holds a `Weak` reference to the worker's connection
+table, so keeping it in a variable after the connection closed keeps nothing else
+alive.
+
+## WebSockets and SSE
+
+`stdlib/http/realtime.rs` implements the protocol parts (RFC 6455) with unit tests:
+the handshake (`Sec-WebSocket-Accept` is SHA-1, which `stdlib/crypto.rs`
+implements for this purpose only), frame encoding and decoding, and the SSE
+format. The rules are strict: client frames must be masked, extensions and binary
+messages are refused, text must be valid UTF-8, control frames must be short and
+unfragmented, and messages have a size limit (`max_message`, 1 MB by default).
+Each violation closes the connection with the code RFC 6455 assigns.
+
+Before a connection is accepted the server checks the `Origin` header against
+`Host` (cross-site WebSocket hijacking), loads the session read-only and runs the
+`before` hooks, so the protections of normal routes apply. An SSE route is an
+ordinary route whose handler returns `http.sse(topics)`; instead of writing a
+response with a length, the worker writes the headers and keeps the socket in
+its list of streams.
+
+The integration tests in `tests/cli.rs` start a real server and talk to it with a
+minimal client written in the test (handshake, masked frames, an SSE stream).
+
 ---
 
 [The standard library](04-standard-library.md) | [Internals index](README.md) | [Databases](06-databases.md)

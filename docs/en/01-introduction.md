@@ -103,15 +103,16 @@ Being honest about these helps you decide whether Korr fits your project. The
 | **Dynamic typing** | Type annotations (`fn f(n: int)`) are checked when the code runs, not at compile time. Before the program runs, `korr check` catches syntax errors, unknown names and unhandled enum variants, but not type mistakes or wrong argument counts. |
 | **Interpreter speed** | Over 23 benchmark cases Korr is 1.4x faster than CPython and about 1.6x slower than PHP 8.4; nothing comes close to Node.js's JIT on numeric code. Function calls and objects are the slowest part (2 to 3x behind PHP). See [Performance](14-comparison.md#performance). |
 | **Reference cycles leak** | Memory is reference-counted without a cycle collector: data structures that point to themselves (a parent holding a child that holds the parent) are not freed until the program exits. Avoid long-lived cycles in servers. |
-| **No WebSockets, streaming or HTTPS in the server** | Put Caddy or Nginx in front for HTTPS; real-time features need another service for now. |
+| **No HTTPS in the server** | Put Caddy or Nginx in front for HTTPS. WebSockets and Server-Sent Events are built in. |
 | **Young ecosystem** | Packages are Git repositories (no central registry yet). There is a formatter (`korr fmt`) and a full VS Code extension, but no language server for other editors and no debugger yet. |
 | **No browser runtime** | Korr renders HTML on the server; browser-side code is JavaScript. |
 
 Good fits today: internal tools, admin panels, APIs and websites (with workers, a
 laptop serves tens of thousands of small requests per second), prototypes,
-automation scripts and CLI utilities. Not a good fit yet: real-time apps
-(WebSockets), services that keep thousands of slow connections open at once, or
-CPU-heavy number crunching.
+automation scripts, CLI utilities and real-time features (WebSockets, Server-Sent
+Events) with up to a few thousand open connections. Not a good fit yet: services
+that keep tens of thousands of connections open at once (each WebSocket uses a
+small thread), or CPU-heavy number crunching.
 
 ## Korr and Rust
 

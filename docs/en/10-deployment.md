@@ -195,8 +195,22 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_read_timeout 30s;
     }
+
+    # WebSockets (app.ws): pass the upgrade on; the server pings every 15 s
+    location /chat {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_read_timeout 60s;
+    }
 }
 ```
+
+Caddy passes WebSockets and Server-Sent Events on without extra settings. Keep
+the `Host` header (`proxy_set_header Host $host`): Korr compares it with the
+browser's `Origin` before accepting a WebSocket.
 
 Once HTTPS works, create cookies with `secure: true`
 (`http.cookie("sid", token, { secure: true })`).

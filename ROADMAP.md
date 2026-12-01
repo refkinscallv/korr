@@ -62,7 +62,8 @@ In 0.12 "Diamond":
   one per CPU thread.
 * Done (0.12): One database connection per worker (each worker opens its own).
 * Planned: TLS connections to PostgreSQL/MySQL.
-* Planned: **WebSockets** and **Server-Sent Events**, streaming responses.
+* Done (0.13): **WebSockets** and **Server-Sent Events**, with publish/subscribe across
+  workers.
 * Planned: **CORS** helper and **rate limiting**; sessions stored in the database for
   data that must not be readable by the client.
 * Planned: `korr migrate` command (migrations run from the CLI, with rollback files).

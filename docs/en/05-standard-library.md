@@ -244,12 +244,15 @@ print(crypto.verify_password("correct horse battery staple", stored))   // true
 | `http.redirect(url: str, status: int = 302) -> response` | redirect |
 | `http.response(body: any, status: int = 200, headers?: map) -> response` | custom response |
 | `http.cookie(name: str, value: str, options?: map) -> str` | `Set-Cookie` value; options `path`, `max_age`, `http_only` (default `true`), `secure`, `same_site` (default `"Lax"`) |
+| `http.sse(topics: str \| array) -> response` | a Server-Sent Events stream: the connection stays open and receives `http.publish` messages for these topics |
+| `http.publish(topic: str, message: any, event?: str) -> null` | send a message to every WebSocket and SSE subscriber of `topic`, in every worker (maps and arrays are sent as JSON) |
 
 App methods:
 
 | Method | Description |
 |---|---|
 | `app.get/post/put/patch/delete/any(path: str, handler: fn) -> null` | add a route; `:name` captures a segment, `*` captures the rest |
+| `app.ws(path: str, handlers: map) -> null` | a WebSocket route; handlers `open(ws)`, `message(ws, text)`, `close(ws)`; options `origins` (extra page origins allowed to connect) and `max_message` (bytes, default 1 MB). See [WebSockets](06-web.md#websockets) |
 | `app.static(prefix: str, dir: str) -> null` | serve files from `dir` under `prefix` |
 | `app.before(hook: fn) -> null` | runs before routing; return a response to stop, or `null` to continue |
 | `app.not_found(handler: fn) -> null` | custom 404 |
@@ -259,6 +262,19 @@ App methods:
 | `app.request(method: str, path: str, options?: map) -> map` | simulate a request (for tests); options: `headers`, `json`, `form`, `body`, `files` |
 | `app.listen(port: int, host: str = "127.0.0.1") -> null` | start serving (blocks) |
 | `app.listen(port: int, options: map) -> null` | options `host` (str) and `workers` (int, or `"auto"` for one per CPU thread): serve several requests at once; also `KORR_WORKERS` |
+
+A WebSocket connection (`ws` in the handlers of `app.ws`):
+
+| Field or method | Description |
+|---|---|
+| `ws.id: int` | the connection's number, unique in the server |
+| `ws.path: str` | the path it connected to |
+| `ws.request: map` | the upgrade request: `params`, `query`, `headers`, `cookies`, `session` (read-only) |
+| `ws.data: map` | your own data for this connection (for example the user name) |
+| `ws.send(message: any) -> bool` | send a text message (maps and arrays as JSON); `false` if the connection is closed |
+| `ws.subscribe(topic: str) -> null` | receive `http.publish(topic, ...)` messages |
+| `ws.unsubscribe(topic: str) -> null` | stop receiving a topic |
+| `ws.close(code: int = 1000, reason?: str) -> null` | close the connection |
 
 Uploaded files (`req.files.<field>`, see [File uploads](06-web.md#file-uploads)):
 

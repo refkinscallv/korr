@@ -23,7 +23,7 @@ EN = os.path.join(ROOT, "docs/en/05-standard-library.md")
 
 MODULES = ["math", "json", "fs", "os", "time", "encoding", "crypto", "html", "http", "db", "log", "re", "path", "csv", "cli", "term"]
 # Variable names used in the docs for values of a type.
-RECEIVERS = {"s": "str", "a": "array", "m": "map", "n": "number", "r": "range", "app": "app", "conn": "connection", "f": "file"}
+RECEIVERS = {"s": "str", "a": "array", "m": "map", "n": "number", "r": "range", "app": "app", "conn": "connection", "f": "file", "ws": "websocket"}
 # Sections written as prose instead of tables.
 EXTRA = [
     ("encoding", "base64_encode", "(s: str) -> str", "Base64-encodes a string."),

@@ -35,6 +35,10 @@ shortcuts either do not exist or must be written explicitly.
 | Malicious upload names | `req.files.x.filename` keeps only safe characters and the last path part (`../../x.sh` becomes `x.sh`); uploads count toward the body limit. |
 | Mass assignment | `validate(data, rules)` returns only the fields listed in the rules, so extra input (`is_admin=true`) is dropped. |
 | Network exposure | `app.listen` binds to `127.0.0.1` unless you pass `"0.0.0.0"`. |
+| Cross-site WebSocket hijacking | `app.ws` accepts browser connections only from pages on the same host (the `Origin` header must match `Host`); other sites must be listed in `origins`. `before` hooks run before a connection is accepted. |
+| Malformed WebSocket input | Client frames must be masked, text must be valid UTF-8, messages are limited to 1 MB (`max_message`); anything else closes the connection with the protocol's error code. |
+| Slow clients | Requests are read by separate threads (4 per worker) with a 15 second timeout, so a client that sends slowly holds up one reader, not the server. |
+| Overload | Requests wait for a free worker in a queue of at most 1,024; beyond that the server answers `503` instead of using more and more memory. |
 
 ## Database and network protections
 
@@ -66,8 +70,8 @@ shortcuts either do not exist or must be written explicitly.
 
 * **HTTPS/TLS for the built-in server**: terminate TLS in a reverse proxy (Caddy, Nginx).
 * **TLS to PostgreSQL/MySQL**: connect over a trusted network or a local Unix socket.
-* **Rate limiting and concurrency**: the built-in server is sequential; put a proxy
-  in front for public, high-traffic sites.
+* **Rate limiting**: put a proxy in front for public, high-traffic sites (the
+  server handles requests concurrently with [workers](06-web.md#workers-many-requests-at-once)).
 * **Content Security Policy**: add a `content-security-policy` header suited to
   your site.
 * **Sandboxing**: a Korr program has the same file and process access as the user
@@ -77,7 +81,7 @@ shortcuts either do not exist or must be written explicitly.
 
 The core language uses no third-party crates. The default build adds a small,
 widely used set for the optional features: `rusqlite` (SQLite), `postgres`, `mysql`,
-`regex` and `ureq` (HTTPS via `rustls`). `Cargo.lock` pins exact versions; review
+`regex`, `ureq` (HTTPS via `rustls`) and `mimalloc` (the memory allocator). `Cargo.lock` pins exact versions; review
 updates like your own code, and build with `--no-default-features` (plus only the
 features you need) to shrink the dependency tree.
 

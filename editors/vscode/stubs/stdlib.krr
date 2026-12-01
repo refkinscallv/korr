@@ -296,6 +296,12 @@ fn http.response(body: any, status: int = 200, headers?: map) -> response
 // Set-Cookie value; options path, max_age, http_only (default true), secure, same_site (default "Lax")
 fn http.cookie(name: str, value: str, options?: map) -> str
 
+// a Server-Sent Events stream: the connection stays open and receives http.publish messages for these topics
+fn http.sse(topics: str | array) -> response
+
+// send a message to every WebSocket and SSE subscriber of topic, in every worker (maps and arrays are sent as JSON)
+fn http.publish(topic: str, message: any, event?: str) -> null
+
 // GET request
 fn http.get(url: str, options?: map) -> map
 
@@ -746,6 +752,9 @@ fn app.delete(path: str, handler: fn) -> null
 // add a route; :name captures a segment, * captures the rest
 fn app.any(path: str, handler: fn) -> null
 
+// a WebSocket route; handlers open(ws), message(ws, text), close(ws); options origins (extra page origins allowed to connect) and max_message (bytes, default 1 MB). See [WebSockets](06-web.md#websockets)
+fn app.ws(path: str, handlers: map) -> null
+
 // serve files from dir under prefix
 fn app.static(prefix: str, dir: str) -> null
 
@@ -770,6 +779,32 @@ fn app.request(method: str, path: str, options?: map) -> map
 // start serving (blocks)
 fn app.listen(port: int, host: str = "127.0.0.1") -> null
 fn app.listen(port: int, options: map) -> null
+
+// ---------- websocket ----------
+
+// the connection's number, unique in the server
+const websocket.id: int
+
+// the path it connected to
+const websocket.path: str
+
+// the upgrade request: params, query, headers, cookies, session (read-only)
+const websocket.request: map
+
+// your own data for this connection (for example the user name)
+const websocket.data: map
+
+// send a text message (maps and arrays as JSON); false if the connection is closed
+fn websocket.send(message: any) -> bool
+
+// receive http.publish(topic, ...) messages
+fn websocket.subscribe(topic: str) -> null
+
+// stop receiving a topic
+fn websocket.unsubscribe(topic: str) -> null
+
+// close the connection
+fn websocket.close(code: int = 1000, reason?: str) -> null
 
 // ---------- file ----------
 

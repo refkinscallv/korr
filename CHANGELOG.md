@@ -7,6 +7,29 @@ contain breaking changes).
 
 ## [Unreleased]
 
+Work towards 0.13 "Emerald".
+
+### Added
+
+- WebSockets: `app.ws(path, { open, message, close })` with `ws.send`,
+  `ws.close`, `ws.subscribe`, `ws.unsubscribe`, `ws.data` and `ws.request`.
+  Strict by default: browser connections only from the same host (`origins` to
+  allow others), masked frames, valid UTF-8, a 1 MB message limit
+  (`max_message`), pings every 15 seconds; `before` hooks and the session apply.
+- Server-Sent Events: a route returns `http.sse(topics)` and the connection
+  stays open.
+- `http.publish(topic, message, event?)`: sends to every WebSocket and SSE
+  subscriber of a topic, in every worker.
+
+### Changed
+
+- Requests are read by separate threads (4 per worker) and handed by a
+  dispatcher to whichever worker is idle, so a client that sends slowly, or a
+  slow request, no longer holds up the others, and reading overlaps with running
+  handlers: 9,000 requests per second with 1 worker (was 5,100), 38,700 with 8
+  (was 27,900) in `bench/http/run.sh`. At most 1,024 requests wait for a worker;
+  beyond that the server answers `503`.
+
 ## [0.12.0] "Diamond" - 2026-12-01
 
 The web server handles many requests at once.

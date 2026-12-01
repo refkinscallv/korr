@@ -55,10 +55,12 @@ How it works, and what it means for your program:
   worker has its own connection), not in variables.
 * If one worker fails while starting, its error is printed and the others keep
   serving.
+* Requests are read by separate threads and handed to whichever worker is free,
+  so a client that sends slowly, or a slow request, does not hold up the others.
 
 Measured on a laptop with `bench/http/run.sh` (a JSON endpoint doing a little
-work, 32 concurrent clients): 5,100 requests per second with 1 worker, 11,500
-with 2, 19,500 with 4, 27,900 with 8.
+work, 32 concurrent clients): 9,000 requests per second with 1 worker, 18,200
+with 2, 30,400 with 4, 38,700 with 8.
 
 ## Routes
 
@@ -274,6 +276,95 @@ another site without its permission. Turn the check off with
 Without `app.sessions`, cookies are still available: `req.cookies` to read,
 `http.cookie(name, value, options)` to build a `Set-Cookie` header (defaults
 `HttpOnly`, `SameSite=Lax`).
+
+## WebSockets
+
+A WebSocket is a connection that stays open, so the server can send messages
+whenever it wants: chats, live dashboards, notifications, games.
+
+```korr
+let app = http.app()
+app.ws("/chat", {
+    open: fn(ws)
+        ws.subscribe("room")
+        ws.send("welcome, you are number {ws.id}")
+    ,
+    message: fn(ws, text)
+        http.publish("room", { from: ws.id, text: text })   // to everyone in the room
+    ,
+    close: fn(ws) => print("{ws.id} left"),
+})
+app.static("/", "public")
+app.listen(8080, { workers: 4 })
+```
+
+In the browser:
+
+```html
+<script>
+  const ws = new WebSocket(`ws://${location.host}/chat`);
+  ws.onmessage = (e) => console.log(JSON.parse(e.data));
+  ws.onopen = () => ws.send("hello");
+</script>
+```
+
+* `open(ws)` runs when a client connects, `message(ws, text)` for every message,
+  `close(ws)` when the connection ends (closed by either side or lost). All three
+  are optional.
+* `ws.send(message)` sends to this client (maps and arrays as JSON).
+  `ws.subscribe(topic)` and `http.publish(topic, message)` send to many clients:
+  every connection subscribed to the topic receives the message, **in every
+  worker**. `ws.data` is a map for your own per-connection data (a user name, for
+  example); `ws.request` is the request that opened the connection, with
+  `params`, `query`, `headers`, `cookies` and `session`.
+* `app.before` hooks run before a connection is accepted, so your login checks
+  protect WebSockets too. The session can be read (`ws.request.session`) but not
+  changed.
+* Messages are text (send JSON for structured data). The default size limit is
+  1 MB per message: `app.ws("/chat", { message: ..., max_message: 64 * 1024 })`.
+* `ws.close()` closes from the server side. The server pings every connection
+  every 15 seconds and closes those that stop answering, so lost connections are
+  noticed even when the network does not report them.
+
+Safe by default:
+
+* **Cross-site protection.** Browsers send cookies with WebSocket requests, so
+  without a check any website could open a connection in the name of a logged-in
+  user. Korr accepts browser connections only from pages on the same host; allow
+  other sites explicitly with `origins: ["https://app.example.com"]`. Clients that
+  are not browsers (no `Origin` header) are accepted.
+* Invalid input closes the connection with the code the protocol defines:
+  unmasked frames (1002), binary messages (1003), invalid UTF-8 (1007), messages
+  over the limit (1009).
+
+Each connection belongs to one worker, the one that accepted it; its handlers
+always run there. Each open connection also uses a small thread for reading.
+
+## Server-Sent Events
+
+Server-Sent Events (SSE) are a simpler one-way stream from the server to the
+browser, over plain HTTP: ideal for notifications, progress and live feeds.
+
+```korr
+let app = http.app()
+app.get("/events", fn(req) => http.sse("news"))            // or http.sse(["news", "alerts"])
+app.post("/news", fn(req)
+    http.publish("news", req.json.title, "headline")         // optional event name
+    return { ok: true }
+)
+```
+
+```html
+<script>
+  const events = new EventSource("/events");
+  events.addEventListener("headline", (e) => console.log(e.data));
+</script>
+```
+
+`http.publish` reaches SSE streams and WebSockets alike. The browser reconnects
+by itself when the stream is interrupted. Behind Nginx, SSE works as is (Korr
+sends `X-Accel-Buffering: no`); keep `proxy_read_timeout` above 15 seconds (the
+server sends a comment every 15 seconds to keep the stream open).
 
 ## Middleware with `before`
 

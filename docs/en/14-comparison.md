@@ -625,7 +625,7 @@ Being honest about gaps helps you choose the right tool. The
 | Big integers / decimals | floats, or integer cents for money |
 | Named time zones with daylight saving (IANA, e.g. `Europe/Berlin`) | fixed UTC offsets: `time.format(fmt, ms, 420)` |
 | Threads in programs | server workers for web apps; separate processes with `os.exec` otherwise |
-| WebSockets, streaming responses | none yet |
+| Streaming file downloads | send files from `app.static` or a reverse proxy |
 
 ## Performance
 

@@ -104,3 +104,109 @@ fn server_workers_handle_requests_at_the_same_time() {
     // four 400 ms requests one after another would take 1.6 s
     assert!(took < std::time::Duration::from_millis(1200), "requests were not handled concurrently: {:?}", took);
 }
+
+/// Starts `korr <program>` (written to a temp dir) and waits until `port` accepts.
+fn start_server(name: &str, program: &str, port: u16) -> (std::process::Child, std::path::PathBuf) {
+    let dir = std::env::temp_dir().join(format!("korr-{}-{}", name, std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let app = dir.join("app.krr");
+    std::fs::write(&app, program).unwrap();
+    let server = korr().arg(&app).stdout(std::process::Stdio::null()).spawn().unwrap();
+    let ready = (0..100).any(|_| {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        std::net::TcpStream::connect(("127.0.0.1", port)).is_ok()
+    });
+    assert!(ready, "server did not start");
+    (server, dir)
+}
+
+/// A minimal WebSocket client: handshake, masked text frames, unmasked replies.
+struct WsClient(std::net::TcpStream);
+
+impl WsClient {
+    fn connect(port: u16, path: &str) -> WsClient {
+        use std::io::{Read, Write};
+        let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        s.set_read_timeout(Some(std::time::Duration::from_secs(5))).unwrap();
+        write!(
+            s,
+            "GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
+             Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
+        )
+        .unwrap();
+        let mut head = Vec::new();
+        let mut b = [0u8; 1];
+        while !head.ends_with(b"\r\n\r\n") {
+            s.read_exact(&mut b).unwrap();
+            head.push(b[0]);
+        }
+        let head = String::from_utf8_lossy(&head);
+        assert!(head.starts_with("HTTP/1.1 101"), "{}", head);
+        assert!(head.contains("sec-websocket-accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo="), "{}", head);
+        WsClient(s)
+    }
+
+    fn send(&mut self, text: &str) {
+        use std::io::Write;
+        let mask = [7u8, 1, 9, 3];
+        let mut f = vec![0x81, 0x80 | text.len() as u8];
+        f.extend_from_slice(&mask);
+        f.extend(text.bytes().enumerate().map(|(i, b)| b ^ mask[i % 4]));
+        self.0.write_all(&f).unwrap();
+    }
+
+    fn recv(&mut self) -> String {
+        use std::io::Read;
+        let mut h = [0u8; 2];
+        self.0.read_exact(&mut h).unwrap();
+        assert_eq!(h[0], 0x81, "expected a text frame");
+        let mut data = vec![0u8; (h[1] & 0x7F) as usize];
+        self.0.read_exact(&mut data).unwrap();
+        String::from_utf8(data).unwrap()
+    }
+}
+
+#[test]
+fn websockets_and_server_sent_events() {
+    use std::io::{Read, Write};
+    let port = free_port();
+    let program = format!(
+        "let app = http.app()\napp.logging(false)\n\
+         app.ws(\"/chat\", {{\n    open: fn(ws) => ws.subscribe(\"room\"),\n    \
+         message: fn(ws, text) => http.publish(\"room\", \"got \" + text),\n}})\n\
+         app.get(\"/events\", fn(req) => http.sse(\"room\"))\n\
+         app.get(\"/say\", fn(req)\n    http.publish(\"room\", req.query.text ?? \"\", \"note\")\n    return \"ok\"\n)\n\
+         app.listen({port}, {{ workers: 2 }})\n"
+    );
+    let (mut server, dir) = start_server("ws", &program, port);
+    std::thread::sleep(std::time::Duration::from_millis(300));
+
+    let mut a = WsClient::connect(port, "/chat");
+    let mut b = WsClient::connect(port, "/chat");
+    let mut sse = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+    sse.set_read_timeout(Some(std::time::Duration::from_secs(5))).unwrap();
+    write!(sse, "GET /events HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(300));
+
+    a.send("hello");
+    assert_eq!(a.recv(), "got hello");
+    assert_eq!(b.recv(), "got hello", "the other client gets the published message");
+    assert!(http_get(port, "/say?text=hi").ends_with("ok"));
+    assert_eq!(a.recv(), "hi");
+
+    let mut text = String::new();
+    let mut buf = [0u8; 1024];
+    while !text.contains("data: hi\n") {
+        let n = sse.read(&mut buf).unwrap();
+        assert!(n > 0, "SSE stream ended early: {}", text);
+        text.push_str(&String::from_utf8_lossy(&buf[..n]));
+    }
+    assert!(text.starts_with("HTTP/1.1 200"), "{}", text);
+    assert!(text.contains("content-type: text/event-stream"), "{}", text);
+    assert!(text.contains("data: got hello\n"), "{}", text);
+    assert!(text.contains("event: note\ndata: hi\n"), "{}", text);
+
+    let _ = server.kill();
+    let _ = server.wait();
+    let _ = std::fs::remove_dir_all(&dir);
+}

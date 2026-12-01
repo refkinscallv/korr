@@ -511,6 +511,8 @@ function typeOfName(name, ctx) {
                 if (p && p.type !== "any") return p.type;
                 // an HTTP handler: app.get("/x", fn(req) ...)
                 if (name === "req" && /\bapp\.(get|post|put|patch|delete|any|before|not_found)\s*\(/.test(document.lineAt(l).text)) return "request";
+                // a WebSocket handler: app.ws("/x", { open: fn(ws) ..., message: fn(ws, text) ... })
+                if (name === "ws" && /\b(open|message|close)\s*:|\bapp\.ws\s*\(/.test(document.lineAt(l).text)) return "websocket";
                 if (p) return null;
             }
         }

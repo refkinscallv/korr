@@ -18,6 +18,7 @@ use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use super::json::{decode as json_decode, encode_value};
@@ -28,10 +29,14 @@ use crate::runtime::interp::{Flow, Interp, R, korr_error_from_value, rt, rt_hint
 use crate::runtime::value::{Map, Value};
 use crate::runtime::workers;
 
+mod realtime;
+use realtime::Event;
+
 const MAX_HEADER_BYTES: usize = 64 * 1024;
 const MAX_HEADERS: usize = 100;
 const DEFAULT_MAX_BODY: usize = 10 * 1024 * 1024;
 const RESPONSE_MARK: &str = "__korr_response";
+const SSE_MARK: &str = "__korr_sse";
 
 enum Seg {
     Lit(String),
@@ -45,8 +50,19 @@ struct Route {
     handler: Value,
 }
 
+/// `app.ws(path, handlers)`.
+struct WsRoute {
+    segs: Vec<Seg>,
+    /// map with `open`, `message`, `close` functions
+    handlers: Value,
+    /// extra page origins allowed to connect (besides the server's own)
+    origins: Vec<String>,
+    max_message: usize,
+}
+
 struct AppState {
     routes: Vec<Route>,
+    ws_routes: Vec<WsRoute>,
     before: Vec<Value>,
     not_found: Option<Value>,
     statics: Vec<(String, PathBuf)>,
@@ -67,6 +83,9 @@ pub struct Resp {
     status: u16,
     headers: Vec<(String, String)>,
     body: Vec<u8>,
+    /// Topics of a Server-Sent Events stream (`http.sse(...)`): the connection
+    /// stays open and receives `http.publish` messages for these topics.
+    sse: Option<Vec<String>>,
 }
 
 // ---------- response helpers ----------
@@ -102,6 +121,44 @@ pub fn module() -> Value {
             Value::native("http.app", |_, args| {
                 arity("http.app", &args, 0, 0)?;
                 Ok(make_app())
+            }),
+        ),
+        (
+            "sse",
+            Value::native("http.sse", |_, args| {
+                arity("http.sse", &args, 1, 1)?;
+                let topics: Vec<Value> = match &args[0] {
+                    Value::Str(_) => vec![args[0].clone()],
+                    Value::Array(a) => a.borrow().clone(),
+                    other => {
+                        return Err(type_error(format!(
+                            "http.sse needs a topic or an array of topics, got {}",
+                            other.type_name()
+                        )));
+                    }
+                };
+                let mut extra = Map::new();
+                extra.set("cache-control", Value::str("no-cache"));
+                extra.set("x-accel-buffering", Value::str("no"));
+                let resp = make_response(200, "text/event-stream", Value::Null, Some(&Value::map(extra)))?;
+                if let Value::Map(m) = &resp {
+                    m.borrow_mut().set(SSE_MARK, Value::array(topics));
+                }
+                Ok(resp)
+            }),
+        ),
+        (
+            "publish",
+            Value::native("http.publish", |_, args| {
+                arity("http.publish", &args, 2, 3)?;
+                let topic = str_arg("http.publish", &args, 0)?;
+                let message = match &args[1] {
+                    v @ (Value::Map(_) | Value::Array(_) | Value::Instance(_)) => encode_value(v)?,
+                    v => v.to_display(),
+                };
+                let event = opt_str("http.publish", &args, 2)?;
+                realtime::publish(&topic, &message, event.as_deref().map(|s| s.as_str()));
+                Ok(Value::Null)
             }),
         ),
         (
@@ -258,6 +315,7 @@ fn match_route(segs: &[Seg], path: &str) -> Option<Map> {
 fn make_app() -> Value {
     let state = Rc::new(RefCell::new(AppState {
         routes: Vec::new(),
+        ws_routes: Vec::new(),
         before: Vec::new(),
         not_found: None,
         statics: Vec::new(),
@@ -291,6 +349,52 @@ fn make_app() -> Value {
             }),
         );
     }
+    let st = state.clone();
+    m.set(
+        "ws",
+        Value::native("app.ws", move |_, args| {
+            arity("app.ws", &args, 2, 2)?;
+            let path = str_arg("app.ws", &args, 0)?;
+            if !path.starts_with('/') {
+                return Err(rt_hint(
+                    "ValueError",
+                    format!("Route path '{}' must start with '/'", path),
+                    "app.ws(\"/chat\", { message: fn(ws, text) => ... })",
+                ));
+            }
+            let Some(Value::Map(h)) = args.get(1) else {
+                return Err(rt_hint(
+                    "TypeError",
+                    "app.ws needs a map of handlers",
+                    "app.ws(\"/chat\", { open: fn(ws) => ..., message: fn(ws, text) => ..., close: fn(ws) => ... })",
+                ));
+            };
+            let (mut origins, mut max_message) = (Vec::new(), 1024 * 1024);
+            for (k, v) in h.borrow().iter() {
+                match (&**k, v) {
+                    ("open" | "message" | "close", f) if f.is_callable() => {}
+                    ("origins", Value::Array(a)) => {
+                        origins = a.borrow().iter().map(|o| o.to_display()).collect();
+                    }
+                    ("max_message", Value::Int(n)) if *n > 0 => max_message = *n as usize,
+                    (key, _) => {
+                        return Err(rt_hint(
+                            "ValueError",
+                            format!("app.ws: invalid handler or option '{}'", key),
+                            "use open, message and close (functions), origins (array), max_message (bytes)",
+                        ));
+                    }
+                }
+            }
+            st.borrow_mut().ws_routes.push(WsRoute {
+                segs: parse_pattern(&path),
+                handlers: args[1].clone(),
+                origins,
+                max_message,
+            });
+            Ok(Value::Null)
+        }),
+    );
     let st = state.clone();
     m.set(
         "static",
@@ -498,7 +602,7 @@ fn worker_count(option: Option<&Value>) -> R<usize> {
 }
 
 fn serve(it: &mut Interp, state: &Rc<RefCell<AppState>>, host: &str, port: u16, workers: usize) -> R<Value> {
-    // A worker thread (see runtime/workers.rs) serves from the socket the main
+    // A worker thread (see runtime/workers.rs) serves the socket the main
     // thread opened; the host, port and worker count it asked for are the same.
     let listener = match workers::take_listener() {
         Some(l) => l,
@@ -510,6 +614,33 @@ fn serve(it: &mut Interp, state: &Rc<RefCell<AppState>>, host: &str, port: u16, 
                     "is another program already using this port?",
                 )
             })?;
+            // Requests go from the reader threads to a dispatcher, which hands
+            // each one to an idle worker (see realtime.rs).
+            let key = listener.local_addr().map(|a| a.port()).unwrap_or(port);
+            let dispatch = realtime::start_dispatcher(key)
+                .map_err(|e| rt("IOError", format!("cannot start the dispatcher: {}", e)))?;
+            let max_body = state.borrow().max_body;
+            for i in 0..(READERS * workers).min(64) {
+                let listener = listener.try_clone().map_err(|e| rt("IOError", e.to_string()))?;
+                let dispatch = dispatch.clone();
+                let reader = move || {
+                    for stream in listener.incoming() {
+                        let Ok(mut stream) = stream else { continue };
+                        let _ = stream.set_read_timeout(Some(Duration::from_secs(15)));
+                        let _ = stream.set_write_timeout(Some(Duration::from_secs(15)));
+                        let started = Instant::now();
+                        let raw = read_request(&mut stream, max_body);
+                        if dispatch.send(realtime::Dispatch::Request(stream, raw, started)).is_err() {
+                            return;
+                        }
+                    }
+                };
+                std::thread::Builder::new()
+                    .name(format!("korr-reader-{i}"))
+                    .stack_size(256 * 1024)
+                    .spawn(reader)
+                    .map_err(|e| rt("IOError", format!("cannot start a reader thread: {}", e)))?;
+            }
             let mut started = 1;
             if workers > 1 {
                 match it.program.clone() {
@@ -532,28 +663,335 @@ fn serve(it: &mut Interp, state: &Rc<RefCell<AppState>>, host: &str, port: u16, 
             listener
         }
     };
-    for stream in listener.incoming() {
-        let Ok(mut stream) = stream else { continue };
-        let _ = stream.set_read_timeout(Some(Duration::from_secs(15)));
-        let _ = stream.set_write_timeout(Some(Duration::from_secs(15)));
-        let started = Instant::now();
-        let max_body = state.borrow().max_body;
-        let (resp, method, target) = match read_request(&mut stream, max_body) {
-            Ok(Some(raw)) => {
-                let (m, t) = (raw.method.clone(), raw.target.clone());
-                (handle(it, state, raw), m, t)
+    let key = listener.local_addr().map(|a| a.port()).unwrap_or(port);
+    event_loop(it, state, key)
+}
+
+/// Reader threads per worker: they accept connections and read requests, so a
+/// slow client keeps one of them busy, not a worker.
+const READERS: usize = 4;
+/// How often WebSocket connections are pinged and SSE streams get a comment.
+const HEARTBEAT: Duration = Duration::from_secs(15);
+
+/// A worker's open WebSocket connections and SSE streams.
+#[derive(Default)]
+struct Hub {
+    ws: std::collections::HashMap<u64, WsConn>,
+    sse: Vec<(TcpStream, Vec<String>)>,
+}
+
+struct WsConn {
+    writer: realtime::Writer,
+    topics: std::collections::HashSet<String>,
+    /// the Korr `ws` value handed to the handlers
+    value: Value,
+    handlers: Value,
+    label: String,
+}
+
+impl Hub {
+    fn publish(&mut self, topic: &str, message: &str, event: Option<&str>) {
+        for c in self.ws.values() {
+            if c.topics.contains(topic) {
+                let _ = realtime::send_frame(&c.writer, realtime::OP_TEXT, message.as_bytes());
             }
-            Ok(None) => continue,
-            Err((status, msg)) => (plain(status, msg), "-".to_string(), "-".to_string()),
-        };
-        let head = method == "HEAD";
-        let status = resp.status;
-        let _ = write_response(&mut stream, resp, head);
-        if state.borrow().log {
-            println!("{} {} {} {:.1}ms", method, target, status, started.elapsed().as_secs_f64() * 1000.0);
+        }
+        let text = realtime::sse_event(message, event);
+        self.sse.retain_mut(|(stream, topics)| {
+            !topics.iter().any(|t| t == topic) || stream.write_all(text.as_bytes()).and_then(|_| stream.flush()).is_ok()
+        });
+    }
+
+    fn heartbeat(&mut self) {
+        for c in self.ws.values() {
+            let _ = realtime::send_frame(&c.writer, realtime::OP_PING, b"");
+        }
+        self.sse.retain_mut(|(stream, _)| stream.write_all(b": ping\n\n").and_then(|_| stream.flush()).is_ok());
+    }
+}
+
+/// The worker's main loop: requests from the reader threads, WebSocket
+/// messages, published messages and heartbeats, one at a time, on this thread.
+fn event_loop(it: &mut Interp, state: &Rc<RefCell<AppState>>, key: u16) -> R<Value> {
+    let (tx, rx) = std::sync::mpsc::channel::<Event>();
+    realtime::join_bus(tx.clone());
+    let me = workers::worker_id();
+    let dispatch =
+        realtime::dispatcher_for(key).ok_or_else(|| rt("IOError", "the server's dispatcher is not running"))?;
+    if dispatch.send(realtime::Dispatch::Join(me, tx.clone())).is_err() {
+        return Err(rt("IOError", "the server's dispatcher stopped"));
+    }
+    let hub = Rc::new(RefCell::new(Hub::default()));
+    let mut next_beat = Instant::now() + HEARTBEAT;
+    loop {
+        let wait = next_beat.saturating_duration_since(Instant::now());
+        match rx.recv_timeout(wait) {
+            Ok(Event::Request { stream, raw, started }) => {
+                on_request(it, state, &hub, &tx, stream, raw, started);
+                // ready for the next request
+                let _ = dispatch.send(realtime::Dispatch::Idle(me));
+            }
+            Ok(Event::WsText { conn, text }) => {
+                let found = hub.borrow().ws.get(&conn).map(|c| (c.handlers.clone(), c.value.clone(), c.label.clone()));
+                if let Some((handlers, ws, label)) = found {
+                    if let Some(f) = handler_fn(&handlers, "message") {
+                        if let Err(e) = it.call2(&f, ws, Value::string(text)) {
+                            handler_error(it, e, &format!("WebSocket message on {}", label));
+                        }
+                    }
+                }
+            }
+            Ok(Event::WsClosed { conn }) => {
+                let gone = hub.borrow_mut().ws.remove(&conn);
+                if let Some(c) = gone {
+                    if let Some(f) = handler_fn(&c.handlers, "close") {
+                        if let Err(e) = it.call1(&f, c.value.clone()) {
+                            handler_error(it, e, &format!("WebSocket close on {}", c.label));
+                        }
+                    }
+                }
+            }
+            Ok(Event::Publish { topic, message, event }) => {
+                hub.borrow_mut().publish(&topic, &message, event.as_deref())
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+        }
+        if Instant::now() >= next_beat {
+            hub.borrow_mut().heartbeat();
+            next_beat = Instant::now() + HEARTBEAT;
         }
     }
     Ok(Value::Null)
+}
+
+fn handler_fn(handlers: &Value, name: &str) -> Option<Value> {
+    match handlers {
+        Value::Map(m) => m.borrow().get(name).filter(|v| v.is_callable()).cloned(),
+        _ => None,
+    }
+}
+
+fn log_line(state: &Rc<RefCell<AppState>>, method: &str, target: &str, status: u16, started: Instant) {
+    if state.borrow().log {
+        println!("{} {} {} {:.1}ms", method, target, status, started.elapsed().as_secs_f64() * 1000.0);
+    }
+}
+
+fn on_request(
+    it: &mut Interp,
+    state: &Rc<RefCell<AppState>>,
+    hub: &Rc<RefCell<Hub>>,
+    tx: &std::sync::mpsc::Sender<Event>,
+    mut stream: TcpStream,
+    raw: Result<Option<RawReq>, (u16, &'static str)>,
+    started: Instant,
+) {
+    let raw = match raw {
+        Ok(Some(raw)) => raw,
+        Ok(None) => return,
+        Err((status, msg)) => {
+            let _ = write_response(&mut stream, plain(status, msg), false);
+            log_line(state, "-", "-", status, started);
+            return;
+        }
+    };
+    let (method, target) = (raw.method.clone(), raw.target.clone());
+    if realtime::is_upgrade(&raw) {
+        let path = url_decode(raw.target.split_once('?').map_or(raw.target.as_str(), |(p, _)| p), false);
+        let found =
+            state.borrow().ws_routes.iter().enumerate().find_map(|(i, r)| match_route(&r.segs, &path).map(|p| (i, p)));
+        if let Some((index, params)) = found {
+            let status = ws_open(it, state, hub, tx, stream, raw, index, params, path);
+            log_line(state, &method, &target, status, started);
+            return;
+        }
+    }
+    let resp = handle(it, state, raw);
+    let status = resp.status;
+    if let Some(topics) = resp.sse.clone() {
+        if status == 200 && method == "GET" && sse_head(&mut stream, &resp).is_ok() {
+            hub.borrow_mut().sse.push((stream, topics));
+        }
+        log_line(state, &method, &target, status, started);
+        return;
+    }
+    let _ = write_response(&mut stream, resp, method == "HEAD");
+    log_line(state, &method, &target, status, started);
+}
+
+/// Starts an SSE stream: the headers, then a first comment so that proxies
+/// pass the stream on at once. The body has no length and ends when the
+/// connection closes.
+fn sse_head(stream: &mut TcpStream, resp: &Resp) -> std::io::Result<()> {
+    let mut out = String::from("HTTP/1.1 200 OK\r\nx-content-type-options: nosniff\r\n");
+    for (k, v) in &resp.headers {
+        if valid_header(k, v) && !k.eq_ignore_ascii_case("content-length") && !k.eq_ignore_ascii_case("connection") {
+            out.push_str(&format!("{}: {}\r\n", k, v));
+        }
+    }
+    out.push_str("connection: close\r\n\r\n: connected\n\n");
+    let _ = stream.set_read_timeout(None);
+    stream.write_all(out.as_bytes())?;
+    stream.flush()
+}
+
+/// Upgrades a request to a WebSocket connection on route `index`. Returns the
+/// HTTP status that was answered (101 when the connection is open).
+#[allow(clippy::too_many_arguments)]
+fn ws_open(
+    it: &mut Interp,
+    state: &Rc<RefCell<AppState>>,
+    hub: &Rc<RefCell<Hub>>,
+    tx: &std::sync::mpsc::Sender<Event>,
+    mut stream: TcpStream,
+    raw: RawReq,
+    index: usize,
+    params: Map,
+    path: String,
+) -> u16 {
+    let refuse = |stream: &mut TcpStream, resp: Resp| {
+        let status = resp.status;
+        let _ = write_response(stream, resp, false);
+        status
+    };
+    let (handlers, origins, max_message) = {
+        let st = state.borrow();
+        let r = &st.ws_routes[index];
+        (r.handlers.clone(), r.origins.clone(), r.max_message)
+    };
+    if !realtime::origin_allowed(&raw, &origins) {
+        return refuse(&mut stream, error_page(403, "Forbidden: this page may not open the WebSocket"));
+    }
+    let accept = match realtime::check_handshake(&raw) {
+        Ok(a) => a,
+        Err(why) => return refuse(&mut stream, plain(400, why)),
+    };
+    let (req, _, _) = match build_request(&raw) {
+        Ok(r) => r,
+        Err(resp) => return refuse(&mut stream, resp),
+    };
+    if let Value::Map(m) = &req {
+        m.borrow_mut().set("params", Value::map(params));
+    }
+    // The session is readable (for example to check the user), not writable:
+    // there is no response to carry a changed cookie.
+    let sessions = state.borrow().sessions.clone();
+    if let Some(cfg) = sessions {
+        let cookie = match &req {
+            Value::Map(m) => match m.borrow().get("cookies") {
+                Some(Value::Map(c)) => c.borrow().get(&cfg.cookie).map(|v| v.to_display()),
+                _ => None,
+            },
+            _ => None,
+        };
+        if let Ok(loaded) = session::load(&cfg, cookie.as_deref()) {
+            if let Value::Map(m) = &req {
+                m.borrow_mut().set("session", loaded.data.clone());
+            }
+        }
+    }
+    // `before` hooks run too, so the same login checks protect WebSockets
+    let label = format!("GET {}", path);
+    let befores = state.borrow().before.clone();
+    for b in befores {
+        match it.call1(&b, req.clone()) {
+            Ok(Value::Null) => {}
+            Ok(v) => return refuse(&mut stream, to_resp(v, &label)),
+            Err(e) => return refuse(&mut stream, handler_error(it, e, &label)),
+        }
+    }
+    let Ok(write_half) = stream.try_clone() else { return 500 };
+    let _ = write_half.set_write_timeout(Some(Duration::from_secs(10)));
+    if (&write_half).write_all(realtime::handshake_response(&accept).as_bytes()).is_err() {
+        return 499;
+    }
+    let id = realtime::next_conn_id();
+    let writer: realtime::Writer = Arc::new(std::sync::Mutex::new(write_half));
+    let ws = ws_value(hub, id, &path, req);
+    hub.borrow_mut().ws.insert(
+        id,
+        WsConn {
+            writer: writer.clone(),
+            topics: std::collections::HashSet::new(),
+            value: ws.clone(),
+            handlers: handlers.clone(),
+            label: label.clone(),
+        },
+    );
+    realtime::spawn_ws_reader(id, stream, writer.clone(), tx.clone(), max_message);
+    if let Some(f) = handler_fn(&handlers, "open") {
+        if let Err(e) = it.call1(&f, ws) {
+            handler_error(it, e, &format!("WebSocket open on {}", label));
+            let _ = realtime::send_frame(&writer, realtime::OP_CLOSE, &realtime::close_payload(1011, "server error"));
+        }
+    }
+    101
+}
+
+/// The `ws` value handed to WebSocket handlers. Its functions hold a weak
+/// reference to the hub, so a connection kept in a variable after it closed
+/// does not keep the hub alive (and sending on it does nothing).
+fn ws_value(hub: &Rc<RefCell<Hub>>, id: u64, path: &str, req: Value) -> Value {
+    let mut m = Map::new();
+    m.set("id", Value::Int(id as i64));
+    m.set("path", Value::str(path));
+    m.set("request", req);
+    m.set("data", Value::map(Map::new()));
+    let weak = Rc::downgrade(hub);
+    let h = weak.clone();
+    m.set(
+        "send",
+        Value::native("ws.send", move |_, args| {
+            arity("ws.send", &args, 1, 1)?;
+            let text = match &args[0] {
+                v @ (Value::Map(_) | Value::Array(_) | Value::Instance(_)) => encode_value(v)?,
+                v => v.to_display(),
+            };
+            let writer = h.upgrade().and_then(|hub| hub.borrow().ws.get(&id).map(|c| c.writer.clone()));
+            let sent = writer.is_some_and(|w| realtime::send_frame(&w, realtime::OP_TEXT, text.as_bytes()).is_ok());
+            Ok(Value::Bool(sent))
+        }),
+    );
+    let h = weak.clone();
+    m.set(
+        "close",
+        Value::native("ws.close", move |_, args| {
+            arity("ws.close", &args, 0, 2)?;
+            let code = opt_int("ws.close", &args, 0, 1000)?;
+            if !(1000..=4999).contains(&code) {
+                return Err(rt("ValueError", format!("Invalid WebSocket close code {}", code)));
+            }
+            let reason = opt_str("ws.close", &args, 1)?.map(|s| s.to_string()).unwrap_or_default();
+            let writer = h.upgrade().and_then(|hub| hub.borrow().ws.get(&id).map(|c| c.writer.clone()));
+            if let Some(w) = writer {
+                let _ = realtime::send_frame(&w, realtime::OP_CLOSE, &realtime::close_payload(code as u16, &reason));
+            }
+            Ok(Value::Null)
+        }),
+    );
+    for (name, join) in [("subscribe", true), ("unsubscribe", false)] {
+        let h = weak.clone();
+        let full = format!("ws.{}", name);
+        m.set(
+            name,
+            Value::native(&full.clone(), move |_, args| {
+                arity(&full, &args, 1, 1)?;
+                let topic = str_arg(&full, &args, 0)?.to_string();
+                if let Some(hub) = h.upgrade() {
+                    if let Some(c) = hub.borrow_mut().ws.get_mut(&id) {
+                        if join {
+                            c.topics.insert(topic);
+                        } else {
+                            c.topics.remove(&topic);
+                        }
+                    }
+                }
+                Ok(Value::Null)
+            }),
+        );
+    }
+    Value::map(m)
 }
 
 fn find_subslice(h: &[u8], n: &[u8]) -> Option<usize> {
@@ -686,6 +1124,7 @@ fn plain(status: u16, msg: &str) -> Resp {
         status,
         headers: vec![("content-type".into(), "text/plain; charset=utf-8".into())],
         body: msg.as_bytes().to_vec(),
+        sse: None,
     }
 }
 
@@ -694,7 +1133,12 @@ fn error_page(status: u16, title: &str) -> Resp {
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>{status} {title}</title></head>\
          <body style=\"font-family:system-ui;padding:3rem;color:#333\"><h1>{status}</h1><p>{title}</p></body></html>"
     );
-    Resp { status, headers: vec![("content-type".into(), "text/html; charset=utf-8".into())], body: body.into_bytes() }
+    Resp {
+        status,
+        headers: vec![("content-type".into(), "text/html; charset=utf-8".into())],
+        body: body.into_bytes(),
+        sse: None,
+    }
 }
 
 fn handle(it: &mut Interp, state: &Rc<RefCell<AppState>>, raw: RawReq) -> Resp {
@@ -856,6 +1300,7 @@ fn to_resp(v: Value, ctx: &str) -> Resp {
             status: 200,
             headers: vec![("content-type".into(), "application/json; charset=utf-8".into())],
             body: s.into_bytes(),
+            sse: None,
         },
         Err(_) => {
             eprintln!("[korr] 500 while handling {}: response is not JSON-serialisable", ctx);
@@ -867,8 +1312,9 @@ fn to_resp(v: Value, ctx: &str) -> Resp {
             status: 200,
             headers: vec![("content-type".into(), "text/html; charset=utf-8".into())],
             body: s.as_bytes().to_vec(),
+            sse: None,
         },
-        Value::Null => Resp { status: 204, headers: Vec::new(), body: Vec::new() },
+        Value::Null => Resp { status: 204, headers: Vec::new(), body: Vec::new(), sse: None },
         Value::Map(m) if m.borrow().contains(RESPONSE_MARK) => {
             let m = m.borrow();
             let status = match m.get("status") {
@@ -893,13 +1339,18 @@ fn to_resp(v: Value, ctx: &str) -> Resp {
                 Some(b @ (Value::Map(_) | Value::Array(_))) => encode_value(b).unwrap_or_default().into_bytes(),
                 Some(b) => b.to_display().into_bytes(),
             };
-            Resp { status, headers, body }
+            let sse = match m.get(SSE_MARK) {
+                Some(Value::Array(t)) => Some(t.borrow().iter().map(|v| v.to_display()).collect()),
+                _ => None,
+            };
+            Resp { status, headers, body, sse }
         }
         Value::Map(_) | Value::Array(_) | Value::Instance(_) => json_resp(&v),
         other => Resp {
             status: 200,
             headers: vec![("content-type".into(), "text/plain; charset=utf-8".into())],
             body: other.to_display().into_bytes(),
+            sse: None,
         },
     }
 }
@@ -951,6 +1402,7 @@ fn serve_static(root: &std::path::Path, rest: &str) -> Option<Resp> {
             ("cache-control".into(), "public, max-age=300".into()),
         ],
         body,
+        sse: None,
     })
 }
 

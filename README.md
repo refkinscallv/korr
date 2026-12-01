@@ -39,7 +39,7 @@ app.listen(8080)
 | **Safe by default** | No silent type coercion (`"1" + 1` is an error, not `"11"`), checked integer overflow, bounds-checked indexing, XSS-safe `html"..."` templates, safe static file serving, secure HTTP headers, constant-time comparisons, PBKDF2 password hashing. The interpreter itself is written in safe Rust. |
 | **Fast** | Compiled to bytecode for a register VM written in safe Rust. Starts in a few milliseconds (about 10x faster than PHP, Python or Node.js), faster than CPython overall (1.4x over 23 benchmarks), on par with PHP 8.4 on loops and arrays, and the fastest of the four at sorting. Function calls and objects are still 2 to 3x behind PHP: see the [benchmarks](bench/RESULTS.md). |
 | **Databases built in** | SQLite, PostgreSQL and MySQL/MariaDB through one API, with bound parameters by default (no SQL injection through values) and transactions. |
-| **Full-stack out of the box** | HTTP server and router, HTTP client, JSON, cookies, form/JSON bodies, static files, templates, logging, regex, CSV, `.env` files, a request simulator for tests, no framework or package needed. |
+| **Full-stack out of the box** | HTTP server with workers (many requests at once) and router, WebSockets and Server-Sent Events with publish/subscribe, HTTP client, JSON, cookies, sessions with CSRF protection, form/JSON bodies, file uploads, static files, templates, logging, regex, CSV, `.env` files, a request simulator for tests, no framework or package needed. |
 | **Great for the command line** | `cli.parse` (options, arguments, generated `--help`), colours with `term`, `fs.walk` / `fs.glob`, `os.exec` (no shell injection), exit codes, and `korr build` turns any script into a standalone executable. |
 | **Rust-powered** | `struct` + `impl`, `enum` with data and exhaustive `match` (a missing case is an error before the program runs), ranges/guards/array patterns, `..` / `..=` ranges, `->` return types, and native modules are plain Rust closures. |
 | **Tooling included** | `korr fmt`, `korr check`, `korr test`, a package manager, and a VS Code extension with typed autocomplete, go to definition, references, rename, formatting and errors as you type. |
@@ -123,7 +123,7 @@ docs are implemented and tested on Linux, macOS and Windows. It is a good fit fo
 APIs, websites and internal tools with modest traffic, and for CLI tools. Know the
 limits before you choose it: programs have no threads of their own (the server
 handles requests concurrently with workers), types are checked at run time, and
-there are no WebSockets yet: see
+HTTPS needs a reverse proxy: see
 [Introduction: Limitations](docs/en/01-introduction.md#limitations-today) and the
 [roadmap](ROADMAP.md).
 
