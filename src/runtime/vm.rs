@@ -225,6 +225,9 @@ pub struct Proto {
     /// Inline cache for `obj.name` on struct instances, one entry per entry of
     /// `names`: (struct id, field index) of the last struct seen there.
     pub field_cache: Vec<Cell<(u64, u32)>>,
+    /// Inline cache for `map.name` (fields of maps, functions of modules): the
+    /// position where `names[k]` was found last time (see `Map::get_hinted`).
+    pub map_hint: Vec<Cell<u32>>,
 }
 
 impl Proto {
@@ -1163,6 +1166,11 @@ impl Interp {
                         if let Value::Func(c) = &r!(f) {
                             let c = c.clone();
                             call_fn!(c, dst, start, n);
+                        } else if let Value::Native(_) = &r!(f) {
+                            // built-in function: call it directly
+                            self.frames[fi].pc = pc;
+                            let v = tri!(self.call_native_at(base + f as usize, base + start as usize, n));
+                            r!(dst) = v;
                         } else {
                             let fv = r!(f).clone();
                             call_value!(fv, dst, start, n);
@@ -1202,6 +1210,22 @@ impl Interp {
                         let target = match &r!(o) {
                             Value::Instance(inst) => {
                                 inst.def.methods.borrow().get(&*closure.proto.names[k as usize]).cloned()
+                            }
+                            // `module.function(args)` with a built-in function
+                            // (`math.sqrt(x)`): cached lookup, direct call.
+                            Value::Map(_) => {
+                                self.frames[fi].pc = pc;
+                                if let Some(v) = self.call_module_native(
+                                    &closure.proto,
+                                    k,
+                                    base + o as usize,
+                                    base + start as usize,
+                                    n,
+                                ) {
+                                    r!(dst) = tri!(v);
+                                    continue;
+                                }
+                                None
                             }
                             _ => None,
                         };
@@ -1396,6 +1420,20 @@ impl Interp {
                             return Next::Go(pc);
                         }
                         _ => {}
+                    }
+                }
+                // `module.function(args)` with a built-in function (`math.sqrt(x)`):
+                // one lookup and a direct call.
+                if let Value::Map(m) = &r!(o) {
+                    let found = match m.borrow().get_hinted(name, &proto.map_hint[k as usize]) {
+                        Some(Value::Native(nf)) => Some(nf.clone()),
+                        _ => None,
+                    };
+                    if let Some(nf) = found {
+                        let args: Vec<Value> = (0..n).map(|i| r!(start + i).clone()).collect();
+                        self.frames[fi].pc = pc;
+                        r!(dst) = tri!((nf.f)(self, args));
+                        return Next::Go(pc);
                     }
                 }
                 let obj = r!(o).clone();
@@ -1792,6 +1830,30 @@ impl Interp {
         Next::Go(pc)
     }
 
+    /// Calls the built-in function in `stack[f]` with `n` arguments starting at
+    /// `stack[start]`. Out of line, so the main loop stays small.
+    #[inline(never)]
+    fn call_native_at(&mut self, f: usize, start: usize, n: u16) -> R<Value> {
+        let Value::Native(nf) = &self.stack[f] else { unreachable!("checked by the caller") };
+        let nf = nf.clone();
+        let args: Vec<Value> = self.stack[start..start + n as usize].to_vec();
+        (nf.f)(self, args)
+    }
+
+    /// `module.name(args)` when `stack[obj]` is a map whose `name` is a built-in
+    /// function: looks it up through the inline cache and calls it. `None` when
+    /// it is anything else (the caller takes the general path).
+    #[inline(never)]
+    fn call_module_native(&mut self, proto: &Proto, k: u32, obj: usize, start: usize, n: u16) -> Option<R<Value>> {
+        let Value::Map(m) = &self.stack[obj] else { return None };
+        let nf = match m.borrow().get_hinted(&proto.names[k as usize], &proto.map_hint[k as usize]) {
+            Some(Value::Native(nf)) => nf.clone(),
+            _ => return None,
+        };
+        let args: Vec<Value> = self.stack[start..start + n as usize].to_vec();
+        Some((nf.f)(self, args))
+    }
+
     fn named_args(&self, proto: &Proto, base: usize, arr: Reg, names: u32) -> Vec<(Rc<str>, Value)> {
         if names == NO_NAMES {
             return Vec::new();
@@ -2135,8 +2197,8 @@ fn fast_run(regs: &mut [Value], proto: &Proto, closure: &Closure, mut pc: usize)
                     load_item!(a, f = inst.fields.borrow(), f.get(i))
                 }
                 Value::Map(m) => {
-                    let name = &proto.names[k as usize];
-                    load_item!(a, g = m.borrow(), g.get(name))
+                    let (name, hint) = (&proto.names[k as usize], &proto.map_hint[k as usize]);
+                    load_item!(a, g = m.borrow(), g.get_hinted(name, hint))
                 }
                 _ => return pc,
             },

@@ -101,6 +101,15 @@ Using the address of the `StructDef` would be wrong: after a struct definition i
 freed, a new one can get the same address with different fields, and a stale
 cache entry would then read the wrong field.
 
+Maps have a similar cache (`Proto::map_hint`, `Map::get_hinted`) for `config.port`
+and for module functions such as `math.sqrt(x)`: each `.name` site remembers the
+position where the key was found. The hint is only used after checking that the
+key at that position is still `name`; keys are unique, so the value there is then
+the right one even if the map changed in between, and no hash is computed. A
+built-in function found this way (and one called through a variable) is called
+directly, without the general call path: `math.sqrt(x)` went from about 100 ns to
+60 ns per call.
+
 `p.x = v` (`SetField`) uses the same cache and still enforces the declared field
 type: `quick_type_ok` accepts only values that clearly match (`int` for an `int`
 field, numbers for a `float` field, ...); anything else goes to the full

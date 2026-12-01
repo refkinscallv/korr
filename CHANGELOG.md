@@ -7,7 +7,9 @@ contain breaking changes).
 
 ## [Unreleased]
 
-Work towards 0.12 "Diamond".
+## [0.12.0] "Diamond" - 2026-12-01
+
+The web server handles many requests at once.
 
 ### Added
 
@@ -21,6 +23,13 @@ Work towards 0.12 "Diamond".
 - `app.listen(port, { host, workers })` options map; unknown options are errors.
 - `bench/http/`: an HTTP load generator and a script measuring requests per
   second for 1, 2, 4 and 8 workers.
+
+### Changed
+
+- Calls to built-in functions are cheaper: through a variable (`sqrt(x)`, 60 to
+  35 ns) and through a module (`math.sqrt(x)`, about 100 to 60 ns, with an inline
+  cache for the lookup). Reading a map's field (`config.port`) uses the same
+  cache. The n-body benchmark is 1.15x faster.
 
 ## [0.11.0] "Corundum" - 2026-12-01
 

@@ -543,8 +543,10 @@ impl<'a> Compiler<'a> {
 
     fn finish(&self, st: FnState<'a>) -> Proto {
         let field_cache = (0..st.names.len()).map(|_| std::cell::Cell::new((0, 0))).collect();
+        let map_hint = (0..st.names.len()).map(|_| std::cell::Cell::new(0)).collect();
         Proto {
             field_cache,
+            map_hint,
             name: st.name,
             file: self.file.clone(),
             is_module: st.is_module,

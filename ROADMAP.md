@@ -49,7 +49,13 @@ In 0.11 "Corundum" (speed):
   faster JSON, the mimalloc allocator. Korr is now faster than CPython overall.
 * Done: `korr disasm` and a profiler that works without `perf`
 
-## Phase 1: production-ready backend (0.12 "Diamond" and later)
+In 0.12 "Diamond":
+
+* Done: Server workers: `app.listen(port, { workers: n })` serves several requests
+  at once, each worker with its own VM (no shared data, no data races)
+* Done: Cheaper calls to built-in and module functions, inline cache for map fields
+
+## Phase 1: production-ready backend (0.13 "Emerald" and later)
 
 * Done (0.12): **Concurrent HTTP server**: worker threads, each with its own
   isolated VM (no shared mutable state, so no data races), `workers: "auto"` for

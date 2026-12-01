@@ -145,6 +145,22 @@ impl Map {
     pub fn get(&self, k: &str) -> Option<&Value> {
         self.find(k).map(|i| &self.vals[i])
     }
+    /// `get` with a remembered position (an inline cache at one `map.key` site
+    /// in the code). The hint is only trusted after checking that the key there
+    /// is still `k`; keys are unique, so that position then holds the current
+    /// value whatever happened to the map in between.
+    #[inline]
+    pub fn get_hinted(&self, k: &str, hint: &Cell<u32>) -> Option<&Value> {
+        let h = hint.get() as usize;
+        if let Some(key) = self.keys.get(h) {
+            if &**key == k {
+                return Some(&self.vals[h]);
+            }
+        }
+        let i = self.find(k)?;
+        hint.set(i as u32);
+        Some(&self.vals[i])
+    }
     pub fn contains(&self, k: &str) -> bool {
         self.find(k).is_some()
     }

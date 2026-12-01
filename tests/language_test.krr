@@ -402,3 +402,29 @@ fn test_string_append_keeps_value_semantics()
     assert_eq(str(h), "<b></b>")
     assert_eq(str(h2), "<b>")
     assert(raises(fn() => "a" + 1, "TypeError"))
+
+// `m.b` remembers where it found "b" last time; that must never return a
+// stale value when the map changes or a different map comes along.
+fn read_b(m) => m.b
+
+fn call_f(m) => m.f(2)
+
+fn test_map_field_cache_follows_changes()
+    let m = { a: 1, b: 2, c: 3 }
+    assert_eq(read_b(m), 2)
+    m.remove("a")
+    assert_eq(read_b(m), 2)
+    m.b = 5
+    assert_eq(read_b(m), 5)
+    assert_eq(read_b({ b: 9 }), 9)
+    assert_eq(read_b({ x: 1, y: 2, z: 3, b: 4 }), 4)
+    m.remove("b")
+    assert_eq(read_b(m), null)
+    let big = {}
+    for i in 0..20
+        big["k{i}"] = i
+    big.b = "big"
+    assert_eq(read_b(big), "big")
+    assert_eq(call_f({ f: fn(x) => x * 10 }), 20)
+    assert_eq(call_f({ f: math.sqrt }), math.sqrt(2))
+    assert_eq(call_f({ g: 1, f: fn(x) => x + 1 }), 3)
