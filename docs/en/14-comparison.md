@@ -63,7 +63,7 @@ not have yet.
 | 41 | Database access | Partial: `node:sqlite` | Yes: PDO | Yes: `sqlite3` | Yes: `db`: SQLite, PostgreSQL, MySQL |
 | 42 | Package manager | Yes: npm | Yes: Composer | Yes: pip | Yes: `korr add` (Git-based, lock file; no central registry) |
 | 43 | HTTP client | Yes: `fetch` | Yes: curl | Yes: urllib | Yes: `http.get/post/fetch` |
-| 44 | Threads / parallelism | Yes: workers | Partial | Yes | No |
+| 44 | Threads / parallelism | Yes: workers | Partial | Yes | Partial: server workers (`app.listen(port, { workers: n })`), no threads in programs |
 | 45 | Structured logging | Partial: `console` (pino/winston) | Partial: `error_log` (Monolog) | Yes: `logging` | Yes: `log` (text/JSON) |
 | 46 | CSV | No (csv-parse) | Yes: `fgetcsv` | Yes: `csv` | Yes: `csv` |
 | 47 | `.env` files | Yes: `--env-file` | No (vlucas/phpdotenv) | No (python-dotenv) | Yes: `os.load_env()` |
@@ -624,7 +624,7 @@ Being honest about gaps helps you choose the right tool. The
 | Sets | maps with `true` values, `array.unique()` |
 | Big integers / decimals | floats, or integer cents for money |
 | Named time zones with daylight saving (IANA, e.g. `Europe/Berlin`) | fixed UTC offsets: `time.format(fmt, ms, 420)` |
-| Threads / workers | separate processes with `os.exec` |
+| Threads in programs | server workers for web apps; separate processes with `os.exec` otherwise |
 | WebSockets, streaming responses | none yet |
 
 ## Performance

@@ -99,7 +99,7 @@ Being honest about these helps you decide whether Korr fits your project. The
 
 | Limitation | What it means for you |
 |---|---|
-| **One request at a time** | The built-in HTTP server is single-threaded and there is no `async`/`await` or threads. A slow request (a big query, a slow API call) delays the others. Run several instances behind a reverse proxy ([Deployment](10-deployment.md#scaling)). |
+| **No threads in programs** | The web server handles many requests at once with workers (`app.listen(8080, { workers: 4 })`), each with its own copy of the program, so data in variables is per worker. Programs themselves have no threads and no `async`/`await` yet; within one request everything runs in order. |
 | **Dynamic typing** | Type annotations (`fn f(n: int)`) are checked when the code runs, not at compile time. Before the program runs, `korr check` catches syntax errors, unknown names and unhandled enum variants, but not type mistakes or wrong argument counts. |
 | **Interpreter speed** | Over 23 benchmark cases Korr is 1.4x faster than CPython and about 1.6x slower than PHP 8.4; nothing comes close to Node.js's JIT on numeric code. Function calls and objects are the slowest part (2 to 3x behind PHP). See [Performance](14-comparison.md#performance). |
 | **Reference cycles leak** | Memory is reference-counted without a cycle collector: data structures that point to themselves (a parent holding a child that holds the parent) are not freed until the program exits. Avoid long-lived cycles in servers. |
@@ -107,9 +107,10 @@ Being honest about these helps you decide whether Korr fits your project. The
 | **Young ecosystem** | Packages are Git repositories (no central registry yet). There is a formatter (`korr fmt`) and a full VS Code extension, but no language server for other editors and no debugger yet. |
 | **No browser runtime** | Korr renders HTML on the server; browser-side code is JavaScript. |
 
-Good fits today: internal tools, admin panels, APIs and websites with modest
-traffic, prototypes, automation scripts and CLI utilities. Not a good fit yet:
-high-traffic services that need many concurrent connections, real-time apps, or
+Good fits today: internal tools, admin panels, APIs and websites (with workers, a
+laptop serves tens of thousands of small requests per second), prototypes,
+automation scripts and CLI utilities. Not a good fit yet: real-time apps
+(WebSockets), services that keep thousands of slow connections open at once, or
 CPU-heavy number crunching.
 
 ## Korr and Rust

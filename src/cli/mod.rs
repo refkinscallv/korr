@@ -146,7 +146,13 @@ fn run_file(path: &str, script_args: Vec<String>) -> i32 {
 }
 
 pub(crate) fn run_source(src: &str, file: &str, script_args: Vec<String>) -> i32 {
-    let mut it = Interp::new(script_args);
+    let mut it = Interp::new(script_args.clone());
+    it.program = Some(std::sync::Arc::new(crate::runtime::workers::ProgramSpec {
+        src: src.to_string(),
+        file: file.to_string(),
+        args: script_args,
+        bundle: None,
+    }));
     match it.run_main(src, file) {
         Ok(_) => 0,
         Err(e) => {
@@ -156,9 +162,6 @@ pub(crate) fn run_source(src: &str, file: &str, script_args: Vec<String>) -> i32
     }
 }
 
-/// `korr check [--json] <file>`: syntax and name errors without running.
-/// With `--json` the result is a JSON array of `{ kind, message, line, hint,
-/// file }` on stdout (empty when the file is fine), for editors.
 /// `korr disasm`: prints the bytecode of every function in a file, for people
 /// working on the compiler and the VM (see docs/internals/02-pipeline.md).
 fn disasm(path: &str) -> i32 {
@@ -205,6 +208,9 @@ fn print_proto(p: &crate::runtime::vm::Proto, out: &mut String) {
     }
 }
 
+/// `korr check [--json] <file>`: syntax and name errors without running.
+/// With `--json` the result is a JSON array of `{ kind, message, line, hint,
+/// file }` on stdout (empty when the file is fine), for editors.
 fn check(path: &str, json: bool) -> i32 {
     let src = match read_source(path) {
         Ok(s) => s,

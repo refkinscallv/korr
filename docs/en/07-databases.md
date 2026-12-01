@@ -177,8 +177,11 @@ app.listen(8080)
 
 ## Notes and limits
 
-* One `db.open()` is one connection; there is no connection pool yet (the web
-  server handles one request at a time, so a single connection is enough).
+* One `db.open()` is one connection. With [server workers](06-web.md#workers-many-requests-at-once)
+  every worker runs your program, so every worker opens its own connection: there
+  is one connection per worker and no pool is needed. SQLite waits up to 5 seconds
+  for a write lock held by another worker; for many concurrent writes, run
+  `conn.exec("PRAGMA journal_mode=WAL")` once after opening.
 * PostgreSQL and MySQL connections are plain TCP (or a Unix socket); use them on a
   trusted network or over a local socket. TLS to the database is not supported yet.
 * A Korr built with `--no-default-features` has no database drivers

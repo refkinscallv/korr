@@ -100,6 +100,8 @@ pub struct Interp {
     pub files: Vec<Rc<str>>,
     pub sources: HashMap<String, Rc<str>>,
     pub bundle: Option<Rc<HashMap<String, String>>>,
+    /// How to start this program again, for server workers (`None` in the REPL).
+    pub program: Option<std::sync::Arc<crate::runtime::workers::ProgramSpec>>,
     pub start: Instant,
     pub script_args: Vec<String>,
     pub rng: Cell<u64>,
@@ -139,6 +141,7 @@ impl Interp {
             files: Vec::new(),
             sources: HashMap::new(),
             bundle: None,
+            program: None,
             start: Instant::now(),
             script_args,
             rng: Cell::new(seed),

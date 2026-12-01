@@ -646,6 +646,13 @@
    "contents": "http"
   },
   {
+   "trigger": "worker_id",
+   "annotation": "http",
+   "kind": "function",
+   "details": "which server worker runs this code: 0 for the first, 1, 2, ... for the others",
+   "contents": "worker_id()$0"
+  },
+  {
    "trigger": "json",
    "annotation": "http",
    "kind": "function",

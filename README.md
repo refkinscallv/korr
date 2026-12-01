@@ -121,8 +121,9 @@ built: **[Korr internals](docs/internals/README.md)**.
 Korr 0.11 is young: the language, standard library, web server and tooling in the
 docs are implemented and tested on Linux, macOS and Windows. It is a good fit for
 APIs, websites and internal tools with modest traffic, and for CLI tools. Know the
-limits before you choose it: the built-in server handles one request at a time,
-types are checked at run time, and there are no WebSockets yet: see
+limits before you choose it: programs have no threads of their own (the server
+handles requests concurrently with workers), types are checked at run time, and
+there are no WebSockets yet: see
 [Introduction: Limitations](docs/en/01-introduction.md#limitations-today) and the
 [roadmap](ROADMAP.md).
 

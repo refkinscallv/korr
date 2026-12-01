@@ -1,0 +1,10 @@
+// Server used by bench/http/run.sh: a JSON endpoint that does a little work.
+let app = http.app()
+app.logging(false)
+app.get("/", fn(req)
+    let total = 0
+    for i in 0..20000
+        total += i
+    return { total: total, worker: http.worker_id() }
+)
+app.listen(int(os.args().get(1)), { workers: int(os.args().get(0)) })

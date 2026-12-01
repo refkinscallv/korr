@@ -7,6 +7,21 @@ contain breaking changes).
 
 ## [Unreleased]
 
+Work towards 0.12 "Diamond".
+
+### Added
+
+- Server workers: `app.listen(8080, { workers: 4 })` (or `workers: "auto"`, or
+  the `KORR_WORKERS` environment variable) serves several requests at once.
+  Each worker is a thread with its own copy of the program, so workers share no
+  data and data races are impossible. The first worker runs the program up to
+  `listen` before the others start. On a laptop: about 5,100 requests per second
+  with 1 worker, 19,500 with 4, 27,900 with 8 (`bench/http/run.sh`).
+- `http.worker_id()`: 0 for the first worker, 1, 2, ... for the others.
+- `app.listen(port, { host, workers })` options map; unknown options are errors.
+- `bench/http/`: an HTTP load generator and a script measuring requests per
+  second for 1, 2, 4 and 8 workers.
+
 ## [0.11.0] "Corundum" - 2026-12-01
 
 A speed release: Korr is now faster than CPython overall and much closer to

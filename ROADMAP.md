@@ -51,12 +51,11 @@ In 0.11 "Corundum" (speed):
 
 ## Phase 1: production-ready backend (0.12 "Diamond" and later)
 
-The biggest limit today is that the server handles one request at a time.
-
-* Planned: **Concurrent HTTP server**: a pool of worker threads, each with its own
-  isolated VM (no shared mutable state, so no data races), sized to the CPU cores.
-* Planned: **Database connection pool** (one connection per worker), TLS connections
-  to PostgreSQL/MySQL.
+* Done (0.12): **Concurrent HTTP server**: worker threads, each with its own
+  isolated VM (no shared mutable state, so no data races), `workers: "auto"` for
+  one per CPU thread.
+* Done (0.12): One database connection per worker (each worker opens its own).
+* Planned: TLS connections to PostgreSQL/MySQL.
 * Planned: **WebSockets** and **Server-Sent Events**, streaming responses.
 * Planned: **CORS** helper and **rate limiting**; sessions stored in the database for
   data that must not be readable by the client.

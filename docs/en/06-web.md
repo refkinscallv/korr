@@ -21,6 +21,45 @@ korr server.krr
 `app.listen(port)` binds to `127.0.0.1` (only your machine). Use
 `app.listen(port, "0.0.0.0")` to accept connections from the network.
 
+## Workers: many requests at once
+
+By default the server handles one request at a time. With workers it handles
+several at once, so a slow request (a big query, a call to another API) no longer
+makes everyone else wait:
+
+```korr
+let app = http.app()
+app.listen(8080, { workers: 4 })                     // 4 requests at a time
+app.listen(8080, { host: "0.0.0.0", workers: "auto" }) // one worker per CPU thread
+```
+
+Or without changing the code: `KORR_WORKERS=4 korr server.krr` (`"auto"` works
+there too).
+
+How it works, and what it means for your program:
+
+* Each worker is a thread with **its own copy of your program**: it runs the
+  whole file again, with its own variables, database connections and routes.
+  Workers share nothing, so they can never corrupt each other's data (there are
+  no data races in Korr, by design).
+* The **first worker runs your program first**, up to `app.listen`; the others
+  start after that. One-time setup before `listen` (such as `conn.migrate(...)`)
+  has therefore finished before the other workers run it again, where it does
+  nothing new.
+* Code before `listen` runs once per worker, so a `print` there appears once per
+  worker. `http.worker_id()` tells them apart: `0` for the first worker, `1`,
+  `2`, ... for the others.
+* **Data kept in a variable is per worker.** A list of todos in a `let` at the top
+  of the file exists once per worker, so with 4 workers there are 4 different
+  lists. Keep shared data in the database (SQLite works well with workers; each
+  worker has its own connection), not in variables.
+* If one worker fails while starting, its error is printed and the others keep
+  serving.
+
+Measured on a laptop with `bench/http/run.sh` (a JSON endpoint doing a little
+work, 32 concurrent clients): 5,100 requests per second with 1 worker, 11,500
+with 2, 19,500 with 4, 27,900 with 8.
+
 ## Routes
 
 ```korr
@@ -321,9 +360,8 @@ korr build main.krr -o myapp        # one executable with all your modules
 ```
 
 Copy it to the server with the `public/` folder next to it, run it as a service
-and put a reverse proxy in front for HTTPS. The built-in server handles one request
-at a time, so production sites run behind Caddy or Nginx, often as several
-instances. Step by step (systemd, launchd, Windows services, Caddy, Nginx,
+and put a reverse proxy in front for HTTPS (Caddy or Nginx), with
+[workers](#workers-many-requests-at-once) for concurrent requests. Step by step (systemd, launchd, Windows services, Caddy, Nginx,
 scaling, Docker, logs and a checklist) in [Deployment](10-deployment.md).
 
 ---

@@ -236,8 +236,14 @@ pub(super) fn read_bundle() -> Option<(String, HashMap<String, String>)> {
 }
 
 pub(super) fn run_bundle(main_key: String, files: HashMap<String, String>, args: Vec<String>) -> i32 {
-    let mut it = Interp::new(args);
+    let mut it = Interp::new(args.clone());
     let src = files.get(&main_key).cloned().unwrap_or_default();
+    it.program = Some(std::sync::Arc::new(crate::runtime::workers::ProgramSpec {
+        src: src.clone(),
+        file: main_key.clone(),
+        args,
+        bundle: Some(files.clone()),
+    }));
     it.bundle = Some(Rc::new(files));
     match it.run_main(&src, &main_key) {
         Ok(_) => 0,

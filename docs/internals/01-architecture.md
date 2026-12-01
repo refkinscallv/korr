@@ -88,9 +88,10 @@ flowchart TB
   stack, the call frames, the built-ins, loaded modules, source texts for error
   messages, and the random number state.
 * Each module has an `Env` with its global slots.
-* There is one `Interp` per process and one thread running Korr code. The HTTP
-  server serves one request at a time on that thread; see
-  [The web server](05-web-server.md).
+* An `Interp` and its values never leave the thread that created them (`Rc` is
+  not `Send`). A program runs on one thread; a web server with workers runs one
+  `Interp` per worker thread, each with its own copy of the program; see
+  [The web server](05-web-server.md#workers).
 
 ---
 

@@ -26,6 +26,7 @@ use super::{arity, fn_arg, int_arg, make_module, opt_int, opt_str, str_arg};
 use super::{multipart, session};
 use crate::runtime::interp::{Flow, Interp, R, korr_error_from_value, rt, rt_hint, type_error};
 use crate::runtime::value::{Map, Value};
+use crate::runtime::workers;
 
 const MAX_HEADER_BYTES: usize = 64 * 1024;
 const MAX_HEADERS: usize = 100;
@@ -101,6 +102,13 @@ pub fn module() -> Value {
             Value::native("http.app", |_, args| {
                 arity("http.app", &args, 0, 0)?;
                 Ok(make_app())
+            }),
+        ),
+        (
+            "worker_id",
+            Value::native("http.worker_id", |_, args| {
+                arity("http.worker_id", &args, 0, 0)?;
+                Ok(Value::Int(workers::worker_id() as i64))
             }),
         ),
         (
@@ -427,8 +435,35 @@ fn make_app() -> Value {
             if !(0..=65535).contains(&port) {
                 return Err(rt("ValueError", format!("Invalid port {}", port)));
             }
-            let host = opt_str("app.listen", &args, 1)?.map(|s| s.to_string()).unwrap_or_else(|| "127.0.0.1".into());
-            serve(it, &st, &host, port as u16)
+            // app.listen(port), app.listen(port, "0.0.0.0") or
+            // app.listen(port, { host: "0.0.0.0", workers: 4 })
+            let (host, workers) = match args.get(1) {
+                Some(Value::Map(opts)) => {
+                    let opts = opts.borrow();
+                    for key in opts.keys() {
+                        if !matches!(&**key, "host" | "workers") {
+                            let hint = match crate::error::suggest(key, ["host", "workers"].into_iter()) {
+                                Some(s) => format!("did you mean '{}'? The options are host and workers", s),
+                                None => "the options are host and workers".to_string(),
+                            };
+                            return Err(rt_hint("ValueError", format!("app.listen has no option '{}'", key), hint));
+                        }
+                    }
+                    let host = match opts.get("host") {
+                        None | Some(Value::Null) => "127.0.0.1".to_string(),
+                        Some(Value::Str(s)) => s.to_string(),
+                        Some(other) => {
+                            return Err(type_error(format!("app.listen: host must be str, got {}", other.type_name())));
+                        }
+                    };
+                    (host, worker_count(opts.get("workers"))?)
+                }
+                _ => {
+                    let host = opt_str("app.listen", &args, 1)?.map(|s| s.to_string());
+                    (host.unwrap_or_else(|| "127.0.0.1".into()), worker_count(None)?)
+                }
+            };
+            serve(it, &st, &host, port as u16, workers)
         }),
     );
     Value::map(m)
@@ -436,17 +471,67 @@ fn make_app() -> Value {
 
 // ---------- server ----------
 
-fn serve(it: &mut Interp, state: &Rc<RefCell<AppState>>, host: &str, port: u16) -> R<Value> {
-    let listener = TcpListener::bind((host, port)).map_err(|e| {
+/// The number of workers: the `workers` option, else the `KORR_WORKERS`
+/// environment variable, else 1. Each is a number or "auto" (one per CPU thread).
+fn worker_count(option: Option<&Value>) -> R<usize> {
+    let bad = |shown: String| {
         rt_hint(
-            "IOError",
-            format!("Cannot listen on {}:{}: {}", host, port, e),
-            "is another program already using this port?",
+            "ValueError",
+            format!("Invalid number of workers: {}", shown),
+            format!("use a number from 1 to {} or \"auto\"", workers::MAX_WORKERS),
         )
-    })?;
-    let shown = if host == "0.0.0.0" { "localhost" } else { host };
-    println!("Korr server listening on http://{}:{}  (press Ctrl+C to stop)", shown, port);
-    let _ = std::io::stdout().flush();
+    };
+    let n = match option {
+        None | Some(Value::Null) => match std::env::var("KORR_WORKERS") {
+            Ok(v) if v.trim() == "auto" => workers::auto_workers(),
+            Ok(v) => v.trim().parse::<usize>().map_err(|_| bad(format!("KORR_WORKERS={}", v)))?,
+            Err(_) => 1,
+        },
+        Some(Value::Int(n)) => usize::try_from(*n).map_err(|_| bad(n.to_string()))?,
+        Some(Value::Str(s)) if s.as_str() == "auto" => workers::auto_workers(),
+        Some(other) => return Err(bad(other.repr())),
+    };
+    if !(1..=workers::MAX_WORKERS).contains(&n) {
+        return Err(bad(n.to_string()));
+    }
+    Ok(n)
+}
+
+fn serve(it: &mut Interp, state: &Rc<RefCell<AppState>>, host: &str, port: u16, workers: usize) -> R<Value> {
+    // A worker thread (see runtime/workers.rs) serves from the socket the main
+    // thread opened; the host, port and worker count it asked for are the same.
+    let listener = match workers::take_listener() {
+        Some(l) => l,
+        None => {
+            let listener = TcpListener::bind((host, port)).map_err(|e| {
+                rt_hint(
+                    "IOError",
+                    format!("Cannot listen on {}:{}: {}", host, port, e),
+                    "is another program already using this port?",
+                )
+            })?;
+            let mut started = 1;
+            if workers > 1 {
+                match it.program.clone() {
+                    Some(spec) => {
+                        for id in 1..workers {
+                            let shared = listener.try_clone().map_err(|e| rt("IOError", e.to_string()))?;
+                            match workers::spawn(spec.clone(), id, shared) {
+                                Ok(()) => started += 1,
+                                Err(e) => eprintln!("korr: cannot start worker {}: {}", id, e),
+                            }
+                        }
+                    }
+                    None => eprintln!("korr: workers need a program file; serving with 1 worker"),
+                }
+            }
+            let shown = if host == "0.0.0.0" { "localhost" } else { host };
+            let with = if started > 1 { format!(" with {} workers", started) } else { String::new() };
+            println!("Korr server listening on http://{}:{}{}  (press Ctrl+C to stop)", shown, port, with);
+            let _ = std::io::stdout().flush();
+            listener
+        }
+    };
     for stream in listener.incoming() {
         let Ok(mut stream) = stream else { continue };
         let _ = stream.set_read_timeout(Some(Duration::from_secs(15)));

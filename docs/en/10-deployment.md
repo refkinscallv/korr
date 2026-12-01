@@ -155,13 +155,13 @@ nssm start myapp
 
 ## 4. HTTPS and a reverse proxy
 
-The built-in server speaks plain HTTP and handles **one request at a time**. In
-production, always put a reverse proxy in front of it. The proxy:
+The built-in server speaks plain HTTP. In production, always put a reverse proxy
+in front of it. The proxy:
 
 * provides **HTTPS** (certificates, HTTP/2, compression),
-* reads slow clients' requests completely before passing them on, so one slow
-  connection cannot block your app,
-* spreads requests over several app instances ([scaling](#scaling)).
+* reads slow clients' requests completely before passing them on, so a slow
+  connection cannot keep one of your [workers](#scaling) busy,
+* can spread requests over several app instances or machines ([scaling](#scaling)).
 
 Make the app listen on `127.0.0.1` only (the default for `app.listen(port)`), so it
 is reachable only through the proxy.
@@ -203,8 +203,21 @@ Once HTTPS works, create cookies with `secure: true`
 
 ## Scaling
 
-Because one Korr process serves one request at a time, scale by running several
-processes and letting the proxy balance between them, roughly one per CPU core.
+On one machine, use **workers**: one Korr process serves several requests at once,
+one per worker thread ([how workers work](06-web.md#workers-many-requests-at-once)).
+
+```korr
+let app = http.app()
+app.listen(int(os.env("PORT") ?? "8080"), { workers: "auto" })   // one per CPU thread
+```
+
+or set `KORR_WORKERS=auto` (or a number) in the service's environment without
+changing the code. Keep shared data in the database, not in variables: each
+worker has its own copy of the program.
+
+You can also run several processes, for example to restart them one at a time
+without downtime, or to use several machines, and let the proxy balance between
+them:
 
 ```ini
 # /etc/systemd/system/myapp@.service: one instance per port

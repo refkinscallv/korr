@@ -275,6 +275,9 @@ fn html.raw(text: str) -> html
 
 // ---------- module http ----------
 
+// which server worker runs this code: 0 for the first, 1, 2, ... for the others
+fn http.worker_id() -> int
+
 // JSON response
 fn http.json(data: any, status: int = 200, headers?: map) -> response
 
@@ -766,6 +769,7 @@ fn app.request(method: str, path: str, options?: map) -> map
 
 // start serving (blocks)
 fn app.listen(port: int, host: str = "127.0.0.1") -> null
+fn app.listen(port: int, options: map) -> null
 
 // ---------- file ----------
 

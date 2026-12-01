@@ -75,13 +75,42 @@ wrong signature or a past expiry is ignored. The cookie is only sent again when
 the data or the token changed. Details and the threat model are in the comments
 at the top of `stdlib/session.rs`.
 
-## One request at a time
+## Workers
 
-The server runs Korr handlers on the interpreter's single thread, so requests are
-served one after another. The `Interp` is not shareable between threads (it uses
-`Rc`), which is also what keeps Korr free of data races. The planned concurrent
-server ([roadmap](../../ROADMAP.md)) runs several worker threads, each with its own
-`Interp`, and hands each accepted connection to a free worker.
+`app.listen(port, { workers: n })` (or `KORR_WORKERS`) serves `n` requests at
+once. The code is in `runtime/workers.rs` and `serve` in `stdlib/http.rs`.
+
+Korr values use `Rc` and `RefCell`, which are not thread-safe; the Rust compiler
+refuses to move them to another thread (they are not `Send`). So workers share
+nothing:
+
+1. The main thread runs the program as usual. Its `app.listen` binds the socket.
+2. For each extra worker it starts a thread (`workers::spawn`) and gives it two
+   things, both plain data: a `ProgramSpec` (the program's source, file name,
+   arguments and, for `korr build` executables, the bundled files) and a clone of
+   the listening socket (`TcpListener::try_clone`). The spec is recorded by the
+   CLI when the program starts (`Interp::program`).
+3. The worker creates its own `Interp` and runs the whole program again. When it
+   reaches `app.listen`, `workers::take_listener` hands it the shared socket
+   (kept in a `thread_local`), so it does not bind the port again and does not
+   print the banner.
+4. Every worker then runs the same accept loop. The operating system gives each
+   new connection to one of the threads waiting in `accept`.
+
+Because the main thread reaches `listen` before the other workers exist, setup
+code before it (migrations, for example) has finished before any worker runs it
+again. A worker that fails while starting prints its error and ends; the others
+keep serving. Each worker opens its own database connections (the program runs
+again), so there is no pool and no locking in Korr; SQLite serialises writes
+itself (with a 5 second busy timeout).
+
+The only shared mutable state is inside the operating system (the socket) and
+the standard library's `stdout`, which `println!` locks per line. Data races are
+impossible by construction, not by care: if a Korr value were ever passed to
+another thread, the program would not compile.
+
+`bench/http/run.sh` measures requests per second for 1, 2, 4 and 8 workers with a
+small load generator written in Rust (`bench/http/loadgen.rs`).
 
 ---
 

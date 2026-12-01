@@ -237,6 +237,7 @@ print(crypto.verify_password("correct horse battery staple", stored))   // true
 | Function | Description |
 |---|---|
 | `http.app() -> app` | new app with routing methods (below) |
+| `http.worker_id() -> int` | which server worker runs this code: `0` for the first, `1`, `2`, ... for the others |
 | `http.json(data: any, status: int = 200, headers?: map) -> response` | JSON response |
 | `http.html(body: str, status: int = 200, headers?: map) -> response` | HTML response |
 | `http.text(body: str, status: int = 200, headers?: map) -> response` | plain-text response |
@@ -257,6 +258,7 @@ App methods:
 | `app.sessions(secret: str, options?: map) -> null` | cookie sessions (`req.session`) and CSRF protection; options `cookie`, `max_age` (seconds, default 7 days), `secure`, `csrf` (default `true`). See [Sessions](06-web.md#sessions-and-csrf-protection). |
 | `app.request(method: str, path: str, options?: map) -> map` | simulate a request (for tests); options: `headers`, `json`, `form`, `body`, `files` |
 | `app.listen(port: int, host: str = "127.0.0.1") -> null` | start serving (blocks) |
+| `app.listen(port: int, options: map) -> null` | options `host` (str) and `workers` (int, or `"auto"` for one per CPU thread): serve several requests at once; also `KORR_WORKERS` |
 
 Uploaded files (`req.files.<field>`, see [File uploads](06-web.md#file-uploads)):
 
