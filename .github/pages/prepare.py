@@ -52,4 +52,10 @@ for base, _, files in os.walk(OUT):
     for f in files:
         if f.endswith(".md"):
             fix(os.path.join(base, f))
+
+# A folder's README is also its index page (docs/en/ -> docs/en/index.html), so
+# links to the folder and links to its README both work.
+for base, _, files in os.walk(OUT):
+    if base != OUT and "README.md" in files and "index.md" not in files:
+        shutil.copy2(os.path.join(base, "README.md"), os.path.join(base, "index.md"))
 print("site prepared in", OUT)

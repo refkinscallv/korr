@@ -11,7 +11,7 @@ relative_links:
   collections: false
 readme_index:
   enabled: true
-  remove_originals: true
+  remove_originals: false
   with_frontmatter: true
 include: [CODE_OF_CONDUCT.md]
 exclude: [Cargo.toml, Cargo.lock, src, tests, examples, editors, scripts, target, docker, "*.krr"]
