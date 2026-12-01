@@ -195,18 +195,21 @@ let cases = [
     ],
     ["strings", "concat", fn()
         let s = ""
-        for i in 0..200000
+        for i in 0..1000000
             s += "x"
         return len(s)
     ],
     ["strings", "split_join", fn()
-        let fields = text.split(" ")
-        return len(fields.join("|"))
+        let total = 0
+        for r in 0..5
+            total += len(text.split(" ").join("|"))
+        return total
     ],
     ["strings", "search_replace", fn()
-        let n = text.count("fox")
-        let r = text.replace("lazy", "sleepy")
-        return n + len(r)
+        let total = 0
+        for r in 0..20
+            total += text.count("fox") + len(text.replace("lazy", "sleepy"))
+        return total
     ],
     ["objects", "struct_method", fn()
         let s = 0
@@ -272,7 +275,12 @@ let cases = [
         let back = json.decode(json.encode(rows))
         return len(back) + back[19999].id
     ],
-    ["stdlib", "regex", fn() => len(re.find_all('[a-z]+@[a-z]+\.[a-z]+', text))],
+    ["stdlib", "regex", fn()
+        let total = 0
+        for r in 0..10
+            total += len(re.find_all('[a-z]+@[a-z]+\.[a-z]+', text))
+        return total
+    ],
     ["stdlib", "sha256", fn()
         let h = ""
         for i in 0..20

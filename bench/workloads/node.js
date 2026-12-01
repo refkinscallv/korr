@@ -62,9 +62,9 @@ const cases = [
   ["collections", "map_filter_reduce", () => range(300000).map((v) => v * 2).filter((v) => v % 3 === 0).reduce((a, v) => a + v, 0)],
   ["collections", "map_string_keys", () => { const m = new Map(); for (let i = 0; i < 200000; i++) m.set(`k${i}`, i); let s = 0; for (let i = 0; i < 200000; i++) s += m.get(`k${i}`); return s; }],
   ["strings", "interpolate_join", () => { const p = []; for (let i = 0; i < 200000; i++) p.push(`item-${i}`); return p.join(",").length; }],
-  ["strings", "concat", () => { let s = ""; for (let i = 0; i < 200000; i++) s += "x"; return s.length; }],
-  ["strings", "split_join", () => text.split(" ").join("|").length],
-  ["strings", "search_replace", () => (text.split("fox").length - 1) + text.replaceAll("lazy", "sleepy").length],
+  ["strings", "concat", () => { let s = ""; for (let i = 0; i < 1000000; i++) s += "x"; return s.length; }],
+  ["strings", "split_join", () => { let t = 0; for (let r = 0; r < 5; r++) t += text.split(" ").join("|").length; return t; }],
+  ["strings", "search_replace", () => { let t = 0; for (let r = 0; r < 20; r++) t += (text.split("fox").length - 1) + text.replaceAll("lazy", "sleepy").length; return t; }],
   ["objects", "struct_method", () => { let s = 0; for (let i = 0; i < 300000; i++) { const p = new Point(i, i + 1); s += p.len2() % 7; } return s; }],
   ["objects", "field_update", () => { const p = new Point(0, 0); for (let i = 0; i < 1000000; i++) { p.x += 1; p.y += 2; } return p.x + p.y; }],
   ["algorithms", "nbody", () => { const b = makeBodies(); for (let i = 0; i < 50000; i++) advance(b, 0.01); return round9(energy(b)); }],
@@ -72,7 +72,7 @@ const cases = [
   ["algorithms", "sieve", () => { const n = 2000000; const f = new Array(n + 1).fill(true); let c = 0; for (let i = 2; i <= n; i++) { if (f[i]) { c++; for (let j = i * i; j <= n; j += i) f[j] = false; } } return c; }],
   ["algorithms", "spectral_norm", () => { const n = 100; let u = new Array(n).fill(1.0), v = []; for (let i = 0; i < 10; i++) { v = mulAtv(mulAv(u, n), n); u = mulAtv(mulAv(v, n), n); } let vbv = 0, vv = 0; for (let i = 0; i < n; i++) { vbv += u[i] * v[i]; vv += v[i] * v[i]; } return round9(Math.sqrt(vbv / vv)); }],
   ["stdlib", "json", () => { const rows = []; for (let i = 0; i < 20000; i++) rows.push({ id: i, name: `user ${i}`, tags: ["a", "b"], active: i % 2 === 0 }); const back = JSON.parse(JSON.stringify(rows)); return back.length + back[19999].id; }],
-  ["stdlib", "regex", () => (text.match(/[a-z]+@[a-z]+\.[a-z]+/g) || []).length],
+  ["stdlib", "regex", () => { let t = 0; for (let r = 0; r < 10; r++) t += (text.match(/[a-z]+@[a-z]+\.[a-z]+/g) || []).length; return t; }],
   ["stdlib", "sha256", () => { let h = ""; for (let i = 0; i < 20; i++) h = crypto.createHash("sha256").update(text + h).digest("hex"); return h.slice(0, 12); }],
 ];
 const only = process.argv[2];

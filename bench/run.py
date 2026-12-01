@@ -166,6 +166,7 @@ def main():
                 "min_ms": min(times),
                 "max_ms": max(times),
                 "peak_kib": max(mems),
+                "runs_ms": times,
                 "checksum": sums.pop() if len(sums) == 1 else "UNSTABLE",
             }
     print(file=sys.stderr)
@@ -176,10 +177,14 @@ def main():
     for lang in langs:
         for _, case in cases:
             r = results[lang["name"]][case]
-            if opts.runs >= 3 and r["median_ms"] > 1 and (r["max_ms"] - r["min_ms"]) / r["median_ms"] > 0.5:
+            # drop the fastest and the slowest run (one interrupted run is not
+            # noise in the result), then compare the spread of the rest
+            runs = sorted(r["runs_ms"])
+            core = runs[1:-1] if len(runs) >= 5 else runs
+            if len(core) >= 2 and r["median_ms"] > 1 and (core[-1] - core[0]) / r["median_ms"] > 0.25:
                 noisy.append(f"{lang['name']} {case}")
     if noisy:
-        print(f"warning: {len(noisy)} case(s) varied by more than 50% between runs "
+        print(f"warning: {len(noisy)} case(s) varied by more than 25% between their middle runs "
               f"({', '.join(noisy[:6])}{', ...' if len(noisy) > 6 else ''}); "
               "close other programs, let the machine cool down and run again before publishing",
               file=sys.stderr)
@@ -339,9 +344,9 @@ CASES = [
     ("collections", "map_filter_reduce", "map, filter and reduce over 300,000 elements"),
     ("collections", "map_string_keys", "200,000 inserts and lookups with string keys"),
     ("strings", "interpolate_join", "200,000 interpolated strings joined with `,`"),
-    ("strings", "concat", "grow a string one character at a time, 200,000 times"),
-    ("strings", "split_join", "split a 1 MB text on spaces and join it again"),
-    ("strings", "search_replace", "count and replace words in a 1 MB text"),
+    ("strings", "concat", "grow a string one character at a time, 1,000,000 times"),
+    ("strings", "split_join", "split a 1 MB text on spaces and join it again, 5 times"),
+    ("strings", "search_replace", "count and replace words in a 1 MB text, 20 times"),
     ("objects", "struct_method", "create 300,000 structs and call a method on each"),
     ("objects", "field_update", "2,000,000 field updates on one struct"),
     ("algorithms", "nbody", "n-body simulation, 5 bodies, 50,000 steps"),
@@ -349,7 +354,7 @@ CASES = [
     ("algorithms", "sieve", "sieve of Eratosthenes up to 2,000,000"),
     ("algorithms", "spectral_norm", "spectral norm, n = 100"),
     ("stdlib", "json", "encode and decode 20,000 records"),
-    ("stdlib", "regex", "find 13,000 e-mail addresses in a 1 MB text"),
+    ("stdlib", "regex", "find 13,000 e-mail addresses in a 1 MB text, 10 times"),
     ("stdlib", "sha256", "20 chained SHA-256 hashes of a 1 MB text"),
 ]
 

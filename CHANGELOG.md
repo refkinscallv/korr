@@ -20,7 +20,11 @@ contain breaking changes).
 - `tests/security.rs`: end-to-end security checks against real servers, run in
   CI on all systems; `scripts/release-check.sh` runs every release gate (bugs,
   security, documentation, benchmarks).
-- `bench/run.py` warns when a case varies by more than 50% between runs.
+- `bench/run.py` warns when the middle runs of a case differ by more than 25%,
+  and `bench/results.json` keeps the time of every run. The four shortest cases
+  (`concat`, `split_join`, `search_replace`, `regex`) do more work so that every
+  case runs for at least about 10 ms; their numbers are not comparable with
+  earlier results.
 
 ### Fixed
 

@@ -119,10 +119,10 @@ def interpolate_join():
     return len(",".join(parts))
 def concat():
     s = ""
-    for _ in range(200000): s += "x"
+    for _ in range(1000000): s += "x"
     return len(s)
-def split_join(): return len("|".join(text.split(" ")))
-def search_replace(): return text.count("fox") + len(text.replace("lazy", "sleepy"))
+def split_join(): return sum(len("|".join(text.split(" "))) for _ in range(5))
+def search_replace(): return sum(text.count("fox") + len(text.replace("lazy", "sleepy")) for _ in range(20))
 def struct_method():
     s = 0
     for i in range(300000):
@@ -157,7 +157,7 @@ def json_case():
     rows = [{"id": i, "name": f"user {i}", "tags": ["a", "b"], "active": i % 2 == 0} for i in range(20000)]
     back = json.loads(json.dumps(rows))
     return len(back) + back[19999]["id"]
-def regex_case(): return len(re.findall(r"[a-z]+@[a-z]+\.[a-z]+", text))
+def regex_case(): return sum(len(re.findall(r"[a-z]+@[a-z]+\.[a-z]+", text)) for _ in range(10))
 def sha256_case():
     h = ""
     for _ in range(20): h = hashlib.sha256((text + h).encode()).hexdigest()

@@ -67,9 +67,9 @@ $cases = [
     ["collections", "map_filter_reduce", function () { $a = range(0, 299999); return array_reduce(array_filter(array_map(fn($v) => $v * 2, $a), fn($v) => $v % 3 == 0), fn($acc, $v) => $acc + $v, 0); }],
     ["collections", "map_string_keys", function () { $m = []; for ($i = 0; $i < 200000; $i++) $m["k$i"] = $i; $s = 0; for ($i = 0; $i < 200000; $i++) $s += $m["k$i"]; return $s; }],
     ["strings", "interpolate_join", function () { $p = []; for ($i = 0; $i < 200000; $i++) $p[] = "item-$i"; return strlen(implode(",", $p)); }],
-    ["strings", "concat", function () { $s = ""; for ($i = 0; $i < 200000; $i++) $s .= "x"; return strlen($s); }],
-    ["strings", "split_join", function () use ($text) { return strlen(implode("|", explode(" ", $text))); }],
-    ["strings", "search_replace", function () use ($text) { return substr_count($text, "fox") + strlen(str_replace("lazy", "sleepy", $text)); }],
+    ["strings", "concat", function () { $s = ""; for ($i = 0; $i < 1000000; $i++) $s .= "x"; return strlen($s); }],
+    ["strings", "split_join", function () use ($text) { $t = 0; for ($r = 0; $r < 5; $r++) $t += strlen(implode("|", explode(" ", $text))); return $t; }],
+    ["strings", "search_replace", function () use ($text) { $t = 0; for ($r = 0; $r < 20; $r++) $t += substr_count($text, "fox") + strlen(str_replace("lazy", "sleepy", $text)); return $t; }],
     ["objects", "struct_method", function () { $s = 0; for ($i = 0; $i < 300000; $i++) { $p = new Point($i, $i + 1); $s += $p->len2() % 7; } return $s; }],
     ["objects", "field_update", function () { $p = new Point(0, 0); for ($i = 0; $i < 1000000; $i++) { $p->x += 1; $p->y += 2; } return $p->x + $p->y; }],
     ["algorithms", "nbody", function () { $b = make_bodies(); for ($i = 0; $i < 50000; $i++) advance($b, 0.01); return round(energy($b), 9); }],
@@ -77,7 +77,7 @@ $cases = [
     ["algorithms", "sieve", function () { $n = 2000000; $f = array_fill(0, $n + 1, true); $c = 0; for ($i = 2; $i <= $n; $i++) { if ($f[$i]) { $c++; for ($j = $i * $i; $j <= $n; $j += $i) $f[$j] = false; } } return $c; }],
     ["algorithms", "spectral_norm", function () { $n = 100; $u = array_fill(0, $n, 1.0); $v = []; for ($i = 0; $i < 10; $i++) { $v = mul_atv(mul_av($u, $n), $n); $u = mul_atv(mul_av($v, $n), $n); } $vbv = 0.0; $vv = 0.0; for ($i = 0; $i < $n; $i++) { $vbv += $u[$i] * $v[$i]; $vv += $v[$i] * $v[$i]; } return round(sqrt($vbv / $vv), 9); }],
     ["stdlib", "json", function () { $rows = []; for ($i = 0; $i < 20000; $i++) $rows[] = ["id" => $i, "name" => "user $i", "tags" => ["a", "b"], "active" => $i % 2 == 0]; $back = json_decode(json_encode($rows), true); return count($back) + $back[19999]["id"]; }],
-    ["stdlib", "regex", function () use ($text) { return preg_match_all('/[a-z]+@[a-z]+\.[a-z]+/', $text); }],
+    ["stdlib", "regex", function () use ($text) { $t = 0; for ($r = 0; $r < 10; $r++) $t += preg_match_all('/[a-z]+@[a-z]+\.[a-z]+/', $text); return $t; }],
     ["stdlib", "sha256", function () use ($text) { $h = ""; for ($i = 0; $i < 20; $i++) $h = hash("sha256", $text . $h); return substr($h, 0, 12); }],
 ];
 $only = $argv[1] ?? null;

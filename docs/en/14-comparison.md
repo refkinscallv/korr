@@ -638,66 +638,68 @@ cell) and emits specialised instructions for common patterns (`x += i`, `n < 2`,
 arithmetic, comparisons, jumps, loops, array/map indexing and field reads run in a
 tight inner loop that never touches the rest of the interpreter.
 
-The numbers below are from one laptop (Intel Core 7 240H, Linux, Korr 0.11,
+The numbers below are from one laptop (Intel Core 7 240H, Linux, Korr 0.13.1,
 PHP 8.4 without extensions, Node.js 24, Python 3.12); your numbers will differ.
 They come from `python3 bench/run.py`, which runs 23 workloads in six categories
 in all four languages. Every case computes a checksum that must be the same in
 every language, runs in its own process, is warmed up once and then timed (start-up
-excluded); the table shows the median of 5 runs. The full report, with every
-case, peak memory and the checksums, is in [bench/RESULTS.md](../../bench/RESULTS.md).
+excluded), and takes at least about 10 ms so that timer noise does not matter; the
+table shows the median of 5 runs. The full report, with every case, peak memory and
+the checksums, is in [bench/RESULTS.md](../../bench/RESULTS.md).
 
 Summary: geometric mean of *language time / Korr time* per category. Above 1.00x
 means Korr is faster, below 1.00x means Korr is slower.
 
 | Category | Cases | PHP 8.4 | Node.js 24 | Python 3.12 |
 |---|---:|---:|---:|---:|
-| Core language (loops, floats, calls, closures) | 4 | 0.61x | 0.08x | 1.92x |
-| Collections (arrays, sorting, maps, callbacks) | 6 | 0.73x | 1.42x | 1.77x |
-| Strings | 4 | 0.72x | 1.02x | 0.85x |
-| Structs and objects | 2 | 0.62x | 0.06x | 1.46x |
-| Classic algorithms (n-body, binary trees, sieve, spectral norm) | 4 | 0.42x | 0.07x | 1.00x |
-| Standard library (JSON, regex, SHA-256) | 3 | 0.54x | 0.89x | 1.59x |
-| **All 23 cases** | 23 | 0.61x | 0.34x | 1.39x |
+| Core language (loops, floats, calls, closures) | 4 | 0.60x | 0.08x | 1.87x |
+| Collections (arrays, sorting, maps, callbacks) | 6 | 0.72x | 1.37x | 1.71x |
+| Strings | 4 | 0.75x | 1.21x | 1.22x |
+| Structs and objects | 2 | 0.59x | 0.05x | 1.41x |
+| Classic algorithms (n-body, binary trees, sieve, spectral norm) | 4 | 0.45x | 0.07x | 1.03x |
+| Standard library (JSON, regex, SHA-256) | 3 | 0.52x | 0.99x | 1.86x |
+| **All 23 cases** | 23 | 0.61x | 0.35x | 1.49x |
 
 Korr 0.10 scored 0.41x, 0.22x and 0.85x on the same suite; see the
-[changelog](../../CHANGELOG.md) for what changed in 0.11.
+[changelog](../../CHANGELOG.md) for what changed since.
 
 A selection of cases, in ms (lower is better):
 
 | Case | Korr | PHP | Node.js | Python |
 |---|---:|---:|---:|---:|
-| `loop_int`: sum of 0 .. 10 M | 41 | 40 | 5.3 | 244 |
-| `fib_recursive`: `fib(27)` | 22 | 7.0 | 1.5 | 15 |
-| `array_index`: index 1 M elements | 14 | 12 | 31 | 49 |
-| `array_sort`: sort 200 K integers | 23 | 37 | 60 | 59 |
-| `map_string_keys`: 200 K writes + reads | 44 | 20 | 66 | 62 |
-| `concat`: `s += "x"` 200 K times | 4.0 | 4.0 | 4.9 | 5.1 |
-| `struct_method`: 300 K structs + method calls | 43 | 22 | 2.6 | 56 |
-| `nbody`: 50 K steps | 169 | 78 | 3.3 | 154 |
-| `json`: encode + decode 20 K records | 15 | 14 | 13 | 28 |
-| `regex`: find 13 K e-mails in 1 MB | 1.7 | 1.6 | 5.1 | 12 |
-| `sha256`: 20 hashes of 1 MB | 68 | 13 | 18 | 21 |
-| Start-up (print one line, whole process) | 2.5 | 28 | 30 | 24 |
-| Peak memory, geometric mean over all cases (MiB) | 25 | 23 | 61 | 23 |
+| `loop_int`: sum of 0 .. 10 M | 41 | 40 | 5.3 | 245 |
+| `fib_recursive`: `fib(27)` | 23 | 7.2 | 1.5 | 15 |
+| `array_index`: index 1 M elements | 14 | 12 | 31 | 48 |
+| `array_sort`: sort 200 K integers | 22 | 36 | 60 | 57 |
+| `map_string_keys`: 200 K writes + reads | 43 | 20 | 63 | 61 |
+| `concat`: `s += "x"` 1 M times | 19 | 11 | 8.5 | 26 |
+| `struct_method`: 300 K structs + method calls | 47 | 22 | 2.6 | 57 |
+| `nbody`: 50 K steps | 150 | 77 | 3.3 | 153 |
+| `json`: encode + decode 20 K records | 15 | 13 | 13 | 28 |
+| `regex`: find 13 K e-mails in 1 MB, 10 times | 10 | 9.0 | 42 | 115 |
+| `sha256`: 20 hashes of 1 MB | 69 | 13 | 18 | 21 |
+| Start-up (print one line, whole process) | 4.6 | 30 | 33 | 28 |
+| Peak memory, geometric mean over all cases (MiB) | 26 | 23 | 66 | 23 |
 
 What this means today:
 
-* **Start-up:** Korr starts in a few milliseconds, about 10x faster than the
+* **Start-up:** Korr starts in a few milliseconds, several times faster than the
   others. This matters for command-line tools and scripts that run often.
 * **Loops, arrays and sorting:** on par with PHP 8.4 on integer loops and array
   indexing, the fastest of all four at sorting, and 2 to 6x faster than CPython.
-* **Overall:** faster than CPython (1.4x over all cases, 15 of 23 cases), about
+* **Overall:** faster than CPython (1.5x over all cases, 18 of 23 cases), about
   1.6x behind PHP 8.4.
 * **Function calls and objects:** still the slowest part. A call costs about
   20 ns (CPython about 13, PHP about 5), which is why `fib` and the n-body
   simulation are 2 to 3x behind PHP. Cheaper calls are next on the
   [roadmap](../../ROADMAP.md).
-* **Strings:** building strings with `+=` is as fast as in the other languages;
-  `split`, `join` and interpolation are close to Node.js and CPython, about 1.6x
-  behind PHP.
-* **Standard library:** JSON and regex are on par with PHP and Node.js.
-  `crypto.sha256` is 3 to 5x slower: PHP and Node.js use the CPU's SHA
-  instructions through OpenSSL, which Rust can only reach with `unsafe` code.
+* **Strings:** building a string with `+=` grows it in place (no quadratic
+  copying), faster than CPython but behind PHP and Node.js; `split`, `join` and
+  search are on par with PHP.
+* **Standard library:** JSON and regex are on par with PHP and Node.js (and far
+  ahead of CPython on regex). `crypto.sha256` is 3 to 5x slower: PHP and Node.js
+  use the CPU's SHA instructions through OpenSSL, which Rust can only reach with
+  `unsafe` code.
 * **Memory:** small programs use about 14 MB; programs with very large arrays use
   more than PHP or Python because of the faster allocator (see
   [Building from source](12-building-from-source.md#feature-flags) to build

@@ -54,8 +54,9 @@ first failure:
    describe the release; links and code examples pass `scripts/check-docs.py`;
    the editor data (`editors/`) is regenerated from the docs and committed.
 4. **Benchmarks.** `python3 bench/run.py --runs 5` (writes `bench/RESULTS.md`)
-   and `bench/http/run.sh`, on an idle machine. The runner warns when runs of a
-   case differ by more than 50%; such a run is repeated, never published.
+   and `bench/http/run.sh`, on an idle machine. The runner warns when the middle runs of
+   a case (without the fastest and the slowest) differ by more than 25%; such a
+   run is repeated, never published.
 
 ## Making a release
 
