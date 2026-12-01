@@ -101,7 +101,7 @@ USAGE
   korr -e \"<code>\"               Run inline code
   korr repl                      Interactive shell
   korr check [--json] <file.krr> Check syntax and names without running
-  korr disasm <file.krr>        Print the bytecode (for working on Korr itself)
+  korr disasm <file.krr>         Print the bytecode (for working on Korr itself)
   korr fmt [--check] [paths]     Format .krr files (korr fmt - formats stdin)
   korr test [path]               Run test_* functions in *_test.krr files
   korr build <file.krr> [-o out] [--runtime <korr binary>]

@@ -81,11 +81,12 @@ slowly; use it only while working on the interpreter itself.
 | `mysql` | `db.open("mysql://...")` / `mariadb://` | none |
 | `regex` | the `re` module | none |
 | `http-client` | `http.get/post/fetch` with HTTPS (rustls) | C compiler (for the `ring` crypto library) |
+| `fast-alloc` | the [mimalloc](https://github.com/microsoft/mimalloc) memory allocator: string- and collection-heavy programs run 1.2 to 3x faster | C compiler (mimalloc is compiled in) |
 
 All are enabled by default. Pick only what you need:
 
 ```bash
-cargo build --release --no-default-features                       # pure Rust, zero dependencies
+cargo build --release --no-default-features                       # pure Rust, zero dependencies, system allocator
 cargo build --release --no-default-features --features sqlite,regex
 ```
 

@@ -93,6 +93,13 @@ so a formatter bug can never change what a program does. `korr fmt --check`
 exits with 1 when a file would change (CI uses it); `korr fmt -` reads standard
 input and writes standard output (the VS Code extension uses it).
 
+## `korr disasm`
+
+`korr disasm file.krr` compiles a file without running it and prints every
+function's bytecode: one line per instruction with its source line, then the
+constants and names it refers to. It is meant for work on the compiler and VM
+(see [the pipeline](02-pipeline.md)).
+
 ## `korr check --json`
 
 `korr check` runs the lexer, parser and resolver without running the program.

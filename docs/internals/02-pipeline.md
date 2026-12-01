@@ -121,6 +121,8 @@ are much cheaper than the general ones:
 | `for i in 0..n` | `ForPrep` / `ForStep` with an integer counter |
 | `for p in prices` | `IterInit` / `IterNext` |
 | `total(xs)` where `total` is a known global | `CallGlobal` |
+| `Point(x: 1, y: 2)` (named arguments, no spread) | `CallNamed`: values in consecutive registers |
+| `s += t` | `AddRR(s, s, t)`; on strings it appends in place when `s` is the only owner |
 
 An `enum` declaration becomes one `Enum` instruction that builds a map from
 variant name to constructor (variants with fields) or instance (variants
@@ -134,7 +136,19 @@ position into a register for the nested patterns.
 handler; a `finally` body is copied into every path that leaves the block
 (normal end, `break`, `continue`, `return`).
 
-There are 86 instructions; their definitions and comments are in the `Op` enum.
+There are 87 instructions; their definitions and comments are in the `Op` enum.
+`korr disasm file.krr` prints the bytecode of every function in a file, with the
+source line of each instruction:
+
+```text
+fn run(a)  registers: 4
+     0  line 2    LoadInt(1, 0)
+     1  line 3    IterInit(3, 0)
+     2  line 3    IterNext(3, 2, false, 5)
+     3  line 4    AddRR(1, 1, 2)
+     4  line 4    Jump(2)
+     5  line 5    Return(1)
+```
 
 ## 5. The virtual machine
 
@@ -174,8 +188,12 @@ source line and the hint.
 2. Emit it from `compiler/mod.rs`.
 3. Execute it: in `fast_run` if it only needs registers, otherwise in `run` (hot)
    or `slow_op` (rare). A fast path must fall back to the general case.
-4. Add a test to `tests/language_test.krr` and measure with `python3 bench/run.py`
-   before and after.
+4. Add a test to `tests/language_test.krr`, check the bytecode with
+   `korr disasm`, and measure with `python3 bench/run.py` before and after.
+   Watch the cases you did not touch too: adding code to `fast_run` can change
+   how the Rust compiler lays out the whole loop (a 5 to 10% swing on unrelated
+   cases was seen); rare paths belong in separate `#[inline(never)]` functions
+   (see `set_field_fast`).
 
 ---
 
